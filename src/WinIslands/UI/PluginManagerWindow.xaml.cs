@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -452,6 +452,20 @@ public partial class PluginManagerWindow : Window
         okButton.Click += (_, _) => dialog.DialogResult = true;
         dialog.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
         return dialog.ShowDialog() == true ? box.Text : null;
+    }
+
+    private void Market_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new PluginMarketWindow(_plugins, _theme, RefreshList) { Owner = this };
+        try
+        {
+            dialog.ShowDialog();
+            RefreshList();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Open plugin market failed: {ex.Message}");
+        }
     }
 
     private void OpenUserFolder_Click(object sender, RoutedEventArgs e)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -224,7 +224,7 @@ public sealed class PluginService : IDisposable
             _runtimes.Clear();
             _plugins.Clear();
         }
-        foreach (var runtime in old) runtime.Dispose();
+        foreach (var runtime in old) runtime.Stop(TimeSpan.FromSeconds(5));
 
         var discovered = DiscoverPlugins();
         var runtimes = new List<PluginRuntime>();
@@ -341,12 +341,34 @@ public sealed class PluginService : IDisposable
         }
     }
 
-    /// <summary>从 zip 导入插件到用户插件目录；同名插件已存在 / 压缩包无有效 plugin.json / 路径越界时返回 false。</summary>
-    public bool ImportPlugin(string zipPath)
+    /// <summary>Import a plugin zip into the user plugin directory. Fails on duplicates unless replaceExisting is true.</summary>
+    public bool ImportPlugin(string zipPath) => ImportPlugin(zipPath, replaceExisting: false, out _);
+
+    public bool ImportPlugin(string zipPath, bool replaceExisting) => ImportPlugin(zipPath, replaceExisting, out _);
+
+    /// <summary>
+    /// Import a plugin zip. With replaceExisting, the old version is moved to a backup folder,
+    /// the verified staging folder is swapped in atomically, and config/enabled state is preserved.
+    /// Any failure rolls back to the previous version.
+    /// </summary>
+    public bool ImportPlugin(string zipPath, bool replaceExisting, out string? error)
     {
-        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
+        error = null;
+        string? failure = null;
+        bool Fail(string reason)
+        {
+            failure = reason;
+            AppLogger.Warn($"Plugin import rejected: {reason}");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return Fail("zip file not found");
         var targetRoot = AppPaths.PluginsDir;
-        string? createdDir = null;
+        string? stagingDir = null;
+        string? backupDir = null;
+        string targetDir = "";
+        var swapped = false;
+        var reloadRequired = false;
         try
         {
             using (var archive = ZipFile.OpenRead(zipPath))
@@ -355,7 +377,7 @@ public sealed class PluginService : IDisposable
                 if (manifestEntry is null)
                     manifestEntry = archive.Entries.FirstOrDefault(e =>
                         e.FullName.EndsWith("/plugin.json", StringComparison.OrdinalIgnoreCase));
-                if (manifestEntry is null) return false;
+                if (manifestEntry is null) return Fail("no plugin.json in package");
 
                 PluginManifest? manifest;
                 using (var stream = manifestEntry.Open())
@@ -364,24 +386,38 @@ public sealed class PluginService : IDisposable
                     manifest = JsonSerializer.Deserialize<PluginManifest>(reader.ReadToEnd(), JsonOptions);
                 }
 
-                // 安装前校验：ID 合法、入口非空、无同名插件。
                 if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id)
                     || !Regex.IsMatch(manifest.Id, "^[A-Za-z0-9._-]{1,80}$"))
-                    return false;
+                    return Fail("invalid plugin id");
                 if (string.IsNullOrWhiteSpace(manifest.Entry))
-                    return false;
-                if (Plugins.Any(p => string.Equals(p.Id, manifest.Id, StringComparison.OrdinalIgnoreCase)))
-                    return false;
+                    return Fail($"missing entry ({manifest.Id})");
+
+                var existing = Plugins.FirstOrDefault(p => string.Equals(p.Id, manifest.Id, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null && !replaceExisting)
+                    return Fail($"duplicate plugin id ({manifest.Id})");
 
                 Directory.CreateDirectory(targetRoot);
-                var targetDir = Path.GetFullPath(Path.Combine(targetRoot, manifest.Id));
-                if (Directory.Exists(targetDir)) return false;
-                Directory.CreateDirectory(targetDir);
-                createdDir = targetDir; // 失败时整体回滚
+                targetDir = Path.GetFullPath(Path.Combine(targetRoot, manifest.Id));
+                var targetPrefix = targetDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (!targetDir.StartsWith(Path.GetFullPath(targetRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return Fail("plugin id escapes plugin directory");
 
-                var prefix = targetDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-                // 兼容“导出时带基目录”的压缩包：压缩包内文件统一位于 manifestEntry 所在子文件夹下时，剥掉第一层。
+                if (existing is not null)
+                {
+                    // Only user-directory plugins can be replaced here; portable/built-in plugins stay untouched.
+                    var existingDir = string.IsNullOrWhiteSpace(existing.DirectoryPath)
+                        ? ""
+                        : Path.GetFullPath(existing.DirectoryPath);
+                    if (!string.Equals(existingDir.TrimEnd(Path.DirectorySeparatorChar), targetDir.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                        return Fail($"cannot replace non-user plugin ({manifest.Id})");
+                }
+
+                // Extract into an isolated staging folder under AppData, then verify before swapping in.
+                stagingDir = Path.GetFullPath(Path.Combine(AppPaths.AppDataDir, "plugin-staging", Guid.NewGuid().ToString("N")));
+                Directory.CreateDirectory(stagingDir);
+                var stagingPrefix = stagingDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 var baseFolder = Path.GetDirectoryName(manifestEntry.FullName.Replace('/', Path.DirectorySeparatorChar)) ?? "";
+
                 foreach (var entry in archive.Entries)
                 {
                     if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
@@ -389,9 +425,9 @@ public sealed class PluginService : IDisposable
                     if (!string.IsNullOrEmpty(baseFolder)
                         && relative.StartsWith(baseFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         relative = relative[(baseFolder.Length + 1)..];
-                    var dest = Path.GetFullPath(Path.Combine(targetDir, relative));
-                    if (!dest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                        return false; // 路径穿越防护（finally 中回滚已解压内容）
+                    var dest = Path.GetFullPath(Path.Combine(stagingDir, relative));
+                    if (!dest.StartsWith(stagingPrefix, StringComparison.OrdinalIgnoreCase))
+                        return Fail($"zip path escape ({entry.FullName})");
 
                     var destDir = Path.GetDirectoryName(dest);
                     if (!string.IsNullOrEmpty(destDir)) Directory.CreateDirectory(destDir);
@@ -400,40 +436,106 @@ public sealed class PluginService : IDisposable
                         src.CopyTo(dst);
                 }
 
-                // 解压后二次校验：入口文件必须存在且位于插件目录内。
-                var entryPath = Path.GetFullPath(Path.Combine(targetDir, manifest.Entry));
-                if (!entryPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(entryPath))
-                    return false;
+                var entryPath = Path.GetFullPath(Path.Combine(stagingDir, manifest.Entry));
+                if (!entryPath.StartsWith(stagingPrefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(entryPath))
+                    return Fail($"entry not found ({manifest.Id})");
 
-                // 若压缩包声明了 sha256，安装前必须与真实入口文件一致，拒绝被篡改的包。
                 if (!string.IsNullOrWhiteSpace(manifest.Sha256))
                 {
                     var expected = manifest.Sha256.Replace("-", "").Trim();
                     var actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(entryPath)));
                     if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
-                    {
-                        AppLogger.Warn($"Plugin import rejected: SHA-256 mismatch ({manifest.Id}).");
-                        return false;
-                    }
+                        return Fail($"entry SHA-256 mismatch ({manifest.Id})");
+                }
+
+                if (existing is not null)
+                    PreservePluginUserState(Path.Combine(stagingDir, "plugin.json"), existing);
+
+                if (Directory.Exists(targetDir))
+                {
+                    // Stop only the process WinIslands started for this plugin, then wait for it
+                    // to release the entry file before swapping directories. Never touch user
+                    // processes or anything outside this plugin's own runtime. Mark reload as
+                    // required before stopping so a failed directory swap still restarts the
+                    // previous plugin version from the finally block.
+                    reloadRequired = true;
+                    StopRuntime(manifest.Id, TimeSpan.FromSeconds(5));
+                    backupDir = Path.GetFullPath(Path.Combine(AppPaths.AppDataDir, "plugin-backups", Guid.NewGuid().ToString("N")));
+                    Directory.CreateDirectory(Path.GetDirectoryName(backupDir)!);
+                    Directory.Move(targetDir, backupDir);
+                }
+
+                Directory.Move(stagingDir, targetDir);
+                stagingDir = null;
+                swapped = true;
+                reloadRequired = true;
+
+                if (backupDir is not null)
+                {
+                    TryDeleteDirectory(backupDir);
+                    backupDir = null;
                 }
             }
 
-            createdDir = null; // 安装成功，保留目录
-            Reload();
             return true;
         }
         catch (Exception ex)
         {
             AppLogger.Warn($"Plugin import failed: {ex.Message}");
-            return false;
+            return Fail(ex.ToString());
         }
         finally
         {
-            if (createdDir is not null)
-                TryDeleteDirectory(createdDir);
+            error = failure;
+            if (stagingDir is not null) TryDeleteDirectory(stagingDir);
+            if (backupDir is not null)
+            {
+                try
+                {
+                    if (!swapped && !Directory.Exists(targetDir) && Directory.Exists(backupDir))
+                    {
+                        Directory.Move(backupDir, targetDir);
+                        reloadRequired = true;
+                    }
+                    else if (Directory.Exists(backupDir))
+                        TryDeleteDirectory(backupDir);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn($"Plugin backup cleanup failed: {ex.Message}");
+                }
+            }
+            // A failed update must bring the old version back online; a successful install
+            // must publish the new manifest. Both paths converge here.
+            if (reloadRequired)
+            {
+                try { Reload(); }
+                catch (Exception ex) { AppLogger.Warn($"Plugin reload after import failed: {ex.Message}"); }
+            }
         }
     }
-
+    /// <summary>Keep the previous plugin config and enabled flag when upgrading.</summary>
+    private static void PreservePluginUserState(string stagingManifestPath, PluginManifest existing)
+    {
+        try
+        {
+            if (!File.Exists(stagingManifestPath)) return;
+            if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(stagingManifestPath)) is not System.Text.Json.Nodes.JsonObject node)
+                return;
+            if (existing.Config.Count > 0)
+            {
+                var config = new System.Text.Json.Nodes.JsonObject();
+                foreach (var pair in existing.Config) config[pair.Key] = pair.Value;
+                node["config"] = config;
+            }
+            node["enabled"] = existing.Enabled;
+            File.WriteAllText(stagingManifestPath, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Preserve plugin user state failed [{existing.Id}]: {ex.Message}");
+        }
+    }
     /// <summary>安装失败时删除已解压的插件目录，避免留下半成品。</summary>
     private static void TryDeleteDirectory(string dir)
     {
@@ -738,6 +840,19 @@ $component = @{
         catch { return null; }
     }
 
+    /// <summary>Stops only the runtime process launched by WinIslands for this plugin.</summary>
+    private void StopRuntime(string pluginId, TimeSpan timeout)
+    {
+        PluginRuntime[] matches;
+        lock (_gate)
+        {
+            matches = _runtimes
+                .Where(r => string.Equals(r.Manifest.Id, pluginId, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+        }
+        foreach (var runtime in matches) runtime.Stop(timeout);
+    }
+
     private void StartRuntime(PluginRuntime runtime)
     {
         if (runtime.Manifest.RunAtStartup)
@@ -771,6 +886,7 @@ $component = @{
                 AppLogger.Warn($"Plugin failed to start: {manifest.Id}");
                 return;
             }
+            runtime.CurrentProcess = process;
             // Job Object：限制内存、退出时清理；未声明 processes 时禁止创建子进程。
             using var sandbox = PluginSandbox.Attach(process, manifest.Permissions.Contains("processes"));
             AppLogger.Debug($"Plugin process started: {manifest.Id}");
@@ -829,6 +945,7 @@ $component = @{
         finally
         {
             Interlocked.Exchange(ref runtime.Running, 0);
+            runtime.CurrentProcess = null;
         }
     }
 
@@ -1038,6 +1155,8 @@ $component = @{
         public System.Threading.Timer? Timer { get; set; }
         public CancellationTokenSource Cancellation { get; } = new();
         public int Running;
+        public Process? CurrentProcess { get; set; }
+        private int _disposed;
 
         // 健康状态：由 RunAsync 更新，GetHealth 在 _gate 锁内读取
         public DateTime? LastSuccessTime;
@@ -1049,12 +1168,36 @@ $component = @{
 
         public PluginRuntime(PluginManifest manifest) => Manifest = manifest;
 
+        /// <summary>
+        /// Cancels the runtime token and waits for its WinIslands-owned process to exit.
+        /// The process is only killed after the grace period, and only when the runtime
+        /// still reports that it launched it.
+        /// </summary>
+        public void Stop(TimeSpan timeout)
+        {
+            try { Cancellation.Cancel(); } catch (ObjectDisposedException) { }
+            try { Timer?.Dispose(); } catch { }
+            Timer = null;
+
+            var deadline = DateTime.UtcNow + timeout;
+            while (Volatile.Read(ref Running) != 0 && DateTime.UtcNow < deadline)
+                Thread.Sleep(20);
+
+            if (Volatile.Read(ref Running) != 0)
+            {
+                var process = CurrentProcess;
+                if (process is not null) TryKill(process);
+                var killDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+                while (Volatile.Read(ref Running) != 0 && DateTime.UtcNow < killDeadline)
+                    Thread.Sleep(20);
+            }
+        }
+
         public void Dispose()
         {
-            Cancellation.Cancel();
-            Timer?.Dispose();
-            Timer = null;
-            Cancellation.Dispose();
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+            Stop(TimeSpan.FromSeconds(5));
+            try { Cancellation.Dispose(); } catch { }
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -97,6 +97,12 @@ public partial class SettingsWindow : Window
     private void OpenPluginManager_Click(object sender, RoutedEventArgs e)
     {
         _openPluginManager?.Invoke();
+        RefreshPluginList();
+    }
+
+    private void OpenPluginMarket_Click(object sender, RoutedEventArgs e)
+    {
+        _openPluginMarket?.Invoke();
         RefreshPluginList();
     }
 

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -187,6 +187,14 @@ public partial class App : Application
     }
 
 
+    /// <summary>Opens the verified plugin marketplace directly from Settings.</summary>
+    private void OpenPluginMarket()
+    {
+        if (_plugins is null || _theme is null) return;
+        var win = new PluginMarketWindow(_plugins, _theme, OpenPluginManager);
+        win.ShowDialog();
+    }
+
     private static void OpenPluginFolder()
     {
         Directory.CreateDirectory(AppPaths.PluginsDir);
@@ -260,7 +268,8 @@ public partial class App : Application
         if (_settings is null) return;
         var vm = new SettingsViewModel(_settings, _mediaApps, _plugins);
         var win = new SettingsWindow(vm, _settings, _cider,
-            _updater, _vm, _plugins, OpenPluginManager, OpenPluginFolder, OpenPluginGuide);
+            _updater, _vm, _plugins, OpenPluginManager, OpenPluginFolder, OpenPluginGuide,
+            OpenPluginMarket);
         win.ShowDialog();
     }
 

@@ -37,6 +37,7 @@ public partial class SettingsWindow : Window
     private readonly IslandViewModel? _island;
     private readonly PluginService? _plugins;
     private readonly Action? _openPluginManager;
+    private readonly Action? _openPluginMarket;
     private readonly Action? _openPluginFolder;
     private readonly Action? _openPluginGuide;
     private string _lastAppliedJson;
@@ -55,7 +56,8 @@ public partial class SettingsWindow : Window
         PluginService? plugins,
         Action? openPluginManager,
         Action? openPluginFolder,
-        Action? openPluginGuide)
+        Action? openPluginGuide,
+        Action? openPluginMarket = null)
     {
         _vm = vm;
         _service = service;
@@ -64,6 +66,7 @@ public partial class SettingsWindow : Window
         _island = island;
         _plugins = plugins;
         _openPluginManager = openPluginManager;
+        _openPluginMarket = openPluginMarket;
         _openPluginFolder = openPluginFolder;
         _openPluginGuide = openPluginGuide;
         DataContext = vm;
@@ -98,6 +101,7 @@ public partial class SettingsWindow : Window
 
         // 插件：设置页内展示已加载插件，并连接插件管理器/插件目录/开发指南。
         BtnOpenPluginManager.IsEnabled = _plugins is not null && _openPluginManager is not null;
+        BtnOpenPluginMarket.IsEnabled = _plugins is not null && _openPluginMarket is not null;
         BtnOpenPluginFolder.IsEnabled = _openPluginFolder is not null;
         BtnOpenPluginGuide.IsEnabled = _openPluginGuide is not null;
         BtnReloadPlugins.IsEnabled = _plugins is not null;

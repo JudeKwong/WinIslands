@@ -962,6 +962,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="2,2,2,10"/>
                             <WrapPanel Margin="0,0,0,10">
                                 <Button x:Name="BtnOpenPluginManager" Content="打开插件管理" Padding="12,5" Click="OpenPluginManager_Click"/>
+                                <Button x:Name="BtnOpenPluginMarket" Content="插件市场" Padding="12,5" Margin="8,0,0,0" Click="OpenPluginMarket_Click"/>
                                 <Button x:Name="BtnOpenPluginFolder" Content="打开插件目录" Padding="12,5" Margin="8,0,0,0" Click="OpenPluginFolder_Click"/>
                                 <Button x:Name="BtnOpenPluginGuide" Content="插件开发指南" Padding="12,5" Margin="8,0,0,0" Click="OpenPluginGuide_Click"/>
                                 <Button x:Name="BtnReloadPlugins" Content="重新扫描" Padding="12,5" Margin="8,0,0,0" Click="ReloadPlugins_Click"/>
