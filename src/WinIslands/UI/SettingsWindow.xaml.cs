@@ -409,66 +409,264 @@ public partial class SettingsWindow : Window
         PageSubtitle.Text = string.Empty;
     }
 
-    /// <summary>设置搜索：按页签名或关键词定位到对应设置页。</summary>
-    private static readonly string[][] SearchKeywords =
+    /// <summary>各设置页的搜索别名（中英文都保留，切换语言后仍可检索）。</summary>
+    private static readonly string[][] SearchAliases =
     {
-        new[] { "通用", "语言", "开机", "自启", "隐藏", "双击", "中键", "快捷键", "低电量", "充电" },
-        new[] { "快捷操作", "启动器", "launcher", "搜索" },
-        new[] { "外观", "主题", "颜色", "透明度", "尺寸", "位置", "预设", "自动隐藏" },
-        new[] { "组件", "时间", "日期", "天气", "cpu", "内存", "gpu", "网络", "电量", "键盘" },
-        new[] { "插件", "plugin", "扩展" },
-        new[] { "页面", "排序", "隐藏页面" },
-        new[] { "媒体", "播放器", "来源", "smtc", "cider", "专辑" },
-        new[] { "媒体信息", "封面", "进度条", "控制按钮" },
-        new[] { "歌词", "lyrics", "滚动", "字体", "karaoke", "ttml" },
-        new[] { "cider", "令牌", "token" },
-        new[] { "上岛", "api", "推送", "http" },
-        new[] { "更新", "update", "版本" },
-        new[] { "关于", "about", "致谢" },
-        new[] { "事件", "日历", "节假日" },
-        new[] { "通知", "免打扰", "规则", "dnd", "勿扰" },
+        new[] { "通用", "语言", "开机", "自启", "隐藏", "双击", "中键", "快捷键", "低电量", "充电", "general", "language", "startup", "autostart", "hide", "hotkey", "battery" },
+        new[] { "快捷操作", "启动器", "launcher", "搜索", "quick actions", "search" },
+        new[] { "外观", "主题", "颜色", "透明度", "尺寸", "位置", "预设", "自动隐藏", "appearance", "theme", "color", "opacity", "size", "position", "preset", "glass" },
+        new[] { "组件", "时间", "日期", "天气", "cpu", "内存", "gpu", "网络", "电量", "键盘", "components", "clock", "date", "weather", "memory", "network", "keyboard" },
+        new[] { "插件", "plugin", "plugins", "扩展", "extension" },
+        new[] { "页面", "排序", "隐藏页面", "pages", "order", "page order" },
+        new[] { "媒体", "播放器", "来源", "smtc", "cider", "专辑", "media", "player", "source", "album" },
+        new[] { "媒体信息", "封面", "进度条", "控制按钮", "media info", "artwork", "cover", "progress", "controls" },
+        new[] { "歌词", "lyrics", "lyric", "滚动", "字体", "karaoke", "ttml", "卡拉ok", "对齐" },
+        new[] { "cider", "令牌", "token", "端口", "port", "api" },
+        new[] { "上岛", "api", "推送", "http", "island", "push" },
+        new[] { "更新", "update", "版本", "version", "channel", "更新通道" },
+        new[] { "关于", "about", "致谢", "diagnostics", "诊断", "日志", "logs" },
+        new[] { "事件", "日历", "节假日", "calendar", "event", "events", "holiday" },
+        new[] { "通知", "免打扰", "规则", "dnd", "勿扰", "notifications", "notification", "rules", "do not disturb" },
     };
+
+    private readonly List<SettingsSearchEntry> _searchEntries = new();
+    private readonly Dictionary<string, FrameworkElement> _searchTargets = new(StringComparer.Ordinal);
+    private IReadOnlyList<SettingsSearchMatch> _searchHits = Array.Empty<SettingsSearchMatch>();
+    private IReadOnlyList<SettingsSearchRow> _searchRows = Array.Empty<SettingsSearchRow>();
+    private bool _searchIndexDirty = true;
+
+    private sealed record SettingsSearchRow(string Display, SettingsSearchMatch? Match);
 
     private void SettingsSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (TxtSettingsSearchHint is null) return;
-        var query = (TxtSettingsSearch?.Text ?? string.Empty).Trim();
-        TxtSettingsSearchHint.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (query.Length == 0 || MainTabs is null) return;
-
-        var index = FindSettingsTab(query);
-        if (index < 0)
-        {
-            PageSubtitle.Text = Localization.CurrentLanguage == "en-US"
-                ? "No setting matches the search."
-                : "没有找到匹配的设置。";
-            return;
-        }
-
-        MainTabs.SelectedIndex = index;
-        NavList.SelectedIndex = index;
-        PageSubtitle.Text = Localization.CurrentLanguage == "en-US"
-            ? $"Located: {PageTitle.Text}"
-            : $"已定位到：{PageTitle.Text}";
+        RunSettingsSearch(TxtSettingsSearch?.Text, openPopup: true);
     }
 
     private void SettingsSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key != Key.Escape) return;
-        if (TxtSettingsSearch is not null) TxtSettingsSearch.Text = string.Empty;
+        if (TxtSettingsSearchHint is null || TxtSettingsSearch is null) return;
+
+        if (e.Key == Key.Escape)
+        {
+            TxtSettingsSearch.Text = string.Empty;
+            if (SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (SettingsSearchResults is null || _searchRows.Count == 0) return;
+
+        if (e.Key is Key.Down or Key.Up)
+        {
+            var delta = e.Key == Key.Down ? 1 : -1;
+            var current = SettingsSearchResults.SelectedIndex;
+            var next = current < 0 ? 0 : Math.Clamp(current + delta, 0, _searchRows.Count - 1);
+            SettingsSearchResults.SelectedIndex = next;
+            SettingsSearchResults.ScrollIntoView(_searchRows[next]);
+            if (SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = true;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key != Key.Enter) return;
+
+        var index = SettingsSearchResults.SelectedIndex;
+        if (index < 0) index = 0;
+        if (index >= _searchHits.Count) return;
+        NavigateToSearchHit(_searchHits[index]);
         e.Handled = true;
     }
 
-    private static int FindSettingsTab(string query)
+    private void SettingsSearchResults_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        for (var i = 0; i < NavKeys.Length; i++)
-            if (Localization.Get(NavKeys[i]).Contains(query, StringComparison.OrdinalIgnoreCase))
-                return i;
-        for (var i = 0; i < SearchKeywords.Length && i < NavKeys.Length; i++)
-            if (SearchKeywords[i].Any(k => k.Contains(query, StringComparison.OrdinalIgnoreCase)))
-                return i;
-        return -1;
+        if (SettingsSearchResults is null) return;
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        if (item is null) return;
+        var index = SettingsSearchResults.ItemContainerGenerator.IndexFromContainer(item);
+        if (index < 0 || index >= _searchHits.Count) return;
+        SettingsSearchPopup.IsOpen = false;
+        NavigateToSearchHit(_searchHits[index]);
+        e.Handled = true;
     }
+
+    private void RunSettingsSearch(string? text, bool openPopup)
+    {
+        if (TxtSettingsSearchHint is null) return;
+        var query = (text ?? string.Empty).Trim();
+        TxtSettingsSearchHint.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (query.Length == 0)
+        {
+            _searchHits = Array.Empty<SettingsSearchMatch>();
+            _searchRows = Array.Empty<SettingsSearchRow>();
+            if (SettingsSearchResults is not null) SettingsSearchResults.ItemsSource = null;
+            if (SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = false;
+            if (PageSubtitle is not null) PageSubtitle.Text = string.Empty;
+            return;
+        }
+
+        EnsureSearchIndex();
+        _searchHits = SettingsSearchMatcher.Search(_searchEntries, query, 12);
+        _searchRows = _searchHits.Count == 0
+            ? new[] { new SettingsSearchRow(Localization.Get("Settings_SearchNoResults"), null) }
+            : _searchHits.Select(m => new SettingsSearchRow(FormatSearchRow(m), m)).ToArray();
+
+        if (SettingsSearchResults is not null)
+        {
+            SettingsSearchResults.ItemsSource = _searchRows;
+            SettingsSearchResults.SelectedIndex = _searchHits.Count > 0 ? 0 : -1;
+        }
+
+        if (PageSubtitle is not null)
+        {
+            PageSubtitle.Text = _searchHits.Count > 0
+                ? string.Format(Localization.Get("Settings_SearchResults"), _searchHits.Count)
+                : Localization.Get("Settings_SearchNoResults");
+        }
+
+        if (openPopup && SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = true;
+    }
+
+    private static string FormatSearchRow(SettingsSearchMatch match)
+    {
+        var tab = match.Entry.TabTitle;
+        var label = match.Entry.Label;
+        return string.Equals(tab, label, StringComparison.CurrentCultureIgnoreCase)
+            ? label
+            : string.Concat(tab, " · ", label);
+    }
+
+    private void NavigateToSearchHit(SettingsSearchMatch match)
+    {
+        var entry = match.Entry;
+        if (entry.TabIndex >= 0 && entry.TabIndex < MainTabs.Items.Count)
+        {
+            MainTabs.SelectedIndex = entry.TabIndex;
+            NavList.SelectedIndex = entry.TabIndex;
+        }
+
+        if (SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = false;
+        if (PageSubtitle is not null)
+            PageSubtitle.Text = string.Format(Localization.Get("Settings_SearchLocated"), entry.Label);
+
+        if (!_searchTargets.TryGetValue(SearchTargetKey(entry.TabIndex, entry.Label), out var target)) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            try
+            {
+                target.BringIntoView();
+                if (target is Control { Focusable: true } control) control.Focus();
+            }
+            catch { /* 目标控件已卸载时忽略 */ }
+        }));
+    }
+
+    private void EnsureSearchIndex()
+    {
+        if (!_searchIndexDirty || MainTabs is null) return;
+        _searchIndexDirty = false;
+        _searchEntries.Clear();
+        _searchTargets.Clear();
+
+        for (var i = 0; i < MainTabs.Items.Count && i < NavKeys.Length; i++)
+        {
+            if (MainTabs.Items[i] is not TabItem tab || tab.Content is not DependencyObject root) continue;
+            var tabTitle = GetTabTitle(tab, i);
+            var aliases = i < SearchAliases.Length ? string.Join(' ', SearchAliases[i]) : string.Empty;
+            CollectSearchableElements(root, i, tabTitle, aliases);
+        }
+    }
+
+    private void CollectSearchableElements(DependencyObject root, int tabIndex, string tabTitle, string aliases)
+    {
+        var seen = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var node in EnumerateLogicalTree(root))
+        {
+            var label = string.Empty;
+            FrameworkElement? target = null;
+
+            switch (node)
+            {
+                case TextBlock textBlock when !string.IsNullOrEmpty(textBlock.Name)
+                                                && textBlock.Name.StartsWith("Lbl", StringComparison.Ordinal)
+                                                && !IsSearchNoise(textBlock.Name):
+                    label = textBlock.Text;
+                    target = textBlock;
+                    break;
+                case CheckBox checkBox:
+                    label = GetContentText(checkBox.Content);
+                    target = checkBox;
+                    break;
+                case RadioButton radioButton:
+                    label = GetContentText(radioButton.Content);
+                    target = radioButton;
+                    break;
+                case Button button:
+                    label = GetContentText(button.Content);
+                    target = button;
+                    break;
+            }
+
+            label = CleanSearchLabel(label);
+            if (label.Length < 2 || label.Length > 120 || !seen.Add(label)) continue;
+            _searchEntries.Add(new SettingsSearchEntry(tabIndex, tabTitle, label, aliases));
+            _searchTargets[SearchTargetKey(tabIndex, label)] = target!;
+        }
+    }
+
+    private static IEnumerable<DependencyObject> EnumerateLogicalTree(DependencyObject root)
+    {
+        yield return root;
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is not DependencyObject dependencyObject) continue;
+            foreach (var descendant in EnumerateLogicalTree(dependencyObject))
+                yield return descendant;
+        }
+    }
+
+    private static string GetTabTitle(TabItem tab, int index)
+    {
+        var title = CleanSearchLabel(GetContentText(tab.Header));
+        if (title.Length == 0 && index < NavKeys.Length) title = Localization.Get(NavKeys[index]);
+        return title;
+    }
+
+    private static string GetContentText(object? content)
+    {
+        return content switch
+        {
+            null => string.Empty,
+            string text => text,
+            AccessText accessText => accessText.Text,
+            TextBlock textBlock => textBlock.Text,
+            ContentControl contentControl => GetContentText(contentControl.Content),
+            _ => string.Empty,
+        };
+    }
+
+    private static string CleanSearchLabel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        return string.Join(' ', value
+            .Replace("&", string.Empty, StringComparison.Ordinal)
+            .Replace("_", " ", StringComparison.Ordinal)
+            .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static bool IsSearchNoise(string name)
+    {
+        return name.Contains("Hint", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Note", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Status", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Subtitle", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Error", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Description", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("Tip", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SearchTargetKey(int tabIndex, string label) => tabIndex + "\u001f" + label;
+
 
     /// <summary>恢复出厂默认值（保留界面语言与已完成的引导标记）。</summary>
     private void ResetSettings_Click(object sender, RoutedEventArgs e)
@@ -1024,6 +1222,11 @@ public partial class SettingsWindow : Window
         BtnRollback.IsEnabled = _updater?.GetRollbackPoint() is not null;
         TxtUpdateNote.Text = Localization.Get("Update_Note");
 
+        _searchIndexDirty = true;
+        if (TxtSettingsSearchHint is not null)
+            TxtSettingsSearchHint.Text = Localization.Get("Settings_SearchHint");
+        if (!string.IsNullOrWhiteSpace(TxtSettingsSearch?.Text))
+            RunSettingsSearch(TxtSettingsSearch.Text, openPopup: false);
     }
     private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {

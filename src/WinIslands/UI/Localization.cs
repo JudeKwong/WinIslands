@@ -601,6 +601,10 @@ public static class Localization
         ["Appearance_AnimSoft"] = "柔和弹簧",
         ["Appearance_AnimElastic"] = "弹性回弹",
         ["Appearance_AnimFade"] = "简洁渐隐",
+        ["Settings_SearchHint"] = "搜索设置…",
+        ["Settings_SearchResults"] = "找到 {0} 项设置",
+        ["Settings_SearchNoResults"] = "没有找到匹配的设置。",
+        ["Settings_SearchLocated"] = "已定位到：{0}",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1187,6 +1191,10 @@ public static class Localization
         ["General_KeyCaps"] = "Key indicator display duration (seconds)",
         ["On"] = "On",
         ["Off"] = "Off",
+        ["Settings_SearchHint"] = "Search settings…",
+        ["Settings_SearchResults"] = "{0} settings found",
+        ["Settings_SearchNoResults"] = "No setting matches the search.",
+        ["Settings_SearchLocated"] = "Located: {0}",
     };
 
     private static string _current = "zh-CN";
