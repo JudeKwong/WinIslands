@@ -1209,6 +1209,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                             <Button x:Name="BtnOpenConfig" Content="打开配置目录" Padding="10,4" Click="OpenConfigFolder_Click"/>
                             <Button x:Name="BtnDiagnostics" Content="诊断信息" Padding="10,4" Margin="8,0,0,0" Click="Diagnostics_Click"/>
+                            <Button x:Name="BtnDiagnosticsBundle" Content="导出诊断包" Padding="10,4" Margin="8,0,0,0" Click="ExportDiagnosticsBundle_Click"/>
                         </StackPanel>
                     </StackPanel>
                 </TabItem>

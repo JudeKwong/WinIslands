@@ -952,6 +952,7 @@ public partial class SettingsWindow : Window
         BtnBrowse.Content = Localization.Get("Browse");
         BtnOpenConfig.Content = Localization.Get("OpenConfigFolder");
         BtnDiagnostics.Content = Localization.Get("Diagnostics");
+        if (BtnDiagnosticsBundle is not null) BtnDiagnosticsBundle.Content = Localization.Get("DiagnosticsBundle");
 
 
         TabUpdate.Header = Localization.Get("Settings_Update");
@@ -1317,6 +1318,37 @@ public partial class SettingsWindow : Window
         win.ShowDialog();
     }
 
+    /// <summary>导出诊断包：日志 + 崩溃转储 + 脱敏设置，方便用户一键反馈。</summary>
+    private async void ExportDiagnosticsBundle_Click(object sender, RoutedEventArgs e)
+    {
+        BtnDiagnosticsBundle.IsEnabled = false;
+        try
+        {
+            string extra;
+            try { extra = await DiagnosticsCommand.RunAsync(_service, _cider); }
+            catch (Exception ex) { extra = "diagnostics unavailable: " + ex.Message; }
+
+            var path = await Task.Run(() => DiagnosticsBundleService.CreateBundle(extraReport: extra));
+            MessageBox.Show(this, string.Format(Localization.Get("DiagnosticsBundleDone"), path),
+                Localization.Get("DiagnosticsBundle"), MessageBoxButton.OK, MessageBoxImage.Information);
+
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            }
+            catch { /* 打不开资源管理器时忽略 */ }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Create diagnostics bundle failed", ex);
+            MessageBox.Show(this, string.Format(Localization.Get("DiagnosticsBundleFailed"), ex.Message),
+                Localization.Get("DiagnosticsBundle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            BtnDiagnosticsBundle.IsEnabled = true;
+        }
+    }
     private void Export_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new SaveFileDialog
