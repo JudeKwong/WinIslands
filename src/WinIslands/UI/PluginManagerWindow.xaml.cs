@@ -64,7 +64,7 @@ public sealed class PluginCardViewModel : ObservableObject
             // 未校验插件不允许启用，必须先“校验并信任”。
             if (value && !Manifest.IsHashVerified)
             {
-                var en = Localization.CurrentLanguage == "en-US";
+                var en = !Localization.IsChinese;
                 System.Windows.MessageBox.Show(
                     en
                         ? "This plugin has not been verified, so it will not run. Click \"Verify & Trust\" first."
@@ -77,7 +77,7 @@ public sealed class PluginCardViewModel : ObservableObject
             // 权限提示：启用带权限声明的插件前必须确认
             if (value && Manifest.Permissions.Count > 0)
             {
-                var en = Localization.CurrentLanguage == "en-US";
+                var en = !Localization.IsChinese;
                 var message = en
                     ? $"This plugin requests the following permissions:\n\n{string.Join(", ", Manifest.Permissions)}\n\nOnly enable it if you trust the source."
                     : $"该插件申请以下权限：\n\n{string.Join(", ", Manifest.Permissions)}\n\n仅在你信任插件来源时启用。";
@@ -306,7 +306,7 @@ public partial class PluginManagerWindow : Window
         if ((sender as FrameworkElement)?.DataContext is not PluginCardViewModel card) return;
         if (card.Manifest.IsHashVerified) return;
 
-        var en = Localization.CurrentLanguage == "en-US";
+        var en = !Localization.IsChinese;
         var message = en
             ? $"Trust plugin \"{card.Name}\"?\n\nWinIslands will compute the SHA-256 of its entry file and write it to plugin.json. Only continue if you trust the source of this plugin."
             : $"确认信任插件“{card.Name}”？\n\nWinIslands 会计算其入口文件的 SHA-256 并写回 plugin.json。请仅在确认插件来源可信时继续。";

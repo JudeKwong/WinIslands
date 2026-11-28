@@ -5,7 +5,7 @@
 /// UI strings are resolved through <see cref="Get"/> and view models re-raise
 /// PropertyChanged when <see cref="LanguageChanged"/> fires.
 /// </summary>
-public static class Localization
+public static partial class Localization
 {
     private static readonly Dictionary<string, string> Zh = new()
     {
@@ -614,6 +614,7 @@ public static class Localization
         ["Settings_ImportSensitive"] = "注意：此文件包含 Cider Token、上岛 API Token 或邮箱密码（明文）。请只导入可信来源的文件。",
         ["Settings_ExportSensitive"] = "导出的配置文件包含 Cider Token、上岛 API Token 或邮箱密码（明文）。请妥善保管，不要上传或分享给他人。\n\n仍要导出吗？",
         ["Settings_ImportSuccessBackup"] = "设置已导入。\n\n原配置已备份到：\n{0}",
+        ["Plugins_OpenMarket"] = "插件市场",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1213,6 +1214,7 @@ public static class Localization
         ["Settings_ImportSensitive"] = "Warning: this file contains a Cider token, Island API token or mail password in plain text. Only import files from sources you trust.",
         ["Settings_ExportSensitive"] = "The exported file contains a Cider token, Island API token or mail password in plain text. Keep it private and do not share it.\n\nExport anyway?",
         ["Settings_ImportSuccessBackup"] = "Settings imported.\n\nThe previous settings were backed up to:\n{0}",
+        ["Plugins_OpenMarket"] = "Plugin Marketplace",
     };
 
     private static string _current = "zh-CN";
@@ -1222,17 +1224,16 @@ public static class Localization
         get => _current;
         set
         {
-            if (_current == value) return;
-            _current = value == "en-US" ? "en-US" : "zh-CN";
+            var normalized = NormalizeLanguage(value);
+            if (_current == normalized) return;
+            _current = normalized;
             LanguageChanged?.Invoke(null, EventArgs.Empty);
         }
     }
 
+    public static bool IsChinese => _current.StartsWith("zh-", StringComparison.OrdinalIgnoreCase);
+
     public static event EventHandler? LanguageChanged;
 
-    public static string Get(string key)
-    {
-        var table = _current == "en-US" ? En : Zh;
-        return table.TryGetValue(key, out var v) ? v : key;
-    }
+    public static string Get(string key) => Resolve(key);
 }

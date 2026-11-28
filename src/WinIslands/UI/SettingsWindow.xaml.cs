@@ -675,7 +675,7 @@ public partial class SettingsWindow : Window
     /// <summary>恢复出厂默认值（保留界面语言与已完成的引导标记）。</summary>
     private void ResetSettings_Click(object sender, RoutedEventArgs e)
     {
-        var en = Localization.CurrentLanguage == "en-US";
+        var en = !Localization.IsChinese;
         var message = en
             ? "Restore all settings to their factory defaults?\n\nThe interface language is kept."
             : "确定要把所有设置恢复为默认值吗？\n\n界面语言会保留。";
@@ -708,7 +708,7 @@ public partial class SettingsWindow : Window
     private void UpdateDndStatus()
     {
         if (TxtDndStatus is null || _vm?.Working is null) return;
-        var en = Localization.CurrentLanguage == "en-US";
+        var en = !Localization.IsChinese;
         var active = DoNotDisturb.IsActive(_vm.Working);
         var mode = _vm.Working.DoNotDisturbManual
             ? (en ? "Manual" : "手动")
@@ -891,7 +891,7 @@ public partial class SettingsWindow : Window
             while (_plugins.Plugins.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
                 id = "sample-widget-" + (++suffix);
 
-            var error = _plugins.CreateTemplatePlugin(id, Localization.CurrentLanguage == "en-US"
+            var error = _plugins.CreateTemplatePlugin(id, !Localization.IsChinese
                 ? "Sample widget"
                 : "示例组件");
             if (error is not null)
@@ -902,7 +902,7 @@ public partial class SettingsWindow : Window
             {
                 MessageBox.Show(
                     this,
-                    Localization.CurrentLanguage == "en-US"
+                    !Localization.IsChinese
                         ? "The sample plugin was created and enabled. See the island components list."
                         : "示例插件已创建并启用，可在「组件」页看到它。",
                     "WinIslands", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -932,7 +932,7 @@ public partial class SettingsWindow : Window
         }
         catch { /* ignore */ }
 
-        TxtPluginDependencyHint.Text = Localization.CurrentLanguage == "en-US"
+        TxtPluginDependencyHint.Text = !Localization.IsChinese
             ? (hasPwsh
                 ? "Dependency check: PowerShell 7 detected."
                 : "Dependency check: PowerShell 7 not found; .ps1 plugins fall back to Windows PowerShell 5.1.")
@@ -984,6 +984,7 @@ public partial class SettingsWindow : Window
         TabPlugins.Header = Localization.Get("Settings_Plugins");
         LblPluginsIntro.Text = Localization.Get("Plugins_Intro");
         BtnOpenPluginManager.Content = Localization.Get("Plugins_OpenManager");
+        BtnOpenPluginMarket.Content = Localization.Get("Plugins_OpenMarket");
         BtnOpenPluginFolder.Content = Localization.Get("Plugins_OpenFolder");
         BtnOpenPluginGuide.Content = Localization.Get("Plugins_OpenGuide");
         BtnReloadPlugins.Content = Localization.Get("Plugins_Reload");

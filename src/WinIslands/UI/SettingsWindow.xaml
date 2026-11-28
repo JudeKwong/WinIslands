@@ -600,10 +600,13 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,6">
                             <TextBlock x:Name="LblLanguage" Style="{StaticResource Label}" Text="界面语言"/>
-                            <ComboBox SelectedValuePath="Value" DisplayMemberPath="Display"
+                            <ComboBox SelectedValuePath="Tag"
                                       SelectedValue="{Binding Language}">
                                 <ComboBoxItem Tag="zh-CN" Content="简体中文"/>
+                                <ComboBoxItem Tag="zh-Hant" Content="繁體中文"/>
                                 <ComboBoxItem Tag="en-US" Content="English"/>
+                                <ComboBoxItem Tag="ja-JP" Content="日本語"/>
+                                <ComboBoxItem Tag="ko-KR" Content="한국어"/>
                             </ComboBox>
                             <CheckBox x:Name="ChkStartWithWindows" Content="开机自启" IsChecked="{Binding Working.StartWithWindows}"/>
                             <CheckBox x:Name="ChkStartHidden" Content="启动时隐藏灵动岛" IsChecked="{Binding Working.StartHidden}"/>

@@ -1,4 +1,4 @@
-using WinIslands.Services;
+﻿using WinIslands.Services;
 
 namespace WinIslands.UI;
 
@@ -34,7 +34,7 @@ public sealed class OrderItem : ObservableObject
     {
         get
         {
-            var en = Localization.CurrentLanguage == "en-US";
+            var en = !Localization.IsChinese;
             return Key switch
             {
                 "Time" => en ? "Current time" : "显示当前时间",
@@ -588,7 +588,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     private void RebuildPageManageRows()
     {
-        var en = Localization.CurrentLanguage == "en-US";
+        var en = !Localization.IsChinese;
         var defs = new (string Key, string Title, string Description)[]
         {
             ("Music", en ? "Music" : "音乐", en ? "Artwork, lyrics and playback controls" : "封面、歌词与播放控制"),
