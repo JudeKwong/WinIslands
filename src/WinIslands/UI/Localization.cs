@@ -432,6 +432,10 @@ public static class Localization
         ["Update_Downloading"] = "正在下载更新…",
         ["Update_DownloadingPercent"] = "正在下载更新… {0}%",
         ["Update_Verified"] = "校验通过，正在准备重启…",
+        ["Update_SignatureTrusted"] = "更新包已签名，发布者：{0}",
+        ["Update_SignatureUnsigned"] = "更新包未签名，发布者身份无法验证（完整性仍由 SHA-256 保证）",
+        ["Update_SignatureUntrusted"] = "更新包证书不受信任：{0}",
+        ["Update_SignatureUnknown"] = "无法读取更新包签名信息",
         ["Update_LaunchFailed"] = "无法启动更新程序，请稍后重试或前往发布页手动下载。",
 
         ["Prod_ClipboardMax"] = "保留条数",
@@ -1020,6 +1024,10 @@ public static class Localization
         ["Update_Downloading"] = "Downloading update…",
         ["Update_DownloadingPercent"] = "Downloading update… {0}%",
         ["Update_Verified"] = "Verified. Preparing to restart…",
+        ["Update_SignatureTrusted"] = "Signed by {0}",
+        ["Update_SignatureUnsigned"] = "The update package is unsigned, so the publisher cannot be verified (integrity is still guaranteed by SHA-256)",
+        ["Update_SignatureUntrusted"] = "The update package certificate is not trusted: {0}",
+        ["Update_SignatureUnknown"] = "Could not read the update package signature",
         ["Update_LaunchFailed"] = "Could not start the update helper. Try again later or download manually from the release page.",
 
         ["Prod_ClipboardMax"] = "Max entries",

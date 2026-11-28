@@ -1071,6 +1071,7 @@ public partial class SettingsWindow : Window
         UpdateProgress.Visibility = Visibility.Visible;
         UpdateProgress.Value = 0;
         TxtUpdateStatus.Text = Localization.Get("Update_Downloading");
+            TxtSignatureStatus.Visibility = Visibility.Collapsed;
         try
         {
             var progress = new Progress<double>(p =>
@@ -1082,6 +1083,7 @@ public partial class SettingsWindow : Window
             var file = await _updater.DownloadAsync(info, progress);
             UpdateProgress.Value = 1;
             TxtUpdateStatus.Text = Localization.Get("Update_Verified");
+            ShowUpdateSignatureStatus();
 
             // 便携版更新前留一个回滚点；安装包升级由安装器自身管理版本。
             if (!info.Asset.Name.Contains("-Setup-", StringComparison.OrdinalIgnoreCase))
@@ -1115,6 +1117,25 @@ public partial class SettingsWindow : Window
     // ── 组件顺序：横向拖拽排序（鼠标捕获 + 落点计算，不经过 OLE DragDrop）──
     // 说明：WPF 的 DragDrop.DoDragDrop 会进入 OLE 嵌套消息循环；在部分注入环境/CLR 组合下
     // 会触发 0xc0000005/0x80131506（本次崩溃即发生在 Chip_PreviewMouseMove → DoDragDrop）。
+
+    /// <summary>把更新包的 Authenticode 校验结果展示出来：已签名显示发布者，未签名明确提示。</summary>
+    private void ShowUpdateSignatureStatus()
+    {
+        if (_updater is null || TxtSignatureStatus is null) return;
+
+        var key = _updater.LastSignatureStatus switch
+        {
+            SignatureStatus.Trusted => "Update_SignatureTrusted",
+            SignatureStatus.NotSigned => "Update_SignatureUnsigned",
+            SignatureStatus.Untrusted => "Update_SignatureUntrusted",
+            _ => "Update_SignatureUnknown",
+        };
+        var text = Localization.Get(key);
+        if (text.Contains("{0}", StringComparison.Ordinal))
+            text = string.Format(text, _updater.LastSignatureSigner);
+        TxtSignatureStatus.Text = text;
+        TxtSignatureStatus.Visibility = Visibility.Visible;
+    }
 
     private void InitUpdateChannel()
     {

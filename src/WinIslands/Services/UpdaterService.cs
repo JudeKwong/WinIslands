@@ -83,6 +83,12 @@ public sealed class UpdaterService
     /// <summary>最近一次检查发现的新版本；为空表示当前已是最新或尚未检查。</summary>
     public UpdateInfo? LastAvailable { get; private set; }
 
+    /// <summary>最近一次下载包的 Authenticode 状态（用于界面提示发布者身份）。</summary>
+    public SignatureStatus LastSignatureStatus { get; private set; } = SignatureStatus.Unknown;
+
+    /// <summary>最近一次下载包的签名证书主题；未签名时为空。</summary>
+    public string LastSignatureSigner { get; private set; } = "";
+
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly HttpClient _downloadHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -241,6 +247,9 @@ public sealed class UpdaterService
         if (string.IsNullOrWhiteSpace(info.Asset.Sha256))
             throw new InvalidOperationException("该版本没有提供 SHA256 校验值，为安全起见已阻止自动安装。请前往发布页手动下载。");
 
+        LastSignatureStatus = SignatureStatus.Unknown;
+        LastSignatureSigner = "";
+
         var dir = Path.Combine(Path.GetTempPath(), "WinIslands", "updates", info.Version);
         Directory.CreateDirectory(dir);
         var finalPath = Path.Combine(dir, info.Asset.Name);
@@ -288,6 +297,19 @@ public sealed class UpdaterService
             try { File.Delete(partPath); } catch { }
             throw new InvalidDataException("更新包二次校验失败（文件可能被截断），已删除下载文件。");
         }
+
+        // 3.1.9+ 第三道校验：Authenticode 发布者身份。
+        // 签名存在但摘要不符（被改过）直接拒绝；未签名只记录，不阻断（发布包尚未配置证书）。
+        var signature = SignatureVerifier.Check(partPath);
+        LastSignatureStatus = signature.Status;
+        LastSignatureSigner = signature.SignerSubject;
+        if (signature.IsTampered)
+        {
+            try { File.Delete(partPath); } catch { }
+            throw new InvalidDataException("更新包签名校验失败（签名与内容不一致，可能已被篡改），已删除下载文件。");
+        }
+        if (signature.Status != SignatureStatus.Trusted)
+            AppLogger.Warn($"Update package signature: {signature.Status} (0x{signature.HResult:X8})");
 
         File.Move(partPath, finalPath, true);
         progress?.Report(1);

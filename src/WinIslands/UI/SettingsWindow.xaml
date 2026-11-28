@@ -1195,6 +1195,8 @@
                         <Button x:Name="BtnDownloadUpdate" Padding="14,6" Margin="0,8,0,0" Visibility="Collapsed" Click="DownloadUpdate_Click"/>
                         <ProgressBar x:Name="UpdateProgress" Height="4" Margin="0,10,0,0" Minimum="0" Maximum="1" Visibility="Collapsed"/>
                         <TextBlock x:Name="TxtUpdateStatus" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="TxtSignatureStatus" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                         <TextBlock x:Name="TxtUpdateNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" Margin="0,10,0,0"/>
                     </StackPanel>
