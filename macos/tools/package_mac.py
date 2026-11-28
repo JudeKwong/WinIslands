@@ -6,12 +6,14 @@ Output: macos/dist/<version>/WinIslands-<version>-osx-<arch>.zip (+ .dmg on macO
 
 The script uses Developer ID signing and Apple notarization when the following
 environment variables are present. Without them it creates an ad-hoc signed
-build that can be opened after the usual macOS first-run confirmation.
+build for local development; release automation passes --require-signing and
+fails instead of publishing an unsigned or unnotarized artifact.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -19,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import macho_sign
@@ -26,6 +29,7 @@ import macho_sign
 ROOT = Path(__file__).resolve().parent.parent
 CSPROJ = ROOT / 'src' / 'WinIslands.Mac' / 'WinIslands.Mac.csproj'
 ICNS = ROOT / 'src' / 'WinIslands.Mac' / 'Assets' / 'AppIcon.icns'
+ENTITLEMENTS = ROOT / 'tools' / 'WinIslands.entitlements'
 PUBLISH_ROOT = ROOT / 'build' / 'publish'
 DEFAULT_OUTPUT = ROOT / 'dist'
 RIDS = ('osx-arm64', 'osx-x64')
@@ -79,9 +83,45 @@ def info_plist(version: str) -> str:
 '''
 
 
-def run(command: list[str]) -> None:
-    print('  $', ' '.join(command), flush=True)
-    subprocess.run(command, check=True)
+def redact_command(command: list[str]) -> list[str]:
+    redacted = list(command)
+    for index, _ in enumerate(redacted):
+        if index > 0 and redacted[index - 1] in ('--password', '-p', '/p'):
+            redacted[index] = '***'
+    return redacted
+
+
+def run(command: list[str], *, capture_output: bool = False, check: bool = True):
+    print('  $', ' '.join(redact_command(command)), flush=True)
+    return subprocess.run(command, check=check, text=True,
+                          capture_output=capture_output)
+
+
+def notarization_credentials() -> tuple[str, str, str]:
+    apple_id = os.environ.get('APPLE_ID', '').strip()
+    team_id = os.environ.get('APPLE_TEAM_ID', '').strip()
+    password = os.environ.get('APPLE_APP_PASSWORD', '').strip()
+    missing = [name for name, value in (
+        ('APPLE_ID', apple_id), ('APPLE_TEAM_ID', team_id),
+        ('APPLE_APP_PASSWORD', password)) if not value]
+    if missing:
+        raise SystemExit('Missing Apple notarization credentials: ' + ', '.join(missing))
+    return apple_id, team_id, password
+
+
+def resolve_identity(identity: str | None, require_signing: bool) -> str | None:
+    identity = (identity or '').strip() or None
+    if require_signing:
+        if sys.platform != 'darwin':
+            raise SystemExit('--require-signing must run on macOS.')
+        if not identity:
+            raise SystemExit('MACOS_SIGN_IDENTITY is required for a signed release.')
+        notarization_credentials()
+    elif identity:
+        # Partial credentials are always an error; silently producing an
+        # unnotarized bundle is the failure mode this release gate prevents.
+        notarization_credentials()
+    return identity
 
 
 def ensure_ad_hoc_signed(macos_dir: Path) -> None:
@@ -112,23 +152,44 @@ def ensure_ad_hoc_signed(macos_dir: Path) -> None:
         print('    all Mach-O files already carry a valid signature')
 
 
-def sign_app(app: Path, identity: str | None) -> None:
+def iter_macho_files(app: Path):
+    contents = app / 'Contents'
+    files = [path for path in contents.rglob('*') if path.is_file() and is_macho(path)]
+    # Nested libraries must be sealed before the containing bundle.
+    return sorted(files, key=lambda path: len(path.parts), reverse=True)
+
+
+def signing_details(path: Path) -> str:
+    result = run(['codesign', '--display', '--verbose=4', str(path)],
+                 capture_output=True, check=False)
+    output = ((result.stdout or '') + (result.stderr or '')).strip()
+    return output
+
+
+def sign_app(app: Path, identity: str | None) -> dict:
     if sys.platform != 'darwin':
+        if identity:
+            raise SystemExit('Developer ID signing requires macOS.')
         ensure_ad_hoc_signed(app / 'Contents' / 'MacOS')
-        return
+        return {'mode': 'ad-hoc', 'verified': True, 'crossBuilt': True}
+
     if identity:
-        # Sign nested Mach-O files first, then the app bundle. This is the
-        # ordering notarytool expects for a self-contained .app.
-        for path in sorted((app / 'Contents' / 'MacOS').iterdir()):
-            if path.is_file() and is_macho(path):
-                run(['codesign', '--force', '--options', 'runtime', '--timestamp',
-                     '--sign', identity, str(path)])
+        if not ENTITLEMENTS.is_file():
+            raise SystemExit(f'Entitlements file not found: {ENTITLEMENTS}')
+        for binary in iter_macho_files(app):
+            run(['codesign', '--force', '--options', 'runtime', '--timestamp',
+                 '--sign', identity, str(binary)])
         run(['codesign', '--force', '--options', 'runtime', '--timestamp',
+             '--generate-entitlement-der', '--entitlements', str(ENTITLEMENTS),
              '--sign', identity, str(app)])
         run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)])
-    else:
-        # Ad-hoc signing is enough for local development, not for distribution.
-        run(['codesign', '--force', '--deep', '--sign', '-', str(app)])
+        return {'mode': 'developer-id', 'identity': identity,
+                'verified': True, 'details': signing_details(app)}
+
+    # Ad-hoc signing is enough for local development, not for distribution.
+    run(['codesign', '--force', '--deep', '--sign', '-', str(app)])
+    run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)])
+    return {'mode': 'ad-hoc', 'verified': True}
 
 
 def is_macho(path: Path) -> bool:
@@ -216,23 +277,49 @@ def make_dmg(stage: Path, destination: Path, version: str) -> None:
          '-srcfolder', str(stage), '-ov', '-format', 'UDZO', str(destination)])
 
 
-def notarize(app: Path, identity: str | None) -> None:
-    if sys.platform != 'darwin' or not identity:
-        print('  notarization skipped: Developer ID identity is not configured')
-        return
-    apple_id = os.environ.get('APPLE_ID')
-    team_id = os.environ.get('APPLE_TEAM_ID')
-    password = os.environ.get('APPLE_APP_PASSWORD')
-    if not (apple_id and team_id and password):
-        print('  notarization skipped: APPLE_ID / APPLE_TEAM_ID / APPLE_APP_PASSWORD are incomplete')
-        return
+def submit_notarization(target: Path, needs_zip: bool = False) -> dict:
+    apple_id, team_id, password = notarization_credentials()
     with tempfile.TemporaryDirectory(prefix='winislands-notary-') as td:
-        zip_path = Path(td) / 'notarize.zip'
-        run(['ditto', '-c', '-k', '--keepParent', str(app), str(zip_path)])
-        run(['xcrun', 'notarytool', 'submit', str(zip_path),
-             '--apple-id', apple_id, '--team-id', team_id, '--password', password, '--wait'])
+        submit_target = target
+        if needs_zip:
+            submit_target = Path(td) / 'notarize.zip'
+            run(['ditto', '-c', '-k', '--keepParent', str(target), str(submit_target)])
+        result = run([
+            'xcrun', 'notarytool', 'submit', str(submit_target),
+            '--apple-id', apple_id, '--team-id', team_id,
+            '--password', password, '--wait', '--output-format', 'json',
+        ], capture_output=True, check=False)
+
+    raw = (result.stdout or '').strip()
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        detail = raw or (result.stderr or '').strip()
+        raise SystemExit(f'notarytool returned unreadable output: {detail}') from exc
+
+    status = payload.get('status')
+    if result.returncode != 0 or status != 'Accepted':
+        log_url = payload.get('id', '')
+        raise SystemExit(
+            f'Notarization failed for {target.name}: status={status!r} '
+            f'id={payload.get("id", "")} message={payload.get("message", "")} '
+            f'log={log_url}')
+    return payload
+
+
+def notarize_app(app: Path) -> dict:
+    payload = submit_notarization(app, needs_zip=True)
     run(['xcrun', 'stapler', 'staple', str(app)])
     run(['xcrun', 'stapler', 'validate', str(app)])
+    run(['spctl', '--assess', '--type', 'execute', '--verbose=4', str(app)])
+    return payload
+
+
+def notarize_dmg(dmg: Path) -> dict:
+    payload = submit_notarization(dmg)
+    run(['xcrun', 'stapler', 'staple', str(dmg)])
+    run(['xcrun', 'stapler', 'validate', str(dmg)])
+    return payload
 
 
 def sha256(path: Path) -> str:
@@ -249,16 +336,20 @@ def main() -> None:
     parser.add_argument('--output-dir', default=None, help='output directory; defaults to macos/dist/<version>')
     parser.add_argument('--identity', default=os.environ.get('MACOS_SIGN_IDENTITY'),
                         help='Developer ID Application identity')
+    parser.add_argument('--require-signing', action='store_true',
+                        help='fail unless Developer ID signing and notarization credentials are configured')
     args = parser.parse_args()
 
     version = args.version or read_version()
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise SystemExit(f'Invalid version: {version}')
+    identity = resolve_identity(args.identity, args.require_signing)
     output = Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT / version
     output.mkdir(parents=True, exist_ok=True)
     print(f'WinIslands macOS package v{version} -> {output}')
 
     results: list[tuple[Path, str]] = []
+    architecture_records: list[dict] = []
     for rid in RIDS:
         arch = rid.rsplit('-', 1)[-1]
         stage = ROOT / 'build' / 'package' / rid
@@ -266,15 +357,38 @@ def main() -> None:
             shutil.rmtree(stage)
         stage.mkdir(parents=True)
         app = assemble_app(rid, version, stage)
-        sign_app(app, args.identity)
-        notarize(app, args.identity)
+        signature = sign_app(app, identity)
+        notarization = notarize_app(app) if identity else None
         # Build archive after notarization so the notarization ticket is included.
-        make_zip(stage, output / f'WinIslands-{version}-osx-{arch}.zip')
-        make_dmg(stage, output / f'WinIslands-{version}-osx-{arch}.dmg', version)
+        zip_path = output / f'WinIslands-{version}-osx-{arch}.zip'
+        make_zip(stage, zip_path)
+        dmg_path = output / f'WinIslands-{version}-osx-{arch}.dmg'
+        make_dmg(stage, dmg_path, version)
+        dmg_notarization = notarize_dmg(dmg_path) if identity else None
+        architecture_records.append({
+            'rid': rid,
+            'signing': signature,
+            'appNotarization': notarization,
+            'dmgNotarization': dmg_notarization,
+        })
         for file in sorted(output.glob(f'WinIslands-{version}-osx-{arch}.*')):
             if file.is_file():
                 results.append((file, sha256(file)))
                 print(f'  {file.name}: {file.stat().st_size / 1048576:.1f} MB')
+
+    report_path = output / f'WinIslands-{version}-macos-signatures.json'
+    report = {
+        'schemaVersion': 1,
+        'generatedAtUtc': datetime.now(timezone.utc).isoformat(),
+        'signed': bool(identity),
+        'notarized': bool(identity),
+        'identity': identity,
+        'architectures': architecture_records,
+    }
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n',
+                           encoding='utf-8', newline='\n')
+    results.append((report_path, sha256(report_path)))
+    print(f'  signature report: {report_path}')
 
     checksum_file = output / 'SHA256SUMS.txt'
     checksum_file.write_text(

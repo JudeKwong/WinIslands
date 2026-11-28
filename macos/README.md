@@ -35,8 +35,8 @@ python3 tools/package_mac.py
 - `MACOS_SIGN_IDENTITY`：例如 `Developer ID Application: Your Name (TEAMID)`
 - `APPLE_ID`、`APPLE_TEAM_ID`、`APPLE_APP_PASSWORD`：用于 `notarytool`
 
-GitHub Actions 的 `release.yml` 会在检测到上述 secrets 时自动执行签名、公证和 staple；
-没有凭据时仍会产出可手动打开的 ad-hoc zip。公证失败会让发布工作流失败，避免把未公证包当成正式版。
+GitHub Actions 的 `release.yml` 以 `--require-signing` 调用打包脚本：缺少任一凭据、签名失败、公证不是 `Accepted`、staple 或 Gatekeeper 校验失败都会让发布工作流失败，不会产出未公证的正式资产。
+本地开发可以不传 `--require-signing`，此时生成 ad-hoc 签名的 zip，仅供本机测试，不得上传到 Release。
 
 ## 发布前检查
 

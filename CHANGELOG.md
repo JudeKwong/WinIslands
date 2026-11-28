@@ -4,6 +4,17 @@
 
 ---
 
+## 未发布 / Unreleased
+### 更新内容
+
+- 🔐 **发布签名强制校验**：正式发布缺少 Windows 代码签名或 Apple 公证凭据时直接失败；Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；发布附带签名与公证报告，并纳入 `SHA256SUMS.txt`
+
+### What's New
+
+- 🔐 **Enforced release signing**: official releases now fail when Windows code-signing or Apple notarization credentials are missing. Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
+
+---
+
 ## WinIslands 3.1.9（正式版 / Stable）
 ### 更新内容
 

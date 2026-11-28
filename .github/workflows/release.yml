@@ -47,6 +47,29 @@ jobs:
           $version = $Matches.v
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Release version: $version"
+      - name: Require signing credentials for official releases
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          $required = [ordered]@{
+            WINDOWS_CERTIFICATE_BASE64 = $env:WINDOWS_CERTIFICATE_BASE64
+            WINDOWS_CERTIFICATE_PASSWORD = $env:WINDOWS_CERTIFICATE_PASSWORD
+            MACOS_SIGN_IDENTITY = $env:MACOS_SIGN_IDENTITY
+            APPLE_ID = $env:APPLE_ID
+            APPLE_TEAM_ID = $env:APPLE_TEAM_ID
+            APPLE_APP_PASSWORD = $env:APPLE_APP_PASSWORD
+          }
+          $missing = @($required.Keys | Where-Object { [string]::IsNullOrWhiteSpace($required[$_]) })
+          if ($missing.Count -gt 0) {
+            throw "Official releases require all signing credentials. Missing: $($missing -join ', ')."
+          }
+          Write-Host 'All Windows signing and Apple notarization credentials are configured.'
 
   windows:
     name: Windows x64 and ARM64
@@ -89,21 +112,6 @@ jobs:
           dotnet list src/WinIslands/WinIslands.csproj package --include-transitive --format json |
             Out-File -FilePath artifacts/nuget-windows.json -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw 'NuGet dependency report failed' }
-      - name: Sign Windows binaries when credentials are configured
-        shell: pwsh
-        env:
-          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-          WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
-        run: |
-          if (-not $env:WINDOWS_CERTIFICATE_BASE64) {
-            Write-Host 'No Windows signing certificate configured; publishing unsigned binaries.'
-            exit 0
-          }
-          ./build/sign-windows.ps1 -Path @(
-            "artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-x64.exe",
-            "artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-arm64.exe"
-          )
       - name: Build universal installer
         shell: pwsh
         run: |
@@ -116,16 +124,21 @@ jobs:
           & $iscc "/DMyAppVersion=$version" "/DSourceDir=$PWD/artifacts/publish" "/DOutputDir=$PWD/artifacts/installer" build/installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
           Move-Item "artifacts/installer/WinIslands-Setup-$version.exe" "artifacts/WinIslands-Setup-$version.exe" -Force
-      - name: Sign installer when credentials are configured
+      - name: Sign and verify Windows release binaries
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
         run: |
-          if ($env:WINDOWS_CERTIFICATE_BASE64) {
-            ./build/sign-windows.ps1 -Path "artifacts/WinIslands-Setup-${{ needs.validate.outputs.version }}.exe"
-          }
+          $version = '${{ needs.validate.outputs.version }}'
+          ./build/sign-windows.ps1 `
+            -Path @(
+              "artifacts/WinIslands-$version-win-x64.exe",
+              "artifacts/WinIslands-$version-win-arm64.exe",
+              "artifacts/WinIslands-Setup-$version.exe"
+            ) `
+            -ReportPath "artifacts/WinIslands-$version-signatures.json"
       - name: Attest build provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
@@ -188,6 +201,7 @@ jobs:
           name: windows-release-assets
           path: |
             artifacts/*.exe
+            artifacts/*-signatures.json
             artifacts/nuget-windows.json
             artifacts/startup-benchmark.json
             artifacts/idle-budget.json
@@ -225,7 +239,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          python3 macos/tools/package_mac.py --version '${{ needs.validate.outputs.version }}' --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
+          python3 macos/tools/package_mac.py --require-signing --version '${{ needs.validate.outputs.version }}' --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
       - name: Generate NuGet dependency report
         run: |
           dotnet list macos/src/WinIslands.Mac/WinIslands.Mac.csproj package --include-transitive --format json > artifacts/mac/nuget-macos.json
@@ -279,7 +293,7 @@ jobs:
         shell: bash
         run: |
           cd artifacts
-          find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.cdx.json' \) ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS.txt
+          find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.cdx.json' -o -name '*signatures.json' \) ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create release and upload assets
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
@@ -297,6 +311,8 @@ jobs:
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-signatures.json
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
             artifacts/SHA256SUMS.txt
           fail_on_unmatched_files: true
       - name: Verify uploaded assets
@@ -314,6 +330,8 @@ jobs:
           WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
           WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
           WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
+          WinIslands-${{ needs.validate.outputs.version }}-signatures.json
+          WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
           SHA256SUMS.txt
           EOF
           actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name' | sort)"

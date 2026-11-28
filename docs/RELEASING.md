@@ -19,7 +19,7 @@
 4. 运行 Windows 全量测试与 macOS 构建 / 核心测试，确保全部通过。
 5. 运行 [性能预算检查](PERFORMANCE_BUDGET.md)，确认体积、启动与内存均在预算内。
 6. 本地试运行发布版，至少验证：首次启动、悬停展开、展开收起圆角、滚轮切页、通知展示与过期清理、设置页按钮完整显示。
-7. 确认工作区没有 `bin`、`obj`、`artifacts`、`releases` 或任何证书进入提交。
+7. 确认 GitHub Actions Secrets 中的 Windows 证书与 Apple 公证凭据完整；正式发布缺少任一凭据会直接失败。确认工作区没有 `bin`、`obj`、`artifacts`、`releases` 或任何证书进入提交。
 8. 审查 `git diff`，确认没有调试代码、临时日志或测试凭据。
 
 ## 发布步骤
@@ -37,7 +37,7 @@ git push origin v3.1.9
 1. 校验标签格式并提取版本号；
 2. 构建 Windows x64 / ARM64 便携版与安装包；
 3. 构建 macOS Intel / Apple Silicon 版本并打包 zip / dmg；
-4. 在凭据可用时执行 Windows 签名与 macOS 签名、公证、staple；
+4. 执行 Windows 签名与 macOS 签名、公证、staple；任一正式发布凭据缺失会直接失败；
 5. 执行性能预算门禁；
 6. 生成 NuGet 依赖报告与 CycloneDX SBOM；
 7. 生成 `SHA256SUMS.txt`；
@@ -57,6 +57,8 @@ WinIslands-<version>-osx-x64.dmg
 WinIslands-<version>-osx-arm64.zip
 WinIslands-<version>-osx-arm64.dmg
 WinIslands-<version>-sbom.cdx.json
+WinIslands-<version>-signatures.json
+WinIslands-<version>-macos-signatures.json
 SHA256SUMS.txt
 ```
 
