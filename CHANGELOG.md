@@ -8,10 +8,12 @@
 ### 更新内容
 
 - 🔐 **发布签名强制校验**：正式发布缺少 Windows 代码签名或 Apple 公证凭据时直接失败；Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；发布附带签名与公证报告，并纳入 `SHA256SUMS.txt`
+- 🧪 **长驻稳定性与冷启动**：新增 `--soak-minutes` 压测模式，持续采样工作集、私有内存、托管堆、线程、句柄与 CPU 并生成 JSON 报告；插件、上岛 API、日历与 RSS/邮件改为首帧后延迟启动，缩短冷启动关键路径
 
 ### What's New
 
 - 🔐 **Enforced release signing**: official releases now fail when Windows code-signing or Apple notarization credentials are missing. Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
+- 🧪 **Soak testing and cold start**: added a `--soak-minutes` stability mode that samples working set, private memory, managed heap, threads, handles and CPU into a JSON report; plugins, the island API, calendar and RSS/mail now start after the first frame to shorten the cold-start critical path
 
 ---
 

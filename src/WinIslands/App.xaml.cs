@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -255,8 +255,6 @@ AppPaths.EnsureDirectories();
         _plugins = new PluginService();
         _plugins.ComponentsChanged += (_, e) =>
             Dispatcher.BeginInvoke(() => _vm?.SetPluginComponents(e.PluginId, e.Components));
-        _plugins.Start();
-
         // ── 上岛 API：第三方软件推送信息到灵动岛 ──
         _islandApi = new IslandApiServer(_settings);
         _islandApi.PushReceived += push => Dispatcher.BeginInvoke(() => _vm?.PushIsland(push));
@@ -277,7 +275,6 @@ AppPaths.EnsureDirectories();
                 }
             };
         }
-        if (_settings.Current.IslandApiEnabled) _islandApi.Start();
 
         // ── 全屏自动隐藏（视频/游戏/演示等全屏时隐藏灵动岛，退出恢复）──
         _fullScreenMonitor = new FullScreenMonitor { HideOnMaximize = _settings.Current.HideOnMaximizeEnabled };
@@ -306,7 +303,6 @@ AppPaths.EnsureDirectories();
             Dispatcher.BeginInvoke(() => _vm?.ShowEventCard("cal:" + ev.Id,
                 Localization.Get("Calendar_ReminderTitle"), body, "\uE787", "info", 8));
         });
-        _calendar.Refresh(_settings.Current.CalendarIcsPath);
 
         // ── RSS 订阅 / 邮件提醒（后台轮询；默认关，仅开启后联网）──
         _rssMail = new RssMailService();
@@ -327,7 +323,6 @@ AppPaths.EnsureDirectories();
                 Localization.Get("Mail_NotifyTitle"),
                 string.IsNullOrEmpty(subject) ? body : $"{subject}\n{body}", "\uE715", "info", 8));
         });
-        ApplyRssMail(_settings.Current);
 
         // ── Island windows (one per selected monitor) ──
         RecreateWindows();
@@ -493,7 +488,6 @@ AppPaths.EnsureDirectories();
         RefreshScheduledTheme(_settings.Current);   // 启动即应用一次
         if (_settings.Current.ThemeScheduledEnabled) _themeScheduleTimer.Start();
 
-        _calendar?.SetEnabled(_settings.Current.CalendarEnabled && !string.IsNullOrWhiteSpace(_settings.Current.CalendarIcsPath));
 
         // ── 锁屏自动隐藏：锁屏/远程桌面断开时隐藏灵动岛，解锁后恢复 ──
         _sessionSwitchHandler = (_, args) =>
@@ -568,7 +562,17 @@ AppPaths.EnsureDirectories();
         {
             try
             {
-                if (_settings!.Current.BluetoothNotifyEnabled) _bluetooth?.Start();
+                // Plugins, calendar, RSS/mail and the island API are not needed for the first frame.
+                // Start them only after the island has rendered. Settings changes still restart them on demand.
+                _plugins?.Start();
+                if (_settings!.Current.IslandApiEnabled) _islandApi?.Start();
+
+                _calendar?.Refresh(_settings!.Current.CalendarIcsPath);
+                _calendar?.SetEnabled(_settings.Current.CalendarEnabled &&
+                    !string.IsNullOrWhiteSpace(_settings.Current.CalendarIcsPath));
+                ApplyRssMail(_settings.Current);
+
+                if (_settings.Current.BluetoothNotifyEnabled) _bluetooth?.Start();
                 if (_settings.Current.CallNotifyEnabled) _callMonitor?.Start(_settings.Current.CallNotifyApps);
                 if (_settings.Current.CallNotifyEnabled) _messenger?.Start();
                 if (_settings.Current.NotificationTakeoverEnabled) _ = _systemNotifications?.StartAsync();
@@ -649,6 +653,16 @@ AppPaths.EnsureDirectories();
         var startupBenchmarkArg = e.Args.FirstOrDefault(a => a.StartsWith("--startup-benchmark=", StringComparison.OrdinalIgnoreCase));
         if (startupBenchmarkArg is not null)
             _ = CaptureStartupBenchmarkAsync(startupBenchmarkArg["--startup-benchmark=".Length..]);
+
+        // Long-running stability check: sample memory/CPU/handles/GC for N minutes, then exit.
+        var soakArg = e.Args.FirstOrDefault(a => a.StartsWith("--soak-minutes=", StringComparison.OrdinalIgnoreCase));
+        if (soakArg is not null)
+        {
+            var soakReportArg = e.Args.FirstOrDefault(a => a.StartsWith("--soak-report=", StringComparison.OrdinalIgnoreCase));
+            _ = CaptureSoakAsync(
+                soakArg["--soak-minutes=".Length..],
+                soakReportArg?["--soak-report=".Length..]);
+        }
 
         if (_settings is not null && OnboardingPolicy.ShouldShow(_settings.Current, e.Args))
             Dispatcher.BeginInvoke(new Action(ShowOnboarding), DispatcherPriority.ApplicationIdle);

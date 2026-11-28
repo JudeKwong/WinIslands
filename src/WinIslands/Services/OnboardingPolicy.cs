@@ -1,4 +1,4 @@
-namespace WinIslands.Services;
+﻿namespace WinIslands.Services;
 
 /// <summary>
 /// Decides whether the first-run onboarding should be shown.
@@ -24,6 +24,8 @@ public static class OnboardingPolicy
         "--collapse-frames-diag=",
         "--roundtrip-diag=",
         "--startup-benchmark=",
+        "--soak-minutes=",
+        "--soak-report=",
         "--stress-island",
     };
 

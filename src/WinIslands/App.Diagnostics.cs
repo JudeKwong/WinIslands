@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -481,6 +481,135 @@ public partial class App : Application
         catch (Exception ex)
         {
             AppLogger.Error("Startup benchmark failed", ex);
+            exitCode = 1;
+        }
+        finally
+        {
+            Shutdown(exitCode);
+        }
+    }
+
+    /// <summary>
+    /// Long-running stability check: samples memory, CPU, threads, handles and GC
+    /// for the requested duration, then writes a JSON report and exits.
+    /// Intended for an isolated WINISLANDS_APPDATA directory, never for normal use.
+    /// </summary>
+    private async Task CaptureSoakAsync(string rawMinutes, string? rawReportPath)
+    {
+        var exitCode = 1;
+        try
+        {
+            if (!double.TryParse(rawMinutes, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var minutes) ||
+                double.IsNaN(minutes) || double.IsInfinity(minutes) || minutes <= 0)
+                throw new ArgumentException($"Invalid soak duration: {rawMinutes}", nameof(rawMinutes));
+
+            minutes = Math.Clamp(minutes, 0.01, 24 * 60);
+            var total = TimeSpan.FromMinutes(minutes);
+            var intervalSeconds = Math.Clamp(total.TotalSeconds / 240d, 1d, 30d);
+            var samples = new List<SoakSample>();
+            var reportPath = string.IsNullOrWhiteSpace(rawReportPath)
+                ? Path.Combine(AppPaths.LogsDir, "soak-report.json")
+                : Path.GetFullPath(rawReportPath);
+
+            AppLogger.Info(
+                $"Soak test started: {minutes:0.##} min, sampling every {intervalSeconds:0.#} s, report {reportPath}.");
+
+            using var process = Process.GetCurrentProcess();
+            var cpuStart = process.TotalProcessorTime;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            while (stopwatch.Elapsed < total)
+            {
+                var remaining = (total - stopwatch.Elapsed).TotalSeconds;
+                await Task.Delay(TimeSpan.FromSeconds(Math.Max(0.2, Math.Min(intervalSeconds, remaining))));
+                try
+                {
+                    process.Refresh();
+                    samples.Add(new SoakSample(
+                        Math.Round(stopwatch.Elapsed.TotalSeconds, 3),
+                        process.WorkingSet64,
+                        process.PrivateMemorySize64,
+                        GC.GetTotalMemory(forceFullCollection: false),
+                        process.Threads.Count,
+                        process.HandleCount,
+                        Math.Round((process.TotalProcessorTime - cpuStart).TotalSeconds, 3),
+                        GC.CollectionCount(0),
+                        GC.CollectionCount(1),
+                        GC.CollectionCount(2)));
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    AppLogger.Error("Soak sample failed; the process may be shutting down.", ex);
+                    break;
+                }
+            }
+            stopwatch.Stop();
+
+            if (samples.Count == 0)
+                throw new InvalidOperationException("Soak test captured no samples.");
+
+            var limits = SoakLimits.Default;
+            var analysis = SoakTestPolicy.Analyze(samples, limits);
+            var directory = Path.GetDirectoryName(reportPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+
+            var report = new
+            {
+                schemaVersion = 1,
+                product = "WinIslands",
+                version = typeof(App).Assembly.GetName().Version?.ToString(),
+                capturedAtUtc = DateTime.UtcNow,
+                requestedMinutes = Math.Round(minutes, 2),
+                samplingIntervalSeconds = Math.Round(intervalSeconds, 1),
+                passed = analysis.Passed,
+                violations = analysis.Violations,
+                result = new
+                {
+                    sampleCount = analysis.SampleCount,
+                    durationSeconds = Math.Round(analysis.DurationSeconds, 1),
+                    workingSetGrowthMiB = analysis.WorkingSetGrowthMiB,
+                    privateMemoryGrowthMiB = analysis.PrivateMemoryGrowthMiB,
+                    managedHeapGrowthMiB = analysis.ManagedHeapGrowthMiB,
+                    threadGrowth = analysis.ThreadGrowth,
+                    handleGrowth = analysis.HandleGrowth,
+                    cpuWindowSeconds = analysis.CpuWindowSeconds,
+                    averageCpuPercent = analysis.AverageCpuPercent,
+                },
+                peak = new
+                {
+                    workingSetMiB = Math.Round(analysis.PeakWorkingSetBytes / 1024d / 1024d, 1),
+                    privateMemoryMiB = Math.Round(analysis.PeakPrivateMemoryBytes / 1024d / 1024d, 1),
+                    threadCount = analysis.PeakThreadCount,
+                    handleCount = analysis.PeakHandleCount,
+                },
+                limits,
+                samples = samples.Select(s => new
+                {
+                    elapsedSeconds = s.ElapsedSeconds,
+                    workingSetMiB = Math.Round(s.WorkingSetBytes / 1024d / 1024d, 1),
+                    privateMemoryMiB = Math.Round(s.PrivateMemoryBytes / 1024d / 1024d, 1),
+                    managedHeapMiB = Math.Round(s.ManagedHeapBytes / 1024d / 1024d, 1),
+                    threadCount = s.ThreadCount,
+                    handleCount = s.HandleCount,
+                    cpuSeconds = s.CpuSeconds,
+                    gen0 = s.Gen0Collections,
+                    gen1 = s.Gen1Collections,
+                    gen2 = s.Gen2Collections,
+                }),
+            };
+            var json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(reportPath, json + Environment.NewLine, new System.Text.UTF8Encoding(false));
+
+            foreach (var violation in analysis.Violations)
+                AppLogger.Error("Soak test: " + violation);
+            AppLogger.Info(
+                $"Soak test finished: samples={analysis.SampleCount}, private growth={analysis.PrivateMemoryGrowthMiB:0.0} MiB, " +
+                $"handles={analysis.HandleGrowth:+0;-0;0}, avg CPU={analysis.AverageCpuPercent:0.0}%, passed={analysis.Passed}.");
+            exitCode = analysis.Passed ? 0 : 2;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Soak test failed", ex);
             exitCode = 1;
         }
         finally

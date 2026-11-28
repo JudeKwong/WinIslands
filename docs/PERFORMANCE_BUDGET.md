@@ -73,6 +73,45 @@ Release 工作流在打包后执行两步：
 
 任一项超预算都会让 Release 构建失败，不会生成正式发布。
 
+## 长驻稳定性（Soak）
+
+除冷启动外，发布前还应验证长时间驻留不会持续增长内存或句柄。应用内置了可重复的压测模式：
+
+```text
+WinIslands.exe --soak-minutes=480 --soak-report=<报告路径>
+```
+
+- `--soak-minutes`：压测时长（分钟，支持小数）。8 小时长测使用 `480`。
+- `--soak-report`：可选 JSON 报告路径；省略时写入日志目录下的 `soak-report.json`。
+- 每秒采样工作集、私有内存、托管堆、线程数、句柄数、GC 次数与进程 CPU 时间。
+- 默认跳过启动预热 60 秒再统计 CPU，避免 JIT 与首帧动画被误判为空闲占用。
+- 增长量取首尾各 10% 样本的中位数之差，一次性启动分配不会算作泄漏。
+- 达到时长后应用自动退出：返回码 `0` 表示全部门禁通过，`1` 表示采样失败，`2` 表示超限。
+
+默认门禁（见 `SoakLimits`）：
+
+| 指标 | 上限 |
+| --- | ---: |
+| 工作集增长 | 128 MiB |
+| 私有内存增长 | 64 MiB |
+| 托管堆增长 | 32 MiB |
+| 线程增长 | 16 |
+| 句柄增长 | 256 |
+| 平均 CPU（预热后） | 单核 10% |
+
+本地长测建议使用独立的用户数据目录，避免影响日常配置：
+
+```powershell
+$env:WINISLANDS_APPDATA = Join-Path $env:TEMP 'winislands-soak'
+$report = Join-Path $PWD 'artifacts/soak-report.json'
+$process = Start-Process -FilePath 'artifacts/perf-local/WinIslands.exe' `
+  -ArgumentList '--soak-minutes=480', "--soak-report=$report" -WindowStyle Hidden -PassThru
+$process.WaitForExit()
+$process.ExitCode
+```
+
+长测时长较长，建议放在夜间或专用机器执行；CI 只在手动触发的工作流中运行短时冒烟版本。
+
 ## 调整预算
 
 预算只能在有明确理由时调整：
