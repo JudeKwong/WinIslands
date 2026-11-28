@@ -34,7 +34,7 @@ Windows 10 2004（19041）及以上、Windows 11，x64 与 ARM64 都有对应版
 默认在全屏应用、锁屏、省电模式下自动隐藏或降低刷新频率，可在设置里调整。
 
 **可以在 macOS 上用吗？**
-有独立的 macOS 版本（Intel / Apple Silicon），界面与交互按 macOS 习惯单独实现，不是简单移植。
+有独立的 macOS 版本（Intel / Apple Silicon）。现代包支持 macOS 12 及以上；macOS 11（Big Sur）请下载文件名带 `macos11` 的兼容包。界面与交互按 macOS 习惯单独实现，不是简单移植。
 
 ## 数据与隐私
 

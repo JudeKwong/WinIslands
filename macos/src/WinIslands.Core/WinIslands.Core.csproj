@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net7.0</TargetFrameworks>
+    <!-- net7.0 is intentionally EOL: it is the last runtime whose host supports macOS 11.
+         The modern net10.0 build stays the default; the legacy build only backs Big Sur. -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

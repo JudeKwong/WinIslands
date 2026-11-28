@@ -69,9 +69,12 @@ Release 会生成 `SHA256SUMS.txt`，覆盖：
 - `WinIslands-Setup-<version>.exe`
 - `WinIslands-<version>-osx-x64.zip` / `.dmg`
 - `WinIslands-<version>-osx-arm64.zip` / `.dmg`
+- `WinIslands-<version>-macos11-x64.zip` / `.dmg`
+- `WinIslands-<version>-macos11-arm64.zip` / `.dmg`
 - `WinIslands-<version>-sbom.cdx.json`
 - `WinIslands-<version>-signatures.json`（Windows 签名报告）
-- `WinIslands-<version>-macos-signatures.json`（macOS 签名与公证报告）
+- `WinIslands-<version>-macos-signatures.json`（现代 macOS 包签名与公证报告）
+- `WinIslands-<version>-macos11-signatures.json`（macOS 11 兼容包签名与公证报告）
 
 下载后校验：
 

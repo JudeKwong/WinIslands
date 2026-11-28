@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -56,6 +57,26 @@ public partial class IslandWindow : Window
         _settings = settings;
         DataContext = vm;
         InitializeComponent();
+
+        // Avalonia 12 exposes WindowDecorations; Avalonia 11 (macOS 11 legacy build)
+        // used SystemDecorations. Both produce the same borderless floating island.
+#if NET8_0_OR_GREATER
+        WindowDecorations = Avalonia.Controls.WindowDecorations.None;
+#else
+        SystemDecorations = SystemDecorations.None;
+#endif
+        // Avalonia 12 calls this PlaceholderText; Avalonia 11 calls it Watermark.
+        var pushInput = this.FindControl<TextBox>("PushInputBox");
+        if (pushInput is not null)
+        {
+#if NET8_0_OR_GREATER
+            pushInput.Bind(TextBox.PlaceholderTextProperty,
+                new Binding(nameof(IslandViewModel.PushInputPlaceholder)));
+#else
+            pushInput.Bind(TextBox.WatermarkProperty,
+                new Binding(nameof(IslandViewModel.PushInputPlaceholder)));
+#endif
+        }
 
         _border = this.FindControl<Border>("IslandBorder");
         _compactPanel = this.FindControl<Grid>("CompactPanel");

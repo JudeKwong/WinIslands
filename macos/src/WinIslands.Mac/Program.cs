@@ -13,6 +13,12 @@ internal static class Program
     // Avalonia configuration, don't remove; used by the designer.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
+#if NET7_0
+            // The macOS 11 build references only the native macOS backend.
+            .UseAvaloniaNative()
+            .UseSkia()
+#else
             .UsePlatformDetect()
+#endif
             .LogToTrace();
 }

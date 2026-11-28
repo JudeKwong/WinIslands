@@ -6,7 +6,10 @@
 
     <OutputType>Exe</OutputType>
 
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net7.0</TargetFrameworks>
+    <!-- net7.0 is intentionally EOL: it is the last runtime whose host supports macOS 11.
+         The modern net10.0 build stays the default; the legacy build only backs Big Sur. -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
 
     <Nullable>enable</Nullable>
 
@@ -50,14 +53,22 @@
 
        文件夹布局里各原生库自带微软签名，仅 apphost 需打包时补 ad-hoc 签名（tools/package_mac.py） -->
 
-  <ItemGroup>
-
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="Avalonia" Version="12.1.1" />
-
     <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
-
     <PackageReference Include="Semi.Avalonia" Version="12.1.0.1" />
+  </ItemGroup>
 
+  <!-- macOS 11 (Big Sur) legacy build. .NET 7 is the last runtime whose host
+       links against macOS 10.15, and Avalonia 11.0.x still ships net6.0 assets. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net7.0'">
+    <PackageReference Include="Avalonia" Version="11.0.13" />
+    <!-- The macOS build only needs the native macOS backend and Skia renderer.
+         Avoid Avalonia.Desktop here: its Linux X11/FreeDesktop graph would add
+         unused DBus assemblies to the macOS 11 package. -->
+    <PackageReference Include="Avalonia.Native" Version="11.0.13" />
+    <PackageReference Include="Avalonia.Skia" Version="11.0.13" />
+    <PackageReference Include="Semi.Avalonia" Version="11.0.7.7" />
   </ItemGroup>
 
 

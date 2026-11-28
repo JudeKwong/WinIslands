@@ -10,12 +10,16 @@
 - 🔐 **发布签名强制校验**：正式发布缺少 Windows 代码签名或 Apple 公证凭据时直接失败；Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；发布附带签名与公证报告，并纳入 `SHA256SUMS.txt`
 - 🧪 **长驻稳定性与冷启动**：新增 `--soak-minutes` 压测模式，持续采样工作集、私有内存、托管堆、线程、句柄与 CPU 并生成 JSON 报告；插件、上岛 API、日历与 RSS/邮件改为首帧后延迟启动，缩短冷启动关键路径
 - 🎨 **主题包导入/导出**：外观页可将当前颜色、字体、圆角与布局导出为 JSON，也可导入他人分享的主题包；导入采用严格字段白名单、64 KB 上限、版本与数值范围校验，不接收代码、账号、令牌、URL 或文件路径。
+- 🍎 **macOS 11 兼容**：新增 macOS 11（Big Sur）兼容包，Intel 与 Apple 芯片均可运行；现代包保持 .NET 10（要求 macOS 12 及以上），兼容包基于 .NET 7 与 Avalonia 11 构建；发布资源新增 `-macos11-x64` / `-macos11-arm64` 的 zip、dmg 与独立签名报告
+- ✅ **覆盖率门禁**：Windows CI 在测试后采集 Cobertura 覆盖率并强制校验行覆盖率不低于 30%、分支覆盖率不低于 21%；报告缺失、解析失败或低于阈值都会使流水线失败，报告同时作为构建产物上传
 
 ### What's New
 
 - 🔐 **Enforced release signing**: official releases now fail when Windows code-signing or Apple notarization credentials are missing. Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
 - 🧪 **Soak testing and cold start**: added a `--soak-minutes` stability mode that samples working set, private memory, managed heap, threads, handles and CPU into a JSON report; plugins, the island API, calendar and RSS/mail now start after the first frame to shorten the cold-start critical path
 - 🎨 **Theme pack import/export**: the Appearance page can export colours, typography, corner radius and layout as JSON or import a shared theme pack. Imports use a strict field allow-list, 64 KB cap, schema and range validation, and never accept code, accounts, tokens, URLs or file paths.
+- 🍎 **macOS 11 support**: added Big Sur-compatible packages for both Intel and Apple Silicon. The modern build stays on .NET 10 (macOS 12+), while the legacy build uses .NET 7 and Avalonia 11; releases now include `-macos11-x64` / `-macos11-arm64` zip/dmg assets and a separate signature report
+- ✅ **Coverage gate**: Windows CI now collects Cobertura coverage and enforces at least 30% line and 21% branch coverage; missing or unparsable reports and threshold misses fail the pipeline, and the report is uploaded as a build artifact
 
 ---
 

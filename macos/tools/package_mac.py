@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Package WinIslands for macOS.
 
-Input:  macos/build/publish/osx-arm64 and macos/build/publish/osx-x64
-Output: macos/dist/<version>/WinIslands-<version>-osx-<arch>.zip (+ .dmg on macOS)
+Input:  macos/build/publish/<rid> (modern) or macos/build/publish-macos11/<rid> (legacy)
+Output: macos/dist/<version>/WinIslands-<version>-<flavor>-<arch>.zip (+ .dmg on macOS)
 
 The script uses Developer ID signing and Apple notarization when the following
 environment variables are present. Without them it creates an ad-hoc signed
@@ -25,12 +25,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import macho_sign
+from check_min_macos import verify_application
 
 ROOT = Path(__file__).resolve().parent.parent
 CSPROJ = ROOT / 'src' / 'WinIslands.Mac' / 'WinIslands.Mac.csproj'
 ICNS = ROOT / 'src' / 'WinIslands.Mac' / 'Assets' / 'AppIcon.icns'
 ENTITLEMENTS = ROOT / 'tools' / 'WinIslands.entitlements'
 PUBLISH_ROOT = ROOT / 'build' / 'publish'
+PUBLISH_ROOT_MACOS11 = ROOT / 'build' / 'publish-macos11'
 DEFAULT_OUTPUT = ROOT / 'dist'
 RIDS = ('osx-arm64', 'osx-x64')
 
@@ -42,6 +44,8 @@ TXT_ATTR = 0o100644 << 16
 INSTALL_NOTE = """WinIslands for macOS 安装说明
 
 1. 将 WinIslands.app 拖入「应用程序」文件夹。
+   macOS 12 及以上请使用 WinIslands-*-osx-*.zip；macOS 11（Big Sur）请使用
+   WinIslands-*-macos11-*.zip 兼容包（Intel 与 Apple 芯片均可）。
 2. 若首次打开出现系统安全提示，请在「系统设置 → 隐私与安全性」中允许打开，
    或右键点击 App →「打开」。正式版经过 Developer ID 签名和 Apple 公证后不会出现
    “已损坏”提示；本地 ad-hoc 构建仅用于开发测试。
@@ -60,7 +64,7 @@ def read_version() -> str:
     return match.group(1).strip()
 
 
-def info_plist(version: str) -> str:
+def info_plist(version: str, min_macos: str = '12.0') -> str:
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -74,7 +78,7 @@ def info_plist(version: str) -> str:
     <key>CFBundleExecutable</key><string>WinIslands</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>LSMinimumSystemVersion</key><string>11.0</string>
+    <key>LSMinimumSystemVersion</key><string>{min_macos}</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>LSUIElement</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>WinIslands uses Apple Events to read and control your music player.</string>
@@ -203,8 +207,8 @@ def is_macho(path: Path) -> bool:
         return False
 
 
-def assemble_app(rid: str, version: str, stage: Path) -> Path:
-    src = PUBLISH_ROOT / rid
+def assemble_app(rid: str, version: str, stage: Path, publish_root: Path, min_macos: str) -> Path:
+    src = publish_root / rid
     if not src.is_dir():
         raise SystemExit(f'Missing publish output: {src}. Run dotnet publish first.')
     app = stage / 'WinIslands.app'
@@ -226,7 +230,7 @@ def assemble_app(rid: str, version: str, stage: Path) -> Path:
             shutil.copy2(item, target)
         count += 1
     shutil.copy2(ICNS, resources / 'AppIcon.icns')
-    (app / 'Contents' / 'Info.plist').write_text(info_plist(version), encoding='utf-8', newline='\n')
+    (app / 'Contents' / 'Info.plist').write_text(info_plist(version, min_macos), encoding='utf-8', newline='\n')
     (stage / '安装说明.txt').write_text(INSTALL_NOTE, encoding='utf-8', newline='\n')
     print(f'  {rid}: assembled {count} items -> {app}')
     return app
@@ -268,12 +272,13 @@ def make_zip(stage: Path, destination: Path) -> None:
         add_tree(zf, stage, 'WinIslands.app')
 
 
-def make_dmg(stage: Path, destination: Path, version: str) -> None:
+def make_dmg(stage: Path, destination: Path, version: str, label: str = '') -> None:
     if sys.platform != 'darwin':
         print('  DMG skipped: hdiutil is only available on macOS')
         return
     destination.unlink(missing_ok=True)
-    run(['hdiutil', 'create', '-volname', f'WinIslands {version}',
+    volname = f'WinIslands {version}' + (f' ({label})' if label else '')
+    run(['hdiutil', 'create', '-volname', volname,
          '-srcfolder', str(stage), '-ov', '-format', 'UDZO', str(destination)])
 
 
@@ -330,6 +335,20 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def update_checksums(path: Path, entries: list[tuple[Path, str]]) -> None:
+    """Merge entries into SHA256SUMS.txt so modern and macOS 11 packages share one file."""
+    existing: dict[str, str] = {}
+    if path.is_file():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            parts = line.split('  ', 1)
+            if len(parts) == 2 and parts[0] and parts[1]:
+                existing[parts[1]] = parts[0]
+    for file, digest in entries:
+        existing[file.name] = digest
+    path.write_text(''.join(f'{existing[name]}  {name}\n' for name in sorted(existing)),
+                    encoding='utf-8', newline='\n')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description='Package WinIslands for macOS')
     parser.add_argument('--version', default=None, help='release version; defaults to csproj Version')
@@ -338,6 +357,8 @@ def main() -> None:
                         help='Developer ID Application identity')
     parser.add_argument('--require-signing', action='store_true',
                         help='fail unless Developer ID signing and notarization credentials are configured')
+    parser.add_argument('--flavor', choices=('modern', 'legacy'), default='modern',
+                        help='modern (.NET 10, macOS 12+) or legacy (.NET 7, macOS 11+)')
     args = parser.parse_args()
 
     version = args.version or read_version()
@@ -346,40 +367,56 @@ def main() -> None:
     identity = resolve_identity(args.identity, args.require_signing)
     output = Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT / version
     output.mkdir(parents=True, exist_ok=True)
-    print(f'WinIslands macOS package v{version} -> {output}')
+
+    legacy = args.flavor == 'legacy'
+    publish_root = PUBLISH_ROOT_MACOS11 if legacy else PUBLISH_ROOT
+    label = 'macos11' if legacy else 'osx'
+    min_macos = '11.0' if legacy else '12.0'
+    report_suffix = 'macos11-signatures' if legacy else 'macos-signatures'
+    print(f'WinIslands macOS package v{version} ({args.flavor}, macOS {min_macos}+) -> {output}')
+    if not publish_root.is_dir():
+        raise SystemExit(f'Missing publish root: {publish_root}. Run dotnet publish first.')
 
     results: list[tuple[Path, str]] = []
     architecture_records: list[dict] = []
     for rid in RIDS:
         arch = rid.rsplit('-', 1)[-1]
-        stage = ROOT / 'build' / 'package' / rid
+        stage = ROOT / 'build' / 'package' / label / rid
         if stage.exists():
             shutil.rmtree(stage)
         stage.mkdir(parents=True)
-        app = assemble_app(rid, version, stage)
+        app = assemble_app(rid, version, stage, publish_root, min_macos)
+        try:
+            verify_application(app, min_macos)
+        except (OSError, ValueError) as error:
+            raise SystemExit(
+                f'{rid} package is not compatible with macOS {min_macos}+: {error}') from error
         signature = sign_app(app, identity)
         notarization = notarize_app(app) if identity else None
         # Build archive after notarization so the notarization ticket is included.
-        zip_path = output / f'WinIslands-{version}-osx-{arch}.zip'
+        zip_path = output / f'WinIslands-{version}-{label}-{arch}.zip'
         make_zip(stage, zip_path)
-        dmg_path = output / f'WinIslands-{version}-osx-{arch}.dmg'
-        make_dmg(stage, dmg_path, version)
+        dmg_path = output / f'WinIslands-{version}-{label}-{arch}.dmg'
+        make_dmg(stage, dmg_path, version, 'macOS 11+' if legacy else '')
         dmg_notarization = notarize_dmg(dmg_path) if identity else None
         architecture_records.append({
             'rid': rid,
+            'minMacOS': min_macos,
             'signing': signature,
             'appNotarization': notarization,
             'dmgNotarization': dmg_notarization,
         })
-        for file in sorted(output.glob(f'WinIslands-{version}-osx-{arch}.*')):
+        for file in sorted(output.glob(f'WinIslands-{version}-{label}-{arch}.*')):
             if file.is_file():
                 results.append((file, sha256(file)))
                 print(f'  {file.name}: {file.stat().st_size / 1048576:.1f} MB')
 
-    report_path = output / f'WinIslands-{version}-macos-signatures.json'
+    report_path = output / f'WinIslands-{version}-{report_suffix}.json'
     report = {
         'schemaVersion': 1,
         'generatedAtUtc': datetime.now(timezone.utc).isoformat(),
+        'flavor': args.flavor,
+        'minMacOS': min_macos,
         'signed': bool(identity),
         'notarized': bool(identity),
         'identity': identity,
@@ -391,9 +428,7 @@ def main() -> None:
     print(f'  signature report: {report_path}')
 
     checksum_file = output / 'SHA256SUMS.txt'
-    checksum_file.write_text(
-        ''.join(f'{digest}  {path.name}\n' for path, digest in results),
-        encoding='utf-8', newline='\n')
+    update_checksums(checksum_file, results)
     print(f'  checksums: {checksum_file}')
 
 

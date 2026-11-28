@@ -3,7 +3,6 @@
         xmlns:ui="using:WinIslands.Mac.UI"
         x:Class="WinIslands.Mac.Views.IslandWindow"
         Width="300" Height="42"
-        WindowDecorations="None"
         TransparencyLevelHint="Transparent"
         Background="Transparent"
         CanResize="False"
@@ -156,7 +155,7 @@
           </ItemsControl>
 
           <Grid Grid.Row="5" ColumnDefinitions="*,Auto" IsVisible="{Binding PushInputVisible}" Margin="0,10,0,0">
-            <TextBox Text="{Binding PushInputValue, Mode=TwoWay}" PlaceholderText="{Binding PushInputPlaceholder}"
+            <TextBox Name="PushInputBox" Text="{Binding PushInputValue, Mode=TwoWay}"
                      FontSize="12.5" MinHeight="30" VerticalContentAlignment="Center"/>
             <Button Grid.Column="1" Content="{Binding PushSubmitLabel}" Command="{Binding SubmitPushInputCommand}"
                     FontSize="12" Padding="12,5" CornerRadius="11" Margin="8,0,0,0"/>

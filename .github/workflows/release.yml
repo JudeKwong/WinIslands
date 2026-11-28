@@ -21,6 +21,7 @@ permissions:
   attestations: write
 
 env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
@@ -230,8 +231,10 @@ jobs:
       - name: Publish macOS binaries
         run: |
           version='${{ needs.validate.outputs.version }}'
-          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish/osx-arm64
-          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -r osx-x64 --self-contained true -p:Version=$version -o macos/build/publish/osx-x64
+          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0 -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish/osx-arm64
+          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0 -r osx-x64 --self-contained true -p:Version=$version -o macos/build/publish/osx-x64
+          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish-macos11/osx-arm64
+          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-x64 --self-contained true -p:Version=$version -o macos/build/publish-macos11/osx-x64
       - name: Package, sign, notarize and staple
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -239,7 +242,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          python3 macos/tools/package_mac.py --require-signing --version '${{ needs.validate.outputs.version }}' --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
+          python3 macos/tools/package_mac.py --require-signing --flavor modern --version '${{ needs.validate.outputs.version }}' --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
+          python3 macos/tools/package_mac.py --require-signing --flavor legacy --version '${{ needs.validate.outputs.version }}' --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
       - name: Generate NuGet dependency report
         run: |
           dotnet list macos/src/WinIslands.Mac/WinIslands.Mac.csproj package --include-transitive --format json > artifacts/mac/nuget-macos.json
@@ -310,9 +314,14 @@ jobs:
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.zip
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.zip
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.zip
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.dmg
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.dmg
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-signatures.json
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
+            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-signatures.json
             artifacts/SHA256SUMS.txt
           fail_on_unmatched_files: true
       - name: Verify uploaded assets
@@ -329,9 +338,14 @@ jobs:
           WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.zip
           WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
           WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.zip
+          WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.zip
+          WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.dmg
           WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
           WinIslands-${{ needs.validate.outputs.version }}-signatures.json
           WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
+          WinIslands-${{ needs.validate.outputs.version }}-macos11-signatures.json
           SHA256SUMS.txt
           EOF
           actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name' | sort)"
