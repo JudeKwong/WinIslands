@@ -62,3 +62,4 @@ website/**/*.pyc
 
 macos/tools/__pycache__/
 macos/**/*.pyc
+coverage/

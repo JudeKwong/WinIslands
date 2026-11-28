@@ -18,6 +18,7 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  AVALONIA_TELEMETRY_OPTOUT: '1'
 
 jobs:
   policy:
@@ -75,8 +76,18 @@ jobs:
         run: dotnet restore tests/WinIslands.Tests/WinIslands.Tests.csproj
       - name: Build
         run: dotnet build tests/WinIslands.Tests/WinIslands.Tests.csproj -c Release --no-restore
-      - name: Test
-        run: dotnet test tests/WinIslands.Tests/WinIslands.Tests.csproj -c Release --no-build --logger "trx;LogFileName=windows-tests.trx"
+      - name: Test with coverage
+        run: dotnet test tests/WinIslands.Tests/WinIslands.Tests.csproj -c Release --no-build --logger "trx;LogFileName=windows-tests.trx" --collect:"XPlat Code Coverage"
+      - name: Coverage gate
+        shell: pwsh
+        run: ./tools/check-coverage.ps1 -ResultsDirectory tests/WinIslands.Tests/TestResults
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-coverage
+          path: tests/WinIslands.Tests/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
