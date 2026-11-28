@@ -1554,50 +1554,78 @@ public partial class SettingsWindow : Window
     }
     private void Export_Click(object sender, RoutedEventArgs e)
     {
+        if (SettingsImportService.HasSensitiveValues(_service.Current)
+            && MessageBox.Show(this, Localization.Get("Settings_ExportSensitive"), Localization.Get("Export"),
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
         var dlg = new SaveFileDialog
         {
             FileName = "winisland-settings.json",
             Filter = "JSON|*.json",
             DefaultExt = ".json",
         };
-        if (dlg.ShowDialog(this) == true)
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
         {
-            try
-            {
-                File.WriteAllText(dlg.FileName, _service.Export());
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, Localization.Get("Settings"), MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            File.WriteAllText(dlg.FileName, _service.Export());
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Export settings failed: {ex.Message}");
+            MessageBox.Show(this, ex.Message, Localization.Get("Settings"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void Import_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog { Filter = "JSON|*.json", DefaultExt = ".json" };
-        if (dlg.ShowDialog(this) == true)
+        if (dlg.ShowDialog(this) != true) return;
+
+        var analysis = SettingsImportService.ReadFile(dlg.FileName);
+        if (!analysis.Success)
         {
-            try
-            {
-                var json = File.ReadAllText(dlg.FileName);
-                if (_service.TryImport(json))
-                {
-                    MessageBox.Show(this, Localization.Get("SettingsSaved"), Localization.Get("Settings"),
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                    Close();
-                }
-                else
-                {
-                    MessageBox.Show(this, Localization.Get("ImportFailed"), Localization.Get("Settings"),
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, Localization.Get("Settings"), MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            ShowImportError(analysis);
+            return;
         }
+
+        var confirm = string.Format(Localization.Get("Settings_ImportConfirm"),
+            analysis.SourceVersion, AppSettings.CurrentVersion);
+        if (analysis.Migrated)
+            confirm += "\n\n" + Localization.Get("Settings_ImportMigrated");
+        if (analysis.ContainsSensitiveValues)
+            confirm += "\n\n" + Localization.Get("Settings_ImportSensitive");
+
+        if (MessageBox.Show(this, confirm, Localization.Get("Import"),
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        if (!_service.TryImport(analysis, out var backupPath))
+        {
+            MessageBox.Show(this, Localization.Get("ImportFailed"), Localization.Get("Settings"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var success = backupPath is null
+            ? Localization.Get("SettingsSaved")
+            : string.Format(Localization.Get("Settings_ImportSuccessBackup"), backupPath);
+        MessageBox.Show(this, success, Localization.Get("Settings"), MessageBoxButton.OK, MessageBoxImage.Information);
+        Close();
+    }
+
+    private void ShowImportError(SettingsImportAnalysis analysis)
+    {
+        var message = analysis.Status switch
+        {
+            SettingsImportStatus.TooLarge => Localization.Get("Settings_ImportTooLarge"),
+            SettingsImportStatus.UnsupportedVersion => string.Format(
+                Localization.Get("Settings_ImportFutureVersion"), analysis.SourceVersion, AppSettings.CurrentVersion),
+            SettingsImportStatus.FileError => Localization.Get("Settings_ImportFileError"),
+            _ => Localization.Get("Settings_ImportInvalid"),
+        };
+        MessageBox.Show(this, message, Localization.Get("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     /// <summary>快捷操作设置行：上移/下移（Tag 为方向）。</summary>

@@ -51,6 +51,9 @@ public static class AppPaths
     /// <summary>崩溃 minidump 输出目录（诊断用，循环保留最近若干份）。</summary>
     public static string CrashDumpsDir => Path.Combine(AppDataDir, "crashdumps");
 
+    /// <summary>导入设置前的自动备份目录（最多保留 10 份）。</summary>
+    public static string SettingsBackupsDir => Path.Combine(AppDataDir, "settings-backups");
+
     public static string ExePath { get; } = Environment.ProcessPath ?? string.Empty;
 
     public static void EnsureDirectories()

@@ -605,6 +605,15 @@ public static class Localization
         ["Settings_SearchResults"] = "找到 {0} 项设置",
         ["Settings_SearchNoResults"] = "没有找到匹配的设置。",
         ["Settings_SearchLocated"] = "已定位到：{0}",
+        ["Settings_ImportTooLarge"] = "配置文件超过 2 MB，已拒绝导入。",
+        ["Settings_ImportInvalid"] = "配置文件格式无效或已损坏。",
+        ["Settings_ImportFutureVersion"] = "此配置由更新版本的 WinIslands（v{0}）创建，当前版本最高支持 v{1}。请先更新软件。",
+        ["Settings_ImportFileError"] = "无法读取配置文件，请检查文件权限。",
+        ["Settings_ImportConfirm"] = "即将导入配置（来源版本 v{0}，当前版本 v{1}）。\n\n导入前的当前配置会自动备份。是否继续？",
+        ["Settings_ImportMigrated"] = "旧版配置会自动升级到当前格式。",
+        ["Settings_ImportSensitive"] = "注意：此文件包含 Cider Token、上岛 API Token 或邮箱密码（明文）。请只导入可信来源的文件。",
+        ["Settings_ExportSensitive"] = "导出的配置文件包含 Cider Token、上岛 API Token 或邮箱密码（明文）。请妥善保管，不要上传或分享给他人。\n\n仍要导出吗？",
+        ["Settings_ImportSuccessBackup"] = "设置已导入。\n\n原配置已备份到：\n{0}",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1195,6 +1204,15 @@ public static class Localization
         ["Settings_SearchResults"] = "{0} settings found",
         ["Settings_SearchNoResults"] = "No setting matches the search.",
         ["Settings_SearchLocated"] = "Located: {0}",
+        ["Settings_ImportTooLarge"] = "The settings file exceeds 2 MB and was rejected.",
+        ["Settings_ImportInvalid"] = "The settings file is invalid or corrupted.",
+        ["Settings_ImportFutureVersion"] = "This file was created by a newer WinIslands version (v{0}); this version supports up to v{1}. Update the app first.",
+        ["Settings_ImportFileError"] = "Could not read the settings file. Check its permissions.",
+        ["Settings_ImportConfirm"] = "Import settings from schema v{0} into v{1}?\n\nThe current settings will be backed up first.",
+        ["Settings_ImportMigrated"] = "Older settings will be upgraded to the current schema.",
+        ["Settings_ImportSensitive"] = "Warning: this file contains a Cider token, Island API token or mail password in plain text. Only import files from sources you trust.",
+        ["Settings_ExportSensitive"] = "The exported file contains a Cider token, Island API token or mail password in plain text. Keep it private and do not share it.\n\nExport anyway?",
+        ["Settings_ImportSuccessBackup"] = "Settings imported.\n\nThe previous settings were backed up to:\n{0}",
     };
 
     private static string _current = "zh-CN";

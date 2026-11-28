@@ -70,7 +70,9 @@ public sealed class PluginComponentFlags
 /// <summary>Persisted user configuration. JSON at %APPDATA%\WinIslands\settings.json.</summary>
 public sealed class AppSettings
 {
-    public int Version { get; set; } = 8;
+    public const int CurrentVersion = 8;
+
+    public int Version { get; set; } = CurrentVersion;
 
     // ── Appearance ─────────────────────────────────────────────
     public string Language { get; set; } = "zh-CN";
@@ -667,20 +669,72 @@ public sealed class SettingsService
     /// <summary>Export current settings as JSON text.</summary>
     public string Export() => Serialize(_settings);
 
-    /// <summary>Import settings from JSON text. Returns false if invalid.</summary>
+    /// <summary>Import settings from JSON text after validation, migration and sanitizing.</summary>
     public bool TryImport(string json)
     {
+        var analysis = SettingsImportService.Analyze(json);
+        if (!analysis.Success)
+        {
+            AppLogger.Warn($"Import rejected: {analysis.Status} {analysis.Error}");
+            return false;
+        }
+        return TryImport(analysis, out _);
+    }
+
+    /// <summary>Apply a previously analyzed import and keep a rollback copy of the old file.</summary>
+    public bool TryImport(SettingsImportAnalysis analysis, out string? backupPath)
+    {
+        backupPath = null;
+        if (!analysis.Success || analysis.Settings is null) return false;
+
         try
         {
-            var parsed = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
-            if (parsed is null) return false;
-            Apply(parsed);
+            if (File.Exists(AppPaths.SettingsFile))
+            {
+                backupPath = CreateBackup(AppPaths.SettingsFile);
+                if (backupPath is null)
+                {
+                    AppLogger.Warn("Import aborted: could not back up the current settings file");
+                    return false;
+                }
+            }
+
+            var next = analysis.Settings.Clone();
+            next.Version = AppSettings.CurrentVersion;
+            next.NormalizeNonFiniteValues();
+            Apply(next);
             return true;
         }
         catch (Exception ex)
         {
-            AppLogger.Warn($"Import failed: {ex.Message}");
+            AppLogger.Warn($"Import failed while applying settings: {ex.Message}");
             return false;
+        }
+    }
+
+    private static string? CreateBackup(string sourcePath)
+    {
+        try
+        {
+            AppPaths.EnsureDirectories();
+            Directory.CreateDirectory(AppPaths.SettingsBackupsDir);
+            var name = "settings-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".json";
+            var destination = Path.Combine(AppPaths.SettingsBackupsDir, name);
+            File.Copy(sourcePath, destination, overwrite: false);
+
+            foreach (var old in Directory.GetFiles(AppPaths.SettingsBackupsDir, "settings-*.json")
+                         .OrderByDescending(File.GetLastWriteTimeUtc)
+                         .Skip(10))
+            {
+                try { File.Delete(old); } catch { /* retention is best effort */ }
+            }
+
+            return destination;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Back up settings before import failed: {ex.Message}");
+            return null;
         }
     }
 }
