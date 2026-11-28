@@ -615,6 +615,21 @@ public static partial class Localization
         ["Settings_ExportSensitive"] = "导出的配置文件包含 Cider Token、上岛 API Token 或邮箱密码（明文）。请妥善保管，不要上传或分享给他人。\n\n仍要导出吗？",
         ["Settings_ImportSuccessBackup"] = "设置已导入。\n\n原配置已备份到：\n{0}",
         ["Plugins_OpenMarket"] = "插件市场",
+        ["ThemePack_Title"] = "主题包",
+        ["ThemePack_Note"] = "导出当前外观为 JSON，或导入他人分享的主题包。主题包只包含颜色、字体、圆角与布局，不含账号、令牌或文件路径。",
+        ["ThemePack_Export"] = "导出主题包",
+        ["ThemePack_Import"] = "导入主题包",
+        ["ThemePack_Exported"] = "已导出主题包",
+        ["ThemePack_Imported"] = "已应用主题包：{0}",
+        ["ThemePack_Failed"] = "主题包导入失败",
+        ["ThemePack_Confirm"] = "要应用主题包“{0}”吗？当前外观设置会被覆盖。",
+        ["ThemePack_Unnamed"] = "未命名主题",
+        ["ThemePack_Invalid"] = "主题包 JSON 无效或已损坏。",
+        ["ThemePack_TooLarge"] = "主题包超过 64 KB，已拒绝导入。",
+        ["ThemePack_UnsupportedVersion"] = "该主题包由更新版本的 WinIslands 创建，请先更新软件。",
+        ["ThemePack_Unsafe"] = "主题包含有不安全或不支持的值：{0}",
+        ["ThemePack_FileError"] = "无法读取主题包文件，请检查文件权限。",
+        ["ThemePack_Filter"] = "WinIslands 主题包 (*.json)|*.json|JSON|*.json",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1215,6 +1230,21 @@ public static partial class Localization
         ["Settings_ExportSensitive"] = "The exported file contains a Cider token, Island API token or mail password in plain text. Keep it private and do not share it.\n\nExport anyway?",
         ["Settings_ImportSuccessBackup"] = "Settings imported.\n\nThe previous settings were backed up to:\n{0}",
         ["Plugins_OpenMarket"] = "Plugin Marketplace",
+        ["ThemePack_Title"] = "Theme pack",
+        ["ThemePack_Note"] = "Export the current look as JSON, or import a theme pack shared by someone else. Packs only contain colours, fonts, corner radius and layout; never accounts, tokens or file paths.",
+        ["ThemePack_Export"] = "Export theme pack",
+        ["ThemePack_Import"] = "Import theme pack",
+        ["ThemePack_Exported"] = "Theme pack exported",
+        ["ThemePack_Imported"] = "Theme pack applied: {0}",
+        ["ThemePack_Failed"] = "Theme pack import failed",
+        ["ThemePack_Confirm"] = "Apply theme pack \"{0}\"? Your current appearance settings will be overwritten.",
+        ["ThemePack_Unnamed"] = "Untitled theme",
+        ["ThemePack_Invalid"] = "The theme pack JSON is invalid or corrupted.",
+        ["ThemePack_TooLarge"] = "The theme pack exceeds 64 KB and was rejected.",
+        ["ThemePack_UnsupportedVersion"] = "This theme pack was created by a newer WinIslands version. Update the app first.",
+        ["ThemePack_Unsafe"] = "The theme pack contains an unsafe or unsupported value: {0}",
+        ["ThemePack_FileError"] = "Could not read the theme pack file. Check its permissions.",
+        ["ThemePack_Filter"] = "WinIslands theme pack (*.json)|*.json|JSON|*.json",
     };
 
     private static string _current = "zh-CN";

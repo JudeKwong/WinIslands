@@ -887,6 +887,24 @@
                             <CheckBox x:Name="ChkCompactProgress" Content="进度条" IsChecked="{Binding Working.CompactShowProgress}"/>
                             <CheckBox x:Name="ChkSingleLine" IsChecked="{Binding Working.SingleLineMode}"/>
                             <CheckBox x:Name="ChkMiniPlayer" IsChecked="{Binding Working.MiniPlayerEnabled}"/>
+
+                            <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                                    Padding="14,12" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="LblThemePackTitle" FontSize="12.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="TxtThemePackNote" FontSize="11"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="0,4,0,10" MaxWidth="480" HorizontalAlignment="Left"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="BtnExportThemePack" Padding="12,5" Click="ExportThemePack_Click"/>
+                                        <Button x:Name="BtnImportThemePack" Padding="12,5" Margin="8,0,0,0" Click="ImportThemePack_Click"/>
+                                        <TextBlock x:Name="TxtThemePackStatus" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

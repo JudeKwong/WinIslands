@@ -1169,6 +1169,10 @@ public partial class SettingsWindow : Window
         LblFontFamily.Text = Localization.Get("Appearance_FontFamily");
         LblFontScale.Text = Localization.Get("Appearance_FontScale");
         LblCornerRadius.Text = Localization.Get("Appearance_CornerRadius");
+        LblThemePackTitle.Text = Localization.Get("ThemePack_Title");
+        TxtThemePackNote.Text = Localization.Get("ThemePack_Note");
+        BtnExportThemePack.Content = Localization.Get("ThemePack_Export");
+        BtnImportThemePack.Content = Localization.Get("ThemePack_Import");
         ChkCoverTint.Content = Localization.Get("Appearance_CoverTint");
         ChkMarquee.Content = Localization.Get("Appearance_Marquee");
         ChkWallpaperTheme.Content = Localization.Get("Appearance_WallpaperTheme");
@@ -1557,6 +1561,87 @@ public partial class SettingsWindow : Window
             BtnDiagnosticsBundle.IsEnabled = true;
         }
     }
+    /// <summary>导出只包含外观字段的主题包，不含账号、令牌或文件路径。</summary>
+    private void ExportThemePack_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            FileName = "winislands-theme.json",
+            Filter = Localization.Get("ThemePack_Filter"),
+            DefaultExt = ".json",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            ThemePackService.WriteFile(dlg.FileName, _vm.Working);
+            TxtThemePackStatus.Text = Localization.Get("ThemePack_Exported");
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Export theme pack failed: {ex.Message}");
+            MessageBox.Show(this, ex.Message, Localization.Get("Settings"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ImportThemePack_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Filter = Localization.Get("ThemePack_Filter"),
+            DefaultExt = ".json",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        var analysis = ThemePackService.ReadFile(dlg.FileName);
+        if (!analysis.Success)
+        {
+            var message = analysis.Status switch
+            {
+                ThemePackStatus.TooLarge => Localization.Get("ThemePack_TooLarge"),
+                ThemePackStatus.UnsupportedVersion => Localization.Get("ThemePack_UnsupportedVersion"),
+                ThemePackStatus.UnsafeValue => string.Format(
+                    Localization.Get("ThemePack_Unsafe"), analysis.Error ?? string.Empty),
+                ThemePackStatus.FileError => Localization.Get("ThemePack_FileError"),
+                _ => Localization.Get("ThemePack_Invalid"),
+            };
+            TxtThemePackStatus.Text = Localization.Get("ThemePack_Failed");
+            MessageBox.Show(this, message, Localization.Get("ThemePack_Import"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var pack = analysis.Pack!;
+        var name = string.IsNullOrWhiteSpace(pack.Name)
+            ? Localization.Get("ThemePack_Unnamed")
+            : pack.Name;
+        if (MessageBox.Show(this, string.Format(Localization.Get("ThemePack_Confirm"), name),
+                Localization.Get("ThemePack_Import"), MessageBoxButton.YesNo,
+                MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        ThemePackService.Apply(_vm.Working, pack);
+        _vm.Save();
+        _lastAppliedJson = SettingsService.Serialize(_vm.Working);
+        RefreshAppearanceBindings();
+        TxtThemePackStatus.Text = string.Format(Localization.Get("ThemePack_Imported"), name);
+    }
+
+    /// <summary>主题包导入后，让非可观察的设置对象重新绑定到外观页控件。</summary>
+    private void RefreshAppearanceBindings()
+    {
+        _sizeSlidersInitialized = false;
+        var dc = DataContext;
+        DataContext = null;
+        DataContext = dc;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _sizeSlidersInitialized = true;
+            FixInheritedBlackText();
+        }));
+    }
+
     private void Export_Click(object sender, RoutedEventArgs e)
     {
         if (SettingsImportService.HasSensitiveValues(_service.Current)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace WinIslands.UI;
@@ -145,6 +145,21 @@ public static partial class Localization
         ["Settings_SearchResults"] = "找到 {0} 項設定",
         ["Settings_SearchNoResults"] = "沒有符合的設定。",
         ["Settings_SearchLocated"] = "已定位：{0}",
+        ["ThemePack_Title"] = "主題包",
+        ["ThemePack_Note"] = "匯出目前外觀為 JSON，或匯入他人分享的主題包。主題包只包含顏色、字型、圓角與版面配置，不含帳號、權杖或檔案路徑。",
+        ["ThemePack_Export"] = "匯出主題包",
+        ["ThemePack_Import"] = "匯入主題包",
+        ["ThemePack_Exported"] = "已匯出主題包",
+        ["ThemePack_Imported"] = "已套用主題包：{0}",
+        ["ThemePack_Failed"] = "主題包匯入失敗",
+        ["ThemePack_Confirm"] = "要套用主題包「{0}」嗎？目前的外觀設定會被覆寫。",
+        ["ThemePack_Unnamed"] = "未命名主題",
+        ["ThemePack_Invalid"] = "主題包 JSON 無效或已損毀。",
+        ["ThemePack_TooLarge"] = "主題包超過 64 KB，已拒絕匯入。",
+        ["ThemePack_UnsupportedVersion"] = "此主題包由較新版本的 WinIslands 建立，請先更新軟體。",
+        ["ThemePack_Unsafe"] = "主題包包含不安全或不支援的值：{0}",
+        ["ThemePack_FileError"] = "無法讀取主題包檔案，請檢查檔案權限。",
+        ["ThemePack_Filter"] = "WinIslands 主題包 (*.json)|*.json|JSON|*.json",
     };
 
     private static readonly Dictionary<string, string> Ja = new()
@@ -274,6 +289,21 @@ public static partial class Localization
         ["Settings_SearchResults"] = "{0} 件の設定が見つかりました",
         ["Settings_SearchNoResults"] = "一致する設定はありません。",
         ["Settings_SearchLocated"] = "移動先: {0}",
+        ["ThemePack_Title"] = "テーマパック",
+        ["ThemePack_Note"] = "現在の外観を JSON に書き出すか、他の人が共有したテーマパックを読み込みます。テーマパックには色、フォント、角丸、レイアウトのみが含まれ、アカウント、トークン、ファイルパスは含まれません。",
+        ["ThemePack_Export"] = "テーマパックを書き出す",
+        ["ThemePack_Import"] = "テーマパックを読み込む",
+        ["ThemePack_Exported"] = "テーマパックを書き出しました",
+        ["ThemePack_Imported"] = "テーマパックを適用しました: {0}",
+        ["ThemePack_Failed"] = "テーマパックの読み込みに失敗しました",
+        ["ThemePack_Confirm"] = "テーマパック「{0}」を適用しますか？現在の外観設定は上書きされます。",
+        ["ThemePack_Unnamed"] = "無題のテーマ",
+        ["ThemePack_Invalid"] = "テーマパックの JSON が無効か破損しています。",
+        ["ThemePack_TooLarge"] = "テーマパックが 64 KB を超えているため、読み込みを拒否しました。",
+        ["ThemePack_UnsupportedVersion"] = "このテーマパックは新しいバージョンの WinIslands で作成されています。先にアプリを更新してください。",
+        ["ThemePack_Unsafe"] = "テーマパックに安全でない、または未対応の値が含まれています: {0}",
+        ["ThemePack_FileError"] = "テーマパックのファイルを読み込めません。ファイルのアクセス権を確認してください。",
+        ["ThemePack_Filter"] = "WinIslands テーマパック (*.json)|*.json|JSON|*.json",
     };
 
     private static readonly Dictionary<string, string> Ko = new()
@@ -403,6 +433,21 @@ public static partial class Localization
         ["Settings_SearchResults"] = "설정 {0}개를 찾았습니다",
         ["Settings_SearchNoResults"] = "일치하는 설정이 없습니다.",
         ["Settings_SearchLocated"] = "이동함: {0}",
+        ["ThemePack_Title"] = "테마 팩",
+        ["ThemePack_Note"] = "현재 모양을 JSON으로 내보내거나 다른 사람이 공유한 테마 팩을 가져옵니다. 테마 팩에는 색상, 글꼴, 모서리 반경, 레이아웃만 포함되며 계정, 토큰, 파일 경로는 포함되지 않습니다.",
+        ["ThemePack_Export"] = "테마 팩 내보내기",
+        ["ThemePack_Import"] = "테마 팩 가져오기",
+        ["ThemePack_Exported"] = "테마 팩을 내보냈습니다",
+        ["ThemePack_Imported"] = "테마 팩을 적용했습니다: {0}",
+        ["ThemePack_Failed"] = "테마 팩 가져오기 실패",
+        ["ThemePack_Confirm"] = "테마 팩 \"{0}\"을(를) 적용할까요? 현재 모양 설정을 덮어씁니다.",
+        ["ThemePack_Unnamed"] = "이름 없는 테마",
+        ["ThemePack_Invalid"] = "테마 팩 JSON이 유효하지 않거나 손상되었습니다.",
+        ["ThemePack_TooLarge"] = "테마 팩이 64 KB를 넘어 가져오기를 거부했습니다.",
+        ["ThemePack_UnsupportedVersion"] = "이 테마 팩은 더 새로운 버전의 WinIslands에서 만들어졌습니다. 먼저 앱을 업데이트하세요.",
+        ["ThemePack_Unsafe"] = "테마 팩에 안전하지 않거나 지원되지 않는 값이 있습니다: {0}",
+        ["ThemePack_FileError"] = "테마 팩 파일을 읽을 수 없습니다. 파일 권한을 확인하세요.",
+        ["ThemePack_Filter"] = "WinIslands 테마 팩 (*.json)|*.json|JSON|*.json",
     };
 
     /// <summary>Normalize persisted or OS-provided language tags to a supported code.</summary>
