@@ -69,3 +69,7 @@ src/WinIslands/build/
 # Stream Deck 插件需要提交编译后的入口脚本
 !plugins/streamdeck/com.judekwong.winislands.sdPlugin/bin/
 !plugins/streamdeck/com.judekwong.winislands.sdPlugin/bin/**
+
+# Local scratch space and Cloudflare Pages deploy state
+output/
+.wrangler/
