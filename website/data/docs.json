@@ -6,7 +6,7 @@
       "s": "README",
       "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#快速开始",
       "k": "安装 下载 解压 便携版 安装包 首次运行 托盘 开机自启",
-      "x": "下载 `WinIslands-<version> for Windows.exe` 安装包，安装后运行 WinIslands，首次启动会引导选择媒体来源与歌词权限。"
+      "x": "下载 `WinIslands-<version>-for-Windows.exe` 安装包，安装后运行 WinIslands，首次启动会引导选择媒体来源与歌词权限。"
     },
     {
       "t": "系统要求",
@@ -118,7 +118,7 @@
       "s": "macOS",
       "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#macos",
       "k": "macos 11 big sur 兼容 统一包 dmg net7 avalonia11 intel apple silicon",
-      "x": "macOS 只发布一个 `WinIslands-<version> for MacOS.dmg`，内含 Apple Silicon 与 Intel 两个 App，均最低支持 macOS 11 Big Sur。后续所有 macOS 功能都必须兼容 macOS 11。"
+      "x": "macOS 只发布一个 `WinIslands-<version>-for-MacOS.dmg`，内含 Apple Silicon 与 Intel 两个 App，均最低支持 macOS 11 Big Sur。后续所有 macOS 功能都必须兼容 macOS 11。"
     },
     {
       "t": "Windows / macOS 功能矩阵",

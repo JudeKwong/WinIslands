@@ -49,15 +49,15 @@ git push origin v3.2.0
 正式 Release 必须包含：
 
 ```text
-WinIslands-<version> for Windows.exe
-WinIslands-<version> for MacOS.dmg
+WinIslands-<version>-for-Windows.exe
+WinIslands-<version>-for-MacOS.dmg
 WinIslands-<version>-sbom.cdx.json
 WinIslands-<version>-signatures.json
 WinIslands-<version>-macos-signatures.json
 SHA256SUMS.txt
 ```
 
-示例：`WinIslands-3.2.0 for Windows.exe`、`WinIslands-3.2.0 for MacOS.dmg`。macOS 只公开一个包名，DMG 内同时提供 Apple Silicon 与 Intel 两个 App。
+示例：`WinIslands-3.2.0-for-Windows.exe`、`WinIslands-3.2.0-for-MacOS.dmg`。macOS 只公开一个包名，DMG 内同时提供 Apple Silicon 与 Intel 两个 App。
 
 发布后逐项核对：
 
@@ -91,6 +91,6 @@ SHA256SUMS.txt
 按项目文件管理要求，发布完成后本地只保留最新正式版 Windows x64 产物：
 
 - 删除 Beta、旧正式版与旧架构子目录；
-- 只保留 `releases/<version>/WinIslands-<version> for Windows.exe`（如本地也保留 macOS 产物，则为 `releases/<version>/WinIslands-<version> for MacOS.dmg`）；
+- 只保留 `releases/<version>/WinIslands-<version>-for-Windows.exe`（如本地也保留 macOS 产物，则为 `releases/<version>/WinIslands-<version>-for-MacOS.dmg`）；
 - 文件直接放在版本号目录内，不再创建 `win-x64` 等子目录；
 - 不把本地发布目录提交到 Git。

@@ -104,8 +104,8 @@ WinIslands 支持本地组件插件。插件以独立进程运行，读取标准
 
 | 下载文件 | 平台 / 使用方式 |
 | --- | --- |
-| `WinIslands-版本号 for Windows.exe` | Windows 10 2004+ / Windows 11 通用安装包，自动选择 x64 或 ARM64，可选择桌面快捷方式和开机自启 |
-| `WinIslands-版本号 for MacOS.dmg` | macOS 11 Big Sur 及以上，内含 Apple Silicon 与 Intel 两个 App，按 Mac 芯片选择安装 |
+| `WinIslands-版本号-for-Windows.exe` | Windows 10 2004+ / Windows 11 通用安装包，自动选择 x64 或 ARM64，可选择桌面快捷方式和开机自启 |
+| `WinIslands-版本号-for-MacOS.dmg` | macOS 11 Big Sur 及以上，内含 Apple Silicon 与 Intel 两个 App，按 Mac 芯片选择安装 |
 
 **系统要求**：Windows 10 2004+ / Windows 11，或 macOS 11 Big Sur 及以上。发布包均为自包含版本，无需另外安装 .NET 运行时。
 
@@ -113,7 +113,7 @@ WinIslands 支持本地组件插件。插件以独立进程运行，读取标准
 
 macOS 版与 Windows 版共用同一套灵动岛交互和媒体/歌词能力，同样从 [GitHub Releases](https://github.com/JudeKwong/WinIslands/releases/latest) 下载：
 
-下载页只提供一个 macOS 安装包：`WinIslands-版本号 for MacOS.dmg`。DMG 内同时包含 `WinIslands (Apple Silicon).app` 与 `WinIslands (Intel).app`，安装时按 Mac 芯片选择其一即可；两者都使用 .NET 7 + Avalonia 11 构建，最低要求 macOS 11 Big Sur。
+下载页只提供一个 macOS 安装包：`WinIslands-版本号-for-MacOS.dmg`。DMG 内同时包含 `WinIslands (Apple Silicon).app` 与 `WinIslands (Intel).app`，安装时按 Mac 芯片选择其一即可；两者都使用 .NET 7 + Avalonia 11 构建，最低要求 macOS 11 Big Sur。
 
 **系统要求**：macOS 11 (Big Sur) 及以上，Apple Silicon 与 Intel Mac 均支持。macOS 版使用系统媒体控制（Music.app / Spotify / Cider）与 `osascript` 通知，不需要额外安装运行时。
 
@@ -193,7 +193,7 @@ hello-world/
 $body = @{
     id = "download-1"
     title = "正在下载"
-    body = "WinIslands-3.2.0 for Windows.exe"
+    body = "WinIslands-3.2.0-for-Windows.exe"
     progress = 0.65
     type = "info"
 } | ConvertTo-Json

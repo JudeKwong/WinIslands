@@ -73,7 +73,7 @@
 | `net7.0` macOS 构建可完成 | ✅ |
 | `LSMinimumSystemVersion = 11.0` | ✅ |
 | 每个 Mach-O 最低系统版本检查 | ✅ |
-| 发布资产 `WinIslands-<版本> for MacOS.dmg`（双架构） | ✅ |
+| 发布资产 `WinIslands-<版本>-for-MacOS.dmg`（双架构） | ✅ |
 | 官网页面对 macOS 11 包的说明 | ✅ |
 | macOS 构建不使用 macOS 12+ 专属 API | ✅ 由 `MacOS11CompatibilityTests` 守护 |
 

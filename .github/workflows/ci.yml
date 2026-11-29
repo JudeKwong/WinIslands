@@ -120,7 +120,7 @@ jobs:
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-arm64
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-x64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-x64
           python3 macos/tools/package_mac.py --version 0.0.0 --output-dir "$RUNNER_TEMP/macos-dist"
-          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0 for MacOS.dmg"
+          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0-for-MacOS.dmg"
       - name: Startup benchmark (macOS 11 bundle)
         # Informational: GitHub 托管 runner 的图形会话有时不可用，启动基准失败不阻塞合并，
         # 但报告会随构建上传，便于在真实 macOS 上回归冷启动 / 内存预算。

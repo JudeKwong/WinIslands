@@ -30,7 +30,7 @@
 - 🔐 **发布签名与公证校验**：配置 Windows 代码签名与 Apple 公证凭据后，Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；签名与公证报告随发布提供，并纳入 `SHA256SUMS.txt`
 - 🧪 **长驻稳定性与冷启动**：新增 `--soak-minutes` 压测模式，持续采样工作集、私有内存、托管堆、线程、句柄与 CPU 并生成 JSON 报告；插件、上岛 API、日历与 RSS/邮件改为首帧后延迟启动，缩短冷启动关键路径
 - 🎨 **主题包导入/导出**：外观页可将当前颜色、字体、圆角与布局导出为 JSON，也可导入他人分享的主题包；导入采用严格字段白名单、64 KB 上限、版本与数值范围校验，不接收代码、账号、令牌、URL 或文件路径。
-- 🍎 **macOS 11 兼容**：macOS 版统一基于 .NET 7 与 Avalonia 11 构建，应用包 `LSMinimumSystemVersion` 为 11.0，打包前逐个校验全部 Mach-O 的最低系统版本。正式下载只有一个 `WinIslands-3.2.0 for MacOS.dmg`，内含 Apple Silicon 与 Intel 两个 App，二者均支持 macOS 11 Big Sur 及以上
+- 🍎 **macOS 11 兼容**：macOS 版统一基于 .NET 7 与 Avalonia 11 构建，应用包 `LSMinimumSystemVersion` 为 11.0，打包前逐个校验全部 Mach-O 的最低系统版本。正式下载只有一个 `WinIslands-3.2.0-for-MacOS.dmg`，内含 Apple Silicon 与 Intel 两个 App，二者均支持 macOS 11 Big Sur 及以上
 - ✅ **覆盖率门禁**：Windows CI 在测试后采集 Cobertura 覆盖率并强制校验行覆盖率不低于 30%、分支覆盖率不低于 21%；报告缺失、解析失败或低于阈值都会使流水线失败，报告同时作为构建产物上传
 - 🍃 **macOS 后台降频**：岛窗口全部隐藏或最小化时，媒体轮询自动从 1s/2.5s 降到 5s/10s，重新显示立即补刷一次；播放进度计时器改为仅在播放时运行，空闲时不再每 200ms 唤醒 UI
 - 🖼️ **封面缓存上限**：新增专辑封面磁盘缓存 LRU 淘汰（设置页可设 0–4096 MB，默认 256 MB，0 = 不限制），命中时刷新访问时间，超限后优先清理最久未使用的封面
@@ -63,7 +63,7 @@
 - 🔐 **Release signing and notarization**: when Windows code-signing and Apple notarization credentials are configured, Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
 - 🧪 **Soak testing and cold start**: added a `--soak-minutes` stability mode that samples working set, private memory, managed heap, threads, handles and CPU into a JSON report; plugins, the island API, calendar and RSS/mail now start after the first frame to shorten the cold-start critical path
 - 🎨 **Theme pack import/export**: the Appearance page can export colours, typography, corner radius and layout as JSON or import a shared theme pack. Imports use a strict field allow-list, 64 KB cap, schema and range validation, and never accept code, accounts, tokens, URLs or file paths.
-- 🍎 **macOS 11 support**: the macOS release now uses .NET 7 + Avalonia 11 throughout, with `LSMinimumSystemVersion` 11.0 and a per-binary Mach-O minimum-version check before packaging. There is one `WinIslands-3.2.0 for MacOS.dmg`, containing both Apple Silicon and Intel apps, and both support macOS 11 Big Sur and later
+- 🍎 **macOS 11 support**: the macOS release now uses .NET 7 + Avalonia 11 throughout, with `LSMinimumSystemVersion` 11.0 and a per-binary Mach-O minimum-version check before packaging. There is one `WinIslands-3.2.0-for-MacOS.dmg`, containing both Apple Silicon and Intel apps, and both support macOS 11 Big Sur and later
 - ✅ **Coverage gate**: Windows CI now collects Cobertura coverage and enforces at least 30% line and 21% branch coverage; missing or unparsable reports and threshold misses fail the pipeline, and the report is uploaded as a build artifact
 - 🍃 **macOS background throttling**: when every island window is hidden or minimised media polling drops from 1s/2.5s to 5s/10s and refreshes immediately on show; the playback progress timer now only runs while playing instead of waking the UI every 200ms when idle
 - 🖼️ **Artwork cache limit**: LRU eviction for the on-disk artwork cache (configurable 0–4096 MB in Settings, default 256 MB, 0 = unlimited); cache hits refresh the access time and the least-recently-used covers are pruned first

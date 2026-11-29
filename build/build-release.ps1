@@ -52,7 +52,7 @@ if (-not $SkipInstaller) {
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
     $setup = Join-Path $ArtifactRoot "installer\WinIslands-Setup-$Version.exe"
     if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
-    $final = Join-Path $ArtifactRoot "WinIslands-$Version for Windows.exe"
+    $final = Join-Path $ArtifactRoot "WinIslands-$Version-for-Windows.exe"
     Copy-Item -LiteralPath $setup -Destination $final -Force
     if ($env:WINDOWS_CERTIFICATE_BASE64) {
         & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path $final
@@ -60,7 +60,7 @@ if (-not $SkipInstaller) {
     }
 }
 else {
-    $final = Join-Path $ArtifactRoot "WinIslands-$Version for Windows.exe"
+    $final = Join-Path $ArtifactRoot "WinIslands-$Version-for-Windows.exe"
     Copy-Item -LiteralPath (Join-Path $ArtifactRoot 'publish\win-x64\WinIslands.exe') -Destination $final -Force
     if ($env:WINDOWS_CERTIFICATE_BASE64) {
         & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path $final

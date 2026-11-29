@@ -30,7 +30,7 @@ python3 tools/package_mac.py --version <版本号>
 
 产物位于 `dist/<版本>/`：
 
-- macOS 上生成 `WinIslands-<版本> for MacOS.dmg`，内含 `WinIslands (Apple Silicon).app` 与 `WinIslands (Intel).app`。
+- macOS 上生成 `WinIslands-<版本>-for-MacOS.dmg`，内含 `WinIslands (Apple Silicon).app` 与 `WinIslands (Intel).app`。
 - 非 macOS 主机只生成同名 ZIP 用于冒烟测试，不用于发布。
 
 `build/` 与 `dist/` 都是构建产物，不进入 Git，也不写入仓库根 `releases/`。

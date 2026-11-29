@@ -3,8 +3,8 @@
 
 Input:  macos/build/publish-macos11/<rid> (.NET 7, macOS 11+)
 Output:
-    macOS:  macos/dist/<version>/WinIslands-<version> for MacOS.dmg
-    other:  macos/dist/<version>/WinIslands-<version> for MacOS.zip (local smoke test)
+    macOS:  macos/dist/<version>/WinIslands-<version>-for-MacOS.dmg
+    other:  macos/dist/<version>/WinIslands-<version>-for-MacOS.zip (local smoke test)
 
 The DMG contains two self-contained apps:
 
@@ -399,12 +399,12 @@ def main() -> None:
         applications.symlink_to('/Applications', target_is_directory=True)
 
     if sys.platform == 'darwin':
-        artifact = output / f'WinIslands-{version} for MacOS.dmg'
+        artifact = output / f'WinIslands-{version}-for-MacOS.dmg'
         make_dmg(stage, artifact, version)
         notarization = notarize_dmg(artifact) if identity else None
         kind = 'dmg'
     else:
-        artifact = output / f'WinIslands-{version} for MacOS.zip'
+        artifact = output / f'WinIslands-{version}-for-MacOS.zip'
         make_zip(stage, artifact)
         notarization = None
         kind = 'zip'

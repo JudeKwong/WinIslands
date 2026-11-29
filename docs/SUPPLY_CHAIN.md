@@ -64,8 +64,8 @@ gh attestation verify WinIslands-3.2.0-win-x64.exe --repo JudeKwong/WinIslands
 
 Release 会生成 `SHA256SUMS.txt`，覆盖：
 
-- `WinIslands-<version> for Windows.exe`
-- `WinIslands-<version> for MacOS.dmg`（内含 Apple Silicon 与 Intel 两个 App，均支持 macOS 11+）
+- `WinIslands-<version>-for-Windows.exe`
+- `WinIslands-<version>-for-MacOS.dmg`（内含 Apple Silicon 与 Intel 两个 App，均支持 macOS 11+）
 - `WinIslands-<version>-sbom.cdx.json`
 - `WinIslands-<version>-signatures.json`（Windows 签名报告）
 - `WinIslands-<version>-macos-signatures.json`（macOS 签名与公证报告）
@@ -74,12 +74,12 @@ Release 会生成 `SHA256SUMS.txt`，覆盖：
 
 ```powershell
 # Windows
-Get-FileHash ".\WinIslands-3.2.0 for Windows.exe" -Algorithm SHA256
+Get-FileHash ".\WinIslands-3.2.0-for-Windows.exe" -Algorithm SHA256
 ```
 
 ```bash
 # macOS
-shasum -a 256 "WinIslands-3.2.0 for MacOS.dmg"
+shasum -a 256 "WinIslands-3.2.0-for-MacOS.dmg"
 ```
 
 将结果与 `SHA256SUMS.txt` 中对应行比较。校验和文件本身也随 Release 发布。
