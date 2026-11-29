@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -628,8 +628,7 @@ public partial class SettingsWindow : Window
     private static readonly string[] NavKeys =
     {
         "Settings_General", "Settings_QuickActions", "Settings_Appearance", "Settings_Components", "Settings_Plugins", "Settings_Pages", "Settings_Media",
-        "Settings_MediaInfo", "Settings_Lyrics", "Settings_Cider", "Settings_Island",
-        "Settings_Update", "Settings_About", "Settings_Events", "Settings_Notifications",
+        "Settings_Lyrics", "Settings_Island", "Settings_Update", "Settings_Dnd", "Settings_Notifications", "Settings_About",
     };
 
     /// <summary>左侧导航选中 → 同步切换右侧页面。</summary>
@@ -670,15 +669,13 @@ public partial class SettingsWindow : Window
         new[] { "组件", "时间", "日期", "天气", "cpu", "内存", "gpu", "网络", "电量", "键盘", "components", "clock", "date", "weather", "memory", "network", "keyboard" },
         new[] { "插件", "plugin", "plugins", "扩展", "extension" },
         new[] { "页面", "排序", "隐藏页面", "pages", "order", "page order" },
-        new[] { "媒体", "播放器", "来源", "smtc", "cider", "专辑", "media", "player", "source", "album" },
-        new[] { "媒体信息", "封面", "进度条", "控制按钮", "media info", "artwork", "cover", "progress", "controls" },
-        new[] { "歌词", "lyrics", "lyric", "滚动", "字体", "karaoke", "ttml", "卡拉ok", "对齐" },
-        new[] { "cider", "令牌", "token", "端口", "port", "api" },
+        new[] { "媒体", "播放器", "来源", "smtc", "cider", "专辑", "媒体信息", "媒体信息展示", "封面", "进度条", "控制按钮", "media", "player", "source", "album", "media info", "artwork", "cover", "progress", "controls" },
+        new[] { "歌词", "lyrics", "lyric", "滚动", "字体", "karaoke", "ttml", "卡拉ok", "对齐", "cider", "令牌", "token", "端口", "port", "api" },
         new[] { "上岛", "api", "推送", "http", "island", "push" },
         new[] { "更新", "update", "版本", "version", "channel", "更新通道" },
-        new[] { "关于", "about", "致谢", "diagnostics", "诊断", "日志", "logs" },
-        new[] { "事件", "日历", "节假日", "calendar", "event", "events", "holiday" },
+        new[] { "勿扰", "免打扰", "静音", "白名单", "起止时间", "dnd", "do not disturb", "quiet hours", "allowlist", "focus" },
         new[] { "通知", "免打扰", "规则", "dnd", "勿扰", "notifications", "notification", "rules", "do not disturb" },
+        new[] { "关于", "about", "致谢", "diagnostics", "诊断", "日志", "logs" },
     };
 
     private readonly List<SettingsSearchEntry> _searchEntries = new();
@@ -692,6 +689,26 @@ public partial class SettingsWindow : Window
     private void SettingsSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
         RunSettingsSearch(TxtSettingsSearch?.Text, openPopup: true);
+    }
+
+    private void SettingsSearch_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        RefreshSearchHint(TxtSettingsSearch?.Text);
+    }
+
+    private void SettingsSearch_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        RefreshSearchHint(TxtSettingsSearch?.Text);
+    }
+
+    /// <summary>空且未聚焦时才显示占位文字，避免光标与提示文字重叠。</summary>
+    private void RefreshSearchHint(string? text)
+    {
+        if (TxtSettingsSearchHint is null || TxtSettingsSearch is null) return;
+        var empty = string.IsNullOrWhiteSpace(text);
+        TxtSettingsSearchHint.Visibility = empty && !TxtSettingsSearch.IsKeyboardFocusWithin
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void SettingsSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -745,7 +762,7 @@ public partial class SettingsWindow : Window
     {
         if (TxtSettingsSearchHint is null) return;
         var query = (text ?? string.Empty).Trim();
-        TxtSettingsSearchHint.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshSearchHint(query);
 
         if (query.Length == 0)
         {
@@ -1211,7 +1228,7 @@ public partial class SettingsWindow : Window
         TxtQuickHint.Text = Localization.Get("QuickActions_Hint");
         TabAppearance.Header = Localization.Get("Settings_Appearance");
         TabMedia.Header = Localization.Get("Settings_Media");
-        TabMediaInfo.Header = Localization.Get("Settings_MediaInfo");
+        LblMediaInfoSection.Text = Localization.Get("Settings_MediaInfo");
         ChkShowMediaInfo.Content = Localization.Get("MediaInfo_Show");
         LblExpandedSections.Text = Localization.Get("MediaInfo_ExpandedSections");
         ChkExpandedArtTitle.Content = Localization.Get("MediaInfo_ArtTitle");
@@ -1240,9 +1257,13 @@ public partial class SettingsWindow : Window
         RefreshPluginList();
         LblCompOrder.Text = Localization.Get("Comp_OrderHint");
         TabLyrics.Header = Localization.Get("Settings_Lyrics");
-        TabCider.Header = Localization.Get("Settings_Cider");
+        LblCiderSection.Text = Localization.Get("Settings_Cider");
         TabAbout.Header = Localization.Get("Settings_About");
-        TabEvents.Header = Localization.Get("Settings_Events");
+        TabDnd.Header = Localization.Get("Settings_Dnd");
+        TxtDndIntro.Text = Localization.Get("Settings_DndIntro");
+        LblNotifyDevicesGroup.Text = Localization.Get("Settings_NotifyDevicesGroup");
+        LblNotifySystemGroup.Text = Localization.Get("Settings_NotifySystemGroup");
+        LblNotifyFeedsGroup.Text = Localization.Get("Settings_NotifyFeedsGroup");
         TabIsland.Header = Localization.Get("Settings_Island");
         TabRules.Header = Localization.Get("Settings_Notifications");
         LblNotificationsIntro.Text = Localization.Get("Notifications_Intro");
@@ -1268,14 +1289,12 @@ public partial class SettingsWindow : Window
         NavPages.Text = Localization.Get("Settings_Pages");
         TabPages.Header = Localization.Get("Settings_Pages");
         NavMedia.Text = Localization.Get("Settings_Media");
-        NavMediaInfo.Text = Localization.Get("Settings_MediaInfo");
         NavLyrics.Text = Localization.Get("Settings_Lyrics");
-        NavCider.Text = Localization.Get("Settings_Cider");
         NavIsland.Text = Localization.Get("Settings_Island");
 
         NavUpdate.Text = Localization.Get("Settings_Update");
         NavAbout.Text = Localization.Get("Settings_About");
-        NavEvents.Text = Localization.Get("Settings_Events");
+        NavDnd.Text = Localization.Get("Settings_Dnd");
         NavRules.Text = Localization.Get("Settings_Notifications");
         UpdatePageTitle();
         ChkIslandApi.Content = Localization.Get("Island_Enabled");
@@ -1321,20 +1340,16 @@ public partial class SettingsWindow : Window
         ChkExpandedHeightAuto.Content = Localization.Get("Appearance_Auto");
         LblWidgets.Text = Localization.Get("Appearance_Widgets");
         ChkShowWidgets.Content = Localization.Get("Appearance_ShowWidgets");
-        ChkWidgetTime.Content = Localization.Get("Appearance_WidgetTime");
-        ChkWidgetWeather.Content = Localization.Get("Appearance_WidgetWeather");
         LblWeatherCity.Text = Localization.Get("Appearance_WeatherCity");
         ChkWeatherAqi.Content = Localization.Get("Appearance_WeatherAqi");
         ChkWeatherHourly.Content = Localization.Get("Appearance_WeatherHourly");
         ChkWeatherAstro.Content = Localization.Get("Appearance_WeatherAstro");
         TxtWidgetNote.Text = Localization.Get("Appearance_WidgetNote");
-        LblCompact.Text = Localization.Get("Appearance_Compact");
         LblLyricsFolder.Text = Localization.Get("Lyrics_Folder");
         LblCiderPort.Text = Localization.Get("Cider_Port");
         LblCiderToken.Text = Localization.Get("Cider_Token");
 
         ChkStartWithWindows.Content = Localization.Get("General_StartWithWindows");
-        ChkStartHidden.Content = Localization.Get("General_StartHidden");
         ChkHideWhenNoMedia.Content = Localization.Get("General_HideWhenNoMedia");
         ChkFullScreenHide.Content = Localization.Get("General_FullScreenHide");
         ChkLockScreenHide.Content = Localization.Get("General_LockScreenHide");
@@ -1413,15 +1428,13 @@ public partial class SettingsWindow : Window
         ChkBilingual.Content = Localization.Get("MediaInfo_Bilingual");
         ChkCiderEnabled.Content = Localization.Get("Cider_Enabled");
         ChkBluetoothNotify.Content = Localization.Get("Notifications_Bluetooth");
+        ChkDeviceNotify.Content = Localization.Get("Notifications_Device");
         ChkCallNotify.Content = Localization.Get("Call_Enabled");
         LblCallApps.Text = Localization.Get("Call_AppsLabel");
         ChkNetworkNotify.Content = Localization.Get("Notifications_Network");
         ChkDiskAlert.Content = Localization.Get("Notifications_Disk");
         LblDiskThreshold.Text = Localization.Get("Disk_Threshold");
         TxtDiskThresholdHint.Text = Localization.Get("Disk_ThresholdHint");
-        ChkCompactArt.Content = Localization.Get("Appearance_CompactArt");
-        ChkCompactTitle.Content = Localization.Get("Appearance_CompactTitle");
-        ChkCompactProgress.Content = Localization.Get("Appearance_CompactProgress");
         ChkSingleLine.Content = Localization.Get("Appearance_SingleLine");
         ChkMiniPlayer.Content = Localization.Get("Appearance_MiniPlayer");
 
@@ -1518,6 +1531,7 @@ public partial class SettingsWindow : Window
         _searchIndexDirty = true;
         if (TxtSettingsSearchHint is not null)
             TxtSettingsSearchHint.Text = Localization.Get("Settings_SearchHint");
+        RefreshSearchHint(TxtSettingsSearch?.Text);
         if (!string.IsNullOrWhiteSpace(TxtSettingsSearch?.Text))
             RunSettingsSearch(TxtSettingsSearch.Text, openPopup: false);
     }

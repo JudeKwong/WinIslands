@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="WinIslands.Mac.Views.SettingsWindow"
         Title="WinIslands 设置" Width="760" Height="500" MinWidth="660" MinHeight="420"
@@ -80,6 +80,8 @@
           </StackPanel>
           <CheckBox Name="LowPowerBox" Content="低功耗模式（降低进度与时钟刷新频率）"/>
           <CheckBox Name="AutoLowPowerBox" Content="使用电池时自动进入低功耗（pmset 检测，兼容 macOS 11）"/>
+          <CheckBox Name="AutoRestartOnHangBox" Content="界面卡死 30 秒后自动恢复重启（默认开启）"/>
+          <CheckBox Name="ReduceMotionBox" Content="减少动态效果（忽略系统设置时也生效，展开收起立即完成）"/>
           <StackPanel Spacing="6">
             <TextBlock Text="专辑封面磁盘缓存上限（MB，0 = 不限制）" FontSize="12" Opacity="0.7"/>
             <TextBox Name="ArtworkCacheLimitBox" Width="120"/>
@@ -461,6 +463,7 @@
               <CheckBox Name="AutoUpdateBox" Content="启动时检查 GitHub 新版本（默认关，需联网）"/>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Name="CheckUpdateButton" Content="立即检查更新"/>
+                <Button Name="DownloadUpdateButton" Content="下载并安装更新"/>
                 <Button Name="OpenReleasesButton" Content="打开发布页"/>
               </StackPanel>
               <TextBlock Name="UpdateStatusText" FontSize="11" Opacity="0.7" TextWrapping="Wrap"/>

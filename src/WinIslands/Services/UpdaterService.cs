@@ -325,7 +325,7 @@ public sealed class UpdaterService
         if (string.IsNullOrWhiteSpace(target) || !File.Exists(target) || !File.Exists(downloadedFile))
             return false;
 
-        if (downloadedFile.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase))
+        if (IsInstallerAssetName(Path.GetFileName(downloadedFile)))
         {
             // 安装包走 Inno 静默升级；/CLOSEAPPLICATIONS 会请求应用关闭，不强制结束。
             Process.Start(new ProcessStartInfo(downloadedFile)
@@ -567,7 +567,19 @@ Remove-Item -LiteralPath $Source -Force
 Remove-Item -LiteralPath $PSCommandPath -Force
 """;
 
-    private static async Task<UpdateAsset?> SelectAssetAsync(ReleasePayload release, string version)
+    /// <summary>
+    /// 判断某个发布资产是否为安装包。安装包由 Inno Setup 生成，更新时需要运行安装器，
+    /// 而不是替换当前 exe。
+    /// </summary>
+    internal static bool IsInstallerAssetName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        if (name.EndsWith("-for-Windows.exe", StringComparison.OrdinalIgnoreCase)) return true;
+        return name.StartsWith("WinIslands-Setup", StringComparison.OrdinalIgnoreCase)
+            && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static async Task<UpdateAsset?> SelectAssetAsync(ReleasePayload release, string version)
     {
         var arch = RuntimeInformation.ProcessArchitecture switch
         {
@@ -575,13 +587,25 @@ Remove-Item -LiteralPath $PSCommandPath -Force
             Architecture.X64 => "x64",
             _ => "x64",
         };
-        var portable = $"WinIslands-{version}-win-{arch}.exe";
-        var setup = $"WinIslands-Setup-{version}.exe";
 
-        var chosen = release.Assets.FirstOrDefault(a =>
-            string.Equals(a.Name, portable, StringComparison.OrdinalIgnoreCase));
-        chosen ??= release.Assets.FirstOrDefault(a =>
-            string.Equals(a.Name, setup, StringComparison.OrdinalIgnoreCase));
+        // 兼容三种历史/现行命名，优先级从高到低：
+        //   1. 按架构拆分的便携版：WinIslands-3.2.0-win-x64.exe
+        //   2. 现行三件套里的通用安装包：WinIslands-3.2.0-for-Windows.exe
+        //   3. 旧版安装包：WinIslands-Setup-3.2.0.exe
+        var candidates = new[]
+        {
+            $"WinIslands-{version}-win-{arch}.exe",
+            $"WinIslands-{version}-for-Windows.exe",
+            $"WinIslands-Setup-{version}.exe",
+        };
+
+        ReleaseAssetPayload? chosen = null;
+        foreach (var candidate in candidates)
+        {
+            chosen = release.Assets.FirstOrDefault(a =>
+                string.Equals(a.Name, candidate, StringComparison.OrdinalIgnoreCase));
+            if (chosen is not null) break;
+        }
         if (chosen is null) return null;
 
         var sha = "";

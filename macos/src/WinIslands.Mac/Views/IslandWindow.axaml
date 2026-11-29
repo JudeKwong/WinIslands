@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:WinIslands.Mac.UI"
         x:Class="WinIslands.Mac.Views.IslandWindow"
@@ -9,6 +9,8 @@
         CanResize="False"
         Topmost="True"
         ShowInTaskbar="False"
+        AutomationProperties.Name="WinIslands 灵动岛"
+        KeyboardNavigation.TabNavigation="Cycle"
         Title="WinIslands">
   <Border Name="IslandBorder" CornerRadius="21" Background="#F0141417" ClipToBounds="True"
           BorderBrush="#26FFFFFF" BorderThickness="1">
@@ -135,25 +137,25 @@
               <TextBlock Text="{Binding WeatherDetail}" IsVisible="{Binding ShowWeather}"
                          FontSize="10.5" Foreground="#B3FFFFFF" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Button Grid.Column="2" Content="⌄" Command="{Binding ToggleExpandCommand}" Width="26" Height="26"
+            <Button Grid.Column="2" Name="CollapseButton" AutomationProperties.Name="收起灵动岛" TabIndex="0" Command="{Binding ToggleExpandCommand}" Width="26" Height="26"
                     Padding="0" FontSize="13" Background="Transparent" Foreground="#80FFFFFF"
                     VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
           </Grid>
 
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding PositionText}" FontSize="10.5" Foreground="#80FFFFFF" VerticalAlignment="Center"/>
-            <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=TwoWay}"
+            <Slider Grid.Column="1" Name="ProgressSlider" AutomationProperties.Name="播放进度" TabIndex="1" Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=TwoWay}"
                     Margin="8,0" Height="18" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="10.5" Foreground="#80FFFFFF" VerticalAlignment="Center"/>
           </Grid>
 
           <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" Margin="0,8,0,0">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
-              <Button Command="{Binding PreviousCommand}" Background="Transparent" Padding="4" Width="34" Height="34"
+              <Button Name="IslandPreviousButton" AutomationProperties.Name="上一首" TabIndex="2" Command="{Binding PreviousCommand}" Background="Transparent" Padding="4" Width="34" Height="34"
                       HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <PathIcon Data="M11 12l8-7v14zM6 5h2v14H6z" Width="15" Height="15" Foreground="#E6FFFFFF"/>
               </Button>
-              <Button Command="{Binding PlayPauseCommand}" Background="Transparent" Padding="4" Width="38" Height="38"
+              <Button Name="IslandPlayPauseButton" AutomationProperties.Name="播放或暂停" TabIndex="3" Command="{Binding PlayPauseCommand}" Background="Transparent" Padding="4" Width="38" Height="38"
                       HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <Grid>
                   <PathIcon Data="M8 5l11 7-11 7z" Width="16" Height="16" Foreground="#FFFFFFFF"
@@ -162,7 +164,7 @@
                             IsVisible="{Binding IsPlaying}"/>
                 </Grid>
               </Button>
-              <Button Command="{Binding NextCommand}" Background="Transparent" Padding="4" Width="34" Height="34"
+              <Button Name="IslandNextButton" AutomationProperties.Name="下一首" TabIndex="4" Command="{Binding NextCommand}" Background="Transparent" Padding="4" Width="34" Height="34"
                       HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <PathIcon Data="M13 12L5 5v14zM16 5h2v14h-2z" Width="15" Height="15" Foreground="#E6FFFFFF"/>
               </Button>
@@ -296,7 +298,7 @@
               <TextBlock Text="{Binding PushSubtitle}" FontSize="11.5" Foreground="#99FFFFFF"
                          IsVisible="{Binding PushSubtitleVisible}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Button Grid.Column="2" Content="✕" Command="{Binding DismissPushCommand}" Width="26" Height="26"
+            <Button Grid.Column="2" Name="DismissPushButton" AutomationProperties.Name="关闭通知" TabIndex="6" Content="✕" Command="{Binding DismissPushCommand}" Width="26" Height="26"
                     Padding="0" FontSize="12" Background="Transparent" Foreground="#80FFFFFF"
                     VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
           </Grid>
@@ -328,9 +330,9 @@
           </ItemsControl>
 
           <Grid Grid.Row="5" ColumnDefinitions="*,Auto" IsVisible="{Binding PushInputVisible}" Margin="0,10,0,0">
-            <TextBox Name="PushInputBox" Text="{Binding PushInputValue, Mode=TwoWay}"
+            <TextBox Name="PushInputBox" AutomationProperties.Name="通知回复输入框" TabIndex="7" Text="{Binding PushInputValue, Mode=TwoWay}"
                      FontSize="12.5" MinHeight="30" VerticalContentAlignment="Center"/>
-            <Button Grid.Column="1" Content="{Binding PushSubmitLabel}" Command="{Binding SubmitPushInputCommand}"
+            <Button Grid.Column="1" Name="PushSubmitButton" AutomationProperties.Name="发送回复" TabIndex="8" Content="{Binding PushSubmitLabel}" Command="{Binding SubmitPushInputCommand}"
                     FontSize="12" Padding="12,5" CornerRadius="11" Margin="8,0,0,0"/>
           </Grid>
         </Grid>

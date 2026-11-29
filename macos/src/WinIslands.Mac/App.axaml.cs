@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using Avalonia;
@@ -31,6 +33,8 @@ public partial class App : Application
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private (MonitorSelection Monitor, int Index) _monitorConfig;
     private int _foregroundState = -1;
+    private UiHangWatchdog? _hangWatchdog;
+    private Avalonia.Threading.DispatcherTimer? _uiHeartbeatTimer;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -128,6 +132,7 @@ public partial class App : Application
             if (_islandWindows.Count > 0) desktop.MainWindow = _islandWindows[0];
 
             _coordinator.Start();
+            StartUiHangWatchdog();
 
             // 自动更新：仅在用户开启时联网；发现新版本以岛内卡片提示，点击打开发布页。
             _updater = new UpdaterService();
@@ -235,6 +240,78 @@ public partial class App : Application
         // Island API: enabled/port/LAN changes restart in place; webhook/MQTT reconnect on config change.
         _api?.SyncWithSettings();
         if (_api is not null) _integrations?.Apply(s, _api);
+    }
+
+    /// <summary>UI 线程每秒心跳；后台看门狗只在连续 30 秒无心跳时触发恢复。</summary>
+    private void StartUiHangWatchdog()
+    {
+        _hangWatchdog = new UiHangWatchdog(TimeSpan.FromSeconds(30));
+        _hangWatchdog.HardHangDetected += OnHardHangDetected;
+        _hangWatchdog.Start();
+
+        _uiHeartbeatTimer = new Avalonia.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1),
+        };
+        _uiHeartbeatTimer.Tick += (_, _) => _hangWatchdog?.Beat();
+        _uiHeartbeatTimer.Start();
+        AppLogger.Info("UI hang watchdog started: hard threshold 30s, heartbeat 1s.");
+    }
+
+    private void OnHardHangDetected(TimeSpan age)
+    {
+        AppLogger.Warn($"UI hard hang detected for {age.TotalSeconds:0.0}s (threshold 30s).");
+        if (_settings?.Current.AutoRestartOnHang != true)
+        {
+            AppLogger.Warn("Auto restart on hang is disabled; leaving process running for diagnostics.");
+            return;
+        }
+
+        if (!TryScheduleAppRestart())
+        {
+            AppLogger.Warn("Could not locate the .app bundle; automatic recovery restart was not scheduled.");
+            return;
+        }
+
+        AppLogger.Warn("Recovery restart scheduled; exiting unresponsive process.");
+        Environment.Exit(0);
+    }
+
+    /// <summary>旧进程退出后延迟 1 秒再启动新实例，避免两个进程同时争抢单实例锁。</summary>
+    private static bool TryScheduleAppRestart()
+    {
+        var bundle = FindAppBundle();
+        if (bundle is null) return false;
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "/bin/sh",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            startInfo.ArgumentList.Add("-c");
+            startInfo.ArgumentList.Add("sleep 1; /usr/bin/open -n \"$1\"");
+            startInfo.ArgumentList.Add("winislands-restart");
+            startInfo.ArgumentList.Add(bundle);
+            return Process.Start(startInfo) is not null;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Recovery restart helper failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static string? FindAppBundle()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        for (var i = 0; i < 5 && dir is not null; i++, dir = dir.Parent)
+        {
+            if (string.Equals(dir.Extension, ".app", StringComparison.OrdinalIgnoreCase))
+                return dir.FullName;
+        }
+        return null;
     }
 
     /// <summary>Snapshot handed to /v1/status, MQTT and Home Assistant discovery.</summary>
@@ -391,6 +468,10 @@ public partial class App : Application
     {
         if (_settings is not null) _settings.Changed -= OnSettingsChanged;
         _settings = null;
+        _uiHeartbeatTimer?.Stop();
+        _uiHeartbeatTimer = null;
+        _hangWatchdog?.Dispose();
+        _hangWatchdog = null;
         _vm?.Dispose();
         _vm = null;
         _coordinator?.Dispose();

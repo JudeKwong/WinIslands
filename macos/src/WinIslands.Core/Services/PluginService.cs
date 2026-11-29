@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -889,6 +889,49 @@ $component = @{
         }
     }
 
+    /// <summary>
+    /// 插件运行期间的后台资源守卫：每 2 秒采样进程树内存与单核 CPU，
+    /// 超过 512 MB 或持续 50% 以上即强杀整棵进程树，并向调用方返回可读原因。
+    /// </summary>
+    private static async Task<string?> MonitorResourcesAsync(Process process, CancellationToken token)
+    {
+        var streak = 0;
+        var lastCpu = TimeSpan.Zero;
+        var lastAt = DateTime.UtcNow;
+        try { lastCpu = process.TotalProcessorTime; } catch { return null; }
+
+        // 100ms 一次退出探测，保证短命插件不被拖延；真正的采样仍按 2 秒间隔。
+        var nextSampleAt = DateTime.UtcNow.AddMilliseconds(PluginResourceGuard.SampleIntervalMilliseconds);
+        while (true)
+        {
+            try { if (process.HasExited) return null; } catch { return null; }
+
+            var now = DateTime.UtcNow;
+            if (now >= nextSampleAt)
+            {
+                nextSampleAt = now.AddMilliseconds(PluginResourceGuard.SampleIntervalMilliseconds);
+
+                TimeSpan cpu;
+                try { cpu = process.TotalProcessorTime; } catch { return null; }
+                var percent = PluginResourceGuard.CpuPercent(cpu - lastCpu, now - lastAt);
+                lastCpu = cpu;
+                lastAt = now;
+
+                var memory = PluginProcessTree.ReadTreeBytes(process);
+                streak = PluginResourceGuard.NextCpuStreak(percent, streak);
+                var verdict = PluginResourceGuard.Evaluate(memory, streak);
+                if (verdict != PluginResourceVerdict.Ok)
+                {
+                    var reason = PluginResourceGuard.Describe(verdict, memory, percent);
+                    TryKill(process);
+                    return reason;
+                }
+            }
+
+            try { await Task.Delay(100, token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return null; }
+        }
+    }
     private async Task RunAsync(PluginRuntime runtime, CancellationToken cancellationToken)
     {
         if (runtime.AutoPaused) return;
@@ -913,6 +956,7 @@ $component = @{
             timeout.CancelAfter(TimeSpan.FromSeconds(manifest.TimeoutSeconds));
             var stdoutTask = process.StandardOutput.ReadToEndAsync();
             var stderrTask = process.StandardError.ReadToEndAsync();
+            var resourceTask = MonitorResourcesAsync(process, timeout.Token);
             try
             {
                 await process.WaitForExitAsync(timeout.Token);
@@ -925,6 +969,14 @@ $component = @{
                     return;
                 RecordFailure(runtime, "运行超时");
                 AppLogger.Warn($"Plugin timed out: {manifest.Id} ({manifest.TimeoutSeconds}s)");
+                return;
+            }
+
+            var resourceViolation = await resourceTask;
+            if (resourceViolation is not null)
+            {
+                RecordFailure(runtime, resourceViolation);
+                AppLogger.Warn($"Plugin killed by resource guard [{manifest.Id}]: {resourceViolation}");
                 return;
             }
 

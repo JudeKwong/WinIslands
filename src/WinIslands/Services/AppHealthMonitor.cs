@@ -85,6 +85,7 @@ public sealed class AppHealthMonitor : IDisposable
 {
     private static readonly TimeSpan ProbeInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan DumpCooldown = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan DefaultHardHangAfter = TimeSpan.FromSeconds(30);
 
     private readonly Dispatcher _dispatcher;
     private readonly UiHeartbeatWatchdog _watchdog;
@@ -92,6 +93,8 @@ public sealed class AppHealthMonitor : IDisposable
     private readonly Timer _probeTimer;
     private readonly object _gate = new();
     private readonly DateTime _startedUtc = DateTime.UtcNow;
+    private readonly TimeSpan _hardHangAfter;
+    private bool _hardHangRaised;
 
     private UiHealthStatus _lastStatus = UiHealthStatus.Healthy;
     private long _degradedCount;
@@ -103,9 +106,15 @@ public sealed class AppHealthMonitor : IDisposable
     /// <summary>最近一次快照，供“诊断信息”页面读取。</summary>
     public static AppHealthSnapshot? Current { get; private set; }
 
-    public AppHealthMonitor(Dispatcher dispatcher)
+    /// <summary>UI 连续无响应达到硬阈值时触发（后台线程回调）。订阅方负责重启/退出。</summary>
+    public event Action<TimeSpan>? HardHangDetected;
+
+    public TimeSpan HardHangAfter => _hardHangAfter;
+
+    public AppHealthMonitor(Dispatcher dispatcher, TimeSpan? hardHangAfter = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _hardHangAfter = hardHangAfter is { } value && value > TimeSpan.Zero ? value : DefaultHardHangAfter;
         _watchdog = new UiHeartbeatWatchdog();
         _beatTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
         {
@@ -152,6 +161,17 @@ public sealed class AppHealthMonitor : IDisposable
                     // minidump 在后台线程写入，不触碰 UI 线程；失败也不影响主流程。
                     ThreadPool.QueueUserWorkItem(_ => CrashDump.TryWriteDump("uihang"));
                 }
+            }
+
+            if (status == UiHealthStatus.Unresponsive && !_hardHangRaised && age >= _hardHangAfter)
+            {
+                _hardHangRaised = true;
+                AppLogger.Warn($"UI hard hang for {age.TotalSeconds:0.0}s (threshold {_hardHangAfter.TotalSeconds:0}s); requesting recovery restart.");
+                try { HardHangDetected?.Invoke(age); } catch (Exception ex) { AppLogger.Warn($"Hard-hang handler failed: {ex.Message}"); }
+            }
+            else if (status != UiHealthStatus.Unresponsive && _hardHangRaised)
+            {
+                _hardHangRaised = false;
             }
 
             _lastStatus = status;

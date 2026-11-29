@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -30,6 +30,7 @@ public partial class App : Application
     private SingleInstance? _singleInstance;
     private AppSettings? _lastPositionSettings;
     private BluetoothMonitor? _bluetooth;
+    private DeviceConnectionMonitor? _deviceConnections;
     private IncomingCallMonitor? _callMonitor;
     private MessengerUnreadMonitor? _messenger;
     private SystemNotificationMonitor? _systemNotifications;
@@ -51,6 +52,10 @@ public partial class App : Application
     private DispatcherTimer? _powerStateTimer;   // 3.1.7 省电模式采样（30s，仅变化时通知后台闸门）
     private bool _gateSuspendedLogged;
     private AppHealthMonitor? _healthMonitor;
+    private RecoveryHistory? _recoveryHistory;
+    private bool _safeMode;
+    private long _dispatcherFaults;
+    private DateTime _firstDispatcherFaultUtc = DateTime.MinValue;
 
     // ── 效率工具 / 波纹 / 更新服务（共享实例：设置页与灵动岛组件共用同一份数据）──
     private AudioWaveService? _wave;
@@ -83,6 +88,16 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // 恢复助手：不初始化界面，等旧进程退出后再拉起正式实例。
+        if (RestartHelper.IsHelperInvocation(e.Args))
+        {
+            if (RestartHelper.ParseTargetPid(e.Args) is { } targetPid)
+                RestartHelper.RunHelper(targetPid, () => Dispatcher.InvokeShutdown());
+            else
+                Shutdown();
+            return;
+        }
+
         // 窗口创建前强制 PerMonitorV2，避免启动瞬间按系统缩放渲染导致文字先大后恢复正常
         try { SetProcessDpiAwarenessContext(DpiAwarenessPerMonitorV2); }
         catch { /* manifest 已声明，忽略 */ }
@@ -102,13 +117,28 @@ public partial class App : Application
         {
             AppLogger.Error("Unhandled dispatcher exception", args.Exception);
             CrashDump.TryWriteDump("dispatcher"); // 诊断：保留崩溃时刻进程快照
-            WriteCrashMarker(); // 崩溃自动恢复（1.2.0）：下次启动提示已恢复
+
+            // 单次异常尽量吞掉继续运行；1 分钟内连续 3 次视为无法恢复，交给重启助手。
+            var now = DateTime.UtcNow;
+            if (now - _firstDispatcherFaultUtc > TimeSpan.FromMinutes(1))
+            {
+                _firstDispatcherFaultUtc = now;
+                Interlocked.Exchange(ref _dispatcherFaults, 0);
+            }
+            if (Interlocked.Increment(ref _dispatcherFaults) >= 3)
+            {
+                RequestRecoveryRestart("dispatcher-exception-storm");
+                return;
+            }
+
+            WriteCrashMarker(); // 下次启动提示已恢复
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
             AppLogger.Error("Unhandled AppDomain exception", args.ExceptionObject as Exception);
             CrashDump.TryWriteDump("appdomain");
+            TryAutoRestartOnCrash();
         };
         TaskScheduler.UnobservedTaskException += (_, args) =>
         {
@@ -118,7 +148,10 @@ public partial class App : Application
 
 
 AppPaths.EnsureDirectories();
-        AppLogger.Info($"WinIslands starting. PID={Environment.ProcessId}");
+        _recoveryHistory = RecoveryHistory.Default;
+        _safeMode = e.Args.Contains("--safe-mode", StringComparer.OrdinalIgnoreCase)
+                    || _recoveryHistory.ShouldEnterSafeMode(DateTime.UtcNow);
+        AppLogger.Info($"WinIslands starting. PID={Environment.ProcessId} safeMode={_safeMode}");
 
         // ── Single instance ──
         _singleInstance = new SingleInstance();
@@ -133,13 +166,28 @@ AppPaths.EnsureDirectories();
 
         // ── UI 健康监测：心跳延迟 / 卡死时写诊断，不打断用户 ──
         _healthMonitor = new AppHealthMonitor(Dispatcher);
+        _healthMonitor.HardHangDetected += age =>
+        {
+            if (_settings is not null && !_settings.Current.AutoRestartOnHang) return;
+            AppLogger.Warn($"UI remained unresponsive for {age.TotalSeconds:0}s; requesting safe recovery restart.");
+            RequestRecoveryRestart("ui-hard-hang");
+        };
         _healthMonitor.Start();
 
         // ── Services ──
         _settings = new SettingsService();
         _lastPositionSettings = _settings.Current.Clone();
         _theme = new ThemeService();
-        _theme.Apply(_settings.Current);
+        var themeSettings = _settings.Current.Clone();
+        if (_safeMode)
+        {
+            // 安全模式强制默认深色外观，绕开可能损坏的自定义主题/取色逻辑。
+            themeSettings.Theme = WinIslands.Services.ThemeMode.Dark;
+            themeSettings.ThemePreset = "Default";
+            themeSettings.CoverTintBackground = false;
+            themeSettings.WallpaperThemeColorEnabled = false;
+        }
+        _theme.Apply(themeSettings);
         Localization.CurrentLanguage = _settings.Current.Language;
 
         _cider = new CiderMediaProvider(_settings);
@@ -153,11 +201,27 @@ AppPaths.EnsureDirectories();
         _bluetooth = new BluetoothMonitor();
         _bluetooth.DeviceConnected += async (_, name) =>
         {
-            var battery = await _bluetooth.GetBatteryLevelAsync(name); // 异步读电量，失败返回 null，不阻塞 UI
+            // 立即弹卡片：电量最多等 800ms，读不到就只显示设备名。
+            // 旧实现要等最多 4 秒电量读取才通知，读失败时看起来就像“没有通知”。
+            int? battery = null;
+            try
+            {
+                var read = _bluetooth.GetBatteryLevelAsync(name);
+                var finished = await Task.WhenAny(read, Task.Delay(800)).ConfigureAwait(false);
+                if (ReferenceEquals(finished, read)) battery = await read.ConfigureAwait(false);
+            }
+            catch { battery = null; }
             _ = Dispatcher.BeginInvoke(() => _vm?.ShowDeviceEvent("bt:conn:" + name, connected: true, deviceName: name, batteryPercent: battery));
         };
         _bluetooth.DeviceDisconnected += (_, name) => Dispatcher.BeginInvoke(() =>
             _vm?.ShowDeviceEvent("bt:disc:" + name, connected: false, deviceName: name, batteryPercent: null));
+
+        // ── 通用外接设备：USB 外设 / U 盘 / 移动硬盘 连接与移除提示（可在设置中关闭）──
+        _deviceConnections = new DeviceConnectionMonitor();
+        _deviceConnections.DeviceConnected += (_, name) => Dispatcher.BeginInvoke(() =>
+            _vm?.ShowDeviceConnectionEvent("dev:conn:" + name, connected: true, deviceName: name));
+        _deviceConnections.DeviceDisconnected += (_, name) => Dispatcher.BeginInvoke(() =>
+            _vm?.ShowDeviceConnectionEvent("dev:disc:" + name, connected: false, deviceName: name));
         // 来电提醒：微信/QQ 语音视频通话窗口检测（仅本机，不上传数据）
         _callMonitor = new IncomingCallMonitor();
         _callMonitor.CallStarted += (appName, title, kind) =>
@@ -234,6 +298,11 @@ AppPaths.EnsureDirectories();
         if (_settings.Current.CallNotifyEnabled) _messenger.Start();
         if (_settings.Current.NotificationTakeoverEnabled) _ = _systemNotifications.StartAsync();
         TryShowCrashRecoveryCard(); // 崩溃自动恢复（1.2.0）：上次异常退出 → 提示已恢复
+        if (_safeMode)
+        {
+            Dispatcher.BeginInvoke(() => _vm?.ShowEventCard("safe-mode",
+                Localization.Get("SafeMode_Title"), Localization.Get("SafeMode_Body"), "\uE7BA", "warning", 12));
+        }
         _vm.OpenSettingsRequested += (_, _) => OpenSettings();
         _vm.ToggleLyricsWindowRequested += (_, _) => ToggleLyricsWindow();
         // 低电量 / 开始充电 / 充电完成 / 磁盘不足：统一以灵动岛卡片展示（iOS 风格）。
@@ -252,12 +321,15 @@ AppPaths.EnsureDirectories();
                 Localization.Get("Disk_Title"),
                 string.Format(Localization.Get("Disk_Body"), gb), "\uEDA2", "warning", 6));
 
-        // ── 本地组件插件：独立进程运行，stdout 返回组件 JSON ──
-        _plugins = new PluginService();
-        // 系统省电模式会暂停定时插件进程；启动运行保留，接回电源后自动恢复。
-        _plugins.BackgroundWorkSuspended = () => UI.PerformanceProfile.IsBatterySaverEnabled;
-        _plugins.ComponentsChanged += (_, e) =>
-            Dispatcher.BeginInvoke(() => _vm?.SetPluginComponents(e.PluginId, e.Components));
+        // ── 本地组件插件：独立进程运行，stdout 返回组件 JSON（安全模式下整体跳过）──
+        if (!_safeMode)
+        {
+            _plugins = new PluginService();
+            // 系统省电模式会暂停定时插件进程；启动运行保留，接回电源后自动恢复。
+            _plugins.BackgroundWorkSuspended = () => UI.PerformanceProfile.IsBatterySaverEnabled;
+            _plugins.ComponentsChanged += (_, e) =>
+                Dispatcher.BeginInvoke(() => _vm?.SetPluginComponents(e.PluginId, e.Components));
+        }
         // ── 上岛 API：第三方软件推送信息到灵动岛 ──
         _islandApi = new IslandApiServer(_settings);
         _islandApi.PushReceived += push =>
@@ -430,6 +502,7 @@ AppPaths.EnsureDirectories();
 
             // 通知监控开关
             if (s.BluetoothNotifyEnabled) _bluetooth?.Start(); else _bluetooth?.Stop();
+            if (s.DeviceNotifyEnabled) _deviceConnections?.Start(); else _deviceConnections?.Stop();
             if (s.CallNotifyEnabled) _callMonitor?.Start(s.CallNotifyApps); else _callMonitor?.Stop();
             if (s.CallNotifyEnabled) _messenger?.Start(); else _messenger?.Stop();
             if (s.NotificationTakeoverEnabled) _ = _systemNotifications?.StartAsync(); else _systemNotifications?.Stop();
@@ -586,6 +659,7 @@ AppPaths.EnsureDirectories();
                 ApplyRssMail(_settings.Current);
 
                 if (_settings.Current.BluetoothNotifyEnabled) _bluetooth?.Start();
+                if (_settings.Current.DeviceNotifyEnabled) _deviceConnections?.Start();
                 if (_settings.Current.CallNotifyEnabled) _callMonitor?.Start(_settings.Current.CallNotifyApps);
                 if (_settings.Current.CallNotifyEnabled) _messenger?.Start();
                 if (_settings.Current.NotificationTakeoverEnabled) _ = _systemNotifications?.StartAsync();
@@ -715,6 +789,7 @@ AppPaths.EnsureDirectories();
     {
         AppLogger.Info("WinIslands exiting.");
         try { if (File.Exists(AppPaths.CrashMarkerFile)) File.Delete(AppPaths.CrashMarkerFile); } catch { /* 正常退出清理崩溃标记 */ }
+        _recoveryHistory?.Clear(); // 正常退出清空崩溃历史；崩溃重启不会走到这里
         try
         {
             SaveMiniPlayerPosition();
@@ -728,6 +803,7 @@ AppPaths.EnsureDirectories();
             _clipboard?.Dispose();
             _coordinator?.Dispose();
             _bluetooth?.Dispose();
+            _deviceConnections?.Dispose();
             _network?.Dispose();
             _hotkeys?.Dispose();
             _integrations?.Dispose();

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -71,6 +71,10 @@ public partial class QuickLauncherWindow : Window
     {
         _settings = settings;
         InitializeComponent();
+
+        // 屏幕阅读器名称（模板内元素在加载完成后再补一次）。
+        Accessibility.Apply(this);
+        Loaded += (_, _) => Accessibility.Apply(this);
 
 #if NET8_0_OR_GREATER
         WindowDecorations = Avalonia.Controls.WindowDecorations.None;

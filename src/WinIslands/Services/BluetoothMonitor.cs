@@ -8,26 +8,55 @@ using Windows.Devices.Enumeration;
 namespace WinIslands.Services;
 
 /// <summary>
-/// 监听已配对蓝牙设备的连接/断开。
-/// 采用「DeviceWatcher 事件即时触发 + 4s 轮询兜底」：设备连接/断开时 AEP 会触发事件，
-/// 立即用 BluetoothDevice.ConnectionStatus 确认并弹出提示；轮询负责基线/漏检兜底。
+/// 监听蓝牙设备的连接 / 断开。
+/// 3.2.1 起主通道改为 Windows 原生 bthprops 枚举（<see cref="NativeDeviceEnumerator.GetConnectedBluetoothDevices"/>）：
+/// 本机实测 WinRT 的 <c>GetDeviceSelectorFromConnectionStatus(Connected)</c> 条件查询会直接抛
+/// FileNotFoundException(0x80070002)，导致旧的 WinRT 版本永远拿不到“已连接集合”，蓝牙通知从不出现。
+/// 现在的策略：
+///   - 原生已连接集合每 3 秒轮询一次，与上一轮快照做差量 → 触发连接/断开事件；
+///   - 首次成功枚举只建立基线，不补发已在线的设备；
+///   - 原生枚举失败时跳过本轮并保留快照，绝不把“枚举失败”误判成“全部断开”；
+///   - WinRT 仅作为补充：watcher 用来让刷新更快发生，并顺带缓存 设备名 → WinRT 设备 ID，
+///     供断开设备、读取电量使用。WinRT 不可用时这些附加能力静默降级，不影响通知主通道。
 /// </summary>
 public sealed class BluetoothMonitor : IDisposable
 {
     private const string NameKey = "System.ItemNameDisplay";
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan WinRtIdCacheLifetime = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan WinRtIdQueryTimeout = TimeSpan.FromSeconds(2);
+
+    private readonly object _gate = new();
+    private readonly DeviceSnapshotTracker _tracker = new();
+    /// <summary>测试注入用枚举器；为 null 时走真实原生枚举。</summary>
+    private readonly Func<Dictionary<string, string>>? _enumerate;
+    /// <summary>设备名 → WinRT AssociationEndpoint 设备 ID，仅用于断开/电量等附加功能。</summary>
+    private readonly Dictionary<string, string> _winRtIdByName = new(StringComparer.OrdinalIgnoreCase);
 
     private DeviceWatcher? _watcher;
-    private System.Threading.Timer? _timer;
-    private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, bool> _connected = new(StringComparer.OrdinalIgnoreCase);
-    private readonly object _gate = new();
+    private Timer? _timer;
     private bool _started;
-    private bool _baselineReady;
+    private int _refreshRunning;
+    private DateTime _winRtIdCacheAt = DateTime.MinValue;
 
     /// <summary>蓝牙设备连接（参数：设备名）。</summary>
     public event EventHandler<string>? DeviceConnected;
     /// <summary>蓝牙设备断开（参数：设备名）。</summary>
     public event EventHandler<string>? DeviceDisconnected;
+
+    public BluetoothMonitor() : this(null) { }
+
+    internal BluetoothMonitor(Func<Dictionary<string, string>>? enumerate)
+    {
+        _enumerate = enumerate;
+    }
+
+    /// <summary>测试用：不启动 watcher / 定时器，手动跑一轮原生差量刷新。</summary>
+    internal void PollOnceForTest()
+    {
+        _started = true;
+        Refresh();
+    }
 
     public void Start()
     {
@@ -35,132 +64,189 @@ public sealed class BluetoothMonitor : IDisposable
         {
             if (_started) return;
             _started = true;
-            _baselineReady = false;
-            _names.Clear();
-            _connected.Clear();
+            _tracker.Reset();
+            _winRtIdByName.Clear();
+            _winRtIdCacheAt = DateTime.MinValue;
         }
 
-        var watcherStarted = false;
+        // WinRT watcher 只是“尽快触发刷新”的加速器和设备 ID 来源，失败也不影响主通道。
         try
         {
-            var selector = Windows.Devices.Bluetooth.BluetoothDevice.GetDeviceSelector();
-            _watcher = DeviceInformation.CreateWatcher(selector, new[] { NameKey }, DeviceInformationKind.AssociationEndpoint);
-            _watcher.Added += OnChanged;
-            _watcher.Updated += OnChanged;
-            _watcher.Removed += OnRemoved;
+            var selector = BluetoothDevice.GetDeviceSelector();
+            _watcher = DeviceInformation.CreateWatcher(
+                selector, new[] { NameKey }, DeviceInformationKind.AssociationEndpoint);
+            _watcher.Added += OnWatcherChanged;
+            _watcher.Updated += OnWatcherUpdated;
+            _watcher.Removed += OnWatcherUpdated;
             _watcher.EnumerationCompleted += (_, _) =>
-            {
-                lock (_gate) _baselineReady = true;
-                AppLogger.Info("Bluetooth watcher: enumeration completed (baseline ready).");
-            };
+                AppLogger.Info("Bluetooth watcher: enumeration completed (supplement only).");
             _watcher.Start();
-            watcherStarted = true;
         }
         catch (Exception ex)
         {
-            AppLogger.Warn($"Bluetooth watcher start failed: {ex.Message}");
+            _watcher = null;
+            AppLogger.Warn($"Bluetooth watcher unavailable (ignored, native poll only): {ex.Message}");
         }
 
         _timer?.Dispose();
-        _timer = new System.Threading.Timer(_ => Poll(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(watcherStarted ? 30 : 8));
-        AppLogger.Info("Bluetooth monitor started (watcher + poll).");
+        _timer = new Timer(_ => Refresh(), null, TimeSpan.FromMilliseconds(700), PollInterval);
+        AppLogger.Info("Bluetooth monitor started (native bthprops + WinRT supplement).");
     }
 
-    // ── 即时路径：设备状态变化 → 立即确认 ──
-    private void OnChanged(DeviceWatcher sender, DeviceInformation info)
-    {
-        var name = (info.Properties.TryGetValue(NameKey, out var n) && n is string s && s.Length > 0) ? s : info.Name;
-        lock (_gate) _names[info.Id] = name;
-        _ = CheckDeviceImmediateAsync(info.Id);
-    }
-
-    private void OnChanged(DeviceWatcher sender, DeviceInformationUpdate update)
-        => _ = CheckDeviceImmediateAsync(update.Id);
-
-    private void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate update)
-        => _ = CheckDeviceImmediateAsync(update.Id);
-
-    private async System.Threading.Tasks.Task CheckDeviceImmediateAsync(string id)
+    private void OnWatcherChanged(DeviceWatcher sender, DeviceInformation info)
     {
         try
         {
-            var bt = await BluetoothDevice.FromIdAsync(id);
-            if (bt is null) return;
-            var connected = bt.ConnectionStatus == BluetoothConnectionStatus.Connected;
-            // 连接/断开变化由 ApplyState 以 Info 记录，这里不再逐设备轮询刷 Debug 日志
-            ApplyState(id, connected);
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Debug($"BT immediate check failed: {ex.Message}");
-        }
-    }
-
-    // ── 兜底路径：4s 轮询 ──
-    private async void Poll()
-    {
-        // 3.1.7：锁屏 / 全屏 / 省电时不做兜底枚举；设备事件仍由 DeviceWatcher 实时触发。
-        if (BackgroundActivityGate.Current.BackgroundSuspended) return;
-        try
-        {
-            var devices = await DeviceInformation.FindAllAsync(
-                BluetoothDevice.GetDeviceSelector(), new[] { NameKey }, DeviceInformationKind.AssociationEndpoint);
-
-            foreach (var d in devices)
+            var name = ReadName(info);
+            if (!string.IsNullOrWhiteSpace(name))
             {
-                var name = (d.Properties.TryGetValue(NameKey, out var n) && n is string s && s.Length > 0) ? s : d.Name;
-                lock (_gate) { if (!_names.ContainsKey(d.Id)) _names[d.Id] = name; }
-                _ = CheckDeviceImmediateAsync(d.Id);
+                lock (_gate) _winRtIdByName[name!] = info.Id;
             }
         }
-        catch (Exception ex)
-        {
-            AppLogger.Warn($"Bluetooth poll failed: {ex.Message}");
-        }
+        catch { /* 属性读取失败不影响刷新 */ }
+
+        Refresh();
     }
 
-    /// <summary>比对状态并触发事件（基线建立前只记录，不触发）。</summary>
-    private void ApplyState(string id, bool connected)
+    private void OnWatcherUpdated(DeviceWatcher sender, DeviceInformationUpdate update) => Refresh();
+
+    private static string? ReadName(DeviceInformation info)
     {
-        EventHandler<string>? ev = null;
-        lock (_gate)
+        try
         {
-            if (!_baselineReady)
+            if (info.Properties.TryGetValue(NameKey, out var n) && n is string s && !string.IsNullOrWhiteSpace(s))
+                return s.Trim();
+        }
+        catch { /* 属性不可读时退回 Name */ }
+        var fallback = info.Name?.Trim();
+        return string.IsNullOrEmpty(fallback) ? null : fallback;
+    }
+
+    /// <summary>原生枚举「当前已连接蓝牙设备」，与上一轮快照做差量后触发事件。</summary>
+    private void Refresh()
+    {
+        if (!_started) return;
+        if (BackgroundActivityGate.Current.BackgroundSuspended) return;
+        if (Interlocked.Exchange(ref _refreshRunning, 1) == 1) return;
+
+        try
+        {
+            Dictionary<string, string> current;
+            try
             {
-                _names[id] = SafeName(id);
-                _connected[id] = connected;
+                current = (_enumerate ?? NativeDeviceEnumerator.GetConnectedBluetoothDevices)();
+            }
+            catch (Exception ex)
+            {
+                // 关键：枚举失败只跳过本轮，保留上一轮快照，避免误报“全部断开”。
+                AppLogger.Debug($"Bluetooth native refresh skipped: {ex.Message}");
                 return;
             }
-            var was = _connected.TryGetValue(id, out var w) && w;
-            if (connected && !was) { _connected[id] = true; ev = DeviceConnected; }
-            else if (!connected && was) { _connected[id] = false; ev = DeviceDisconnected; }
-        }
 
-        if (ev is not null)
+            List<KeyValuePair<string, string>> added = new();
+            List<KeyValuePair<string, string>> removed = new();
+            bool hadBaseline;
+
+            lock (_gate)
+            {
+                hadBaseline = _tracker.BaselineReady;
+                _tracker.TryApply(current, out added, out removed);
+            }
+
+            if (!hadBaseline)
+            {
+                // 首次成功枚举（哪怕是 0 台）即为基线，已在线的设备不补发通知。
+                AppLogger.Info($"Bluetooth baseline ready ({current.Count} connected).");
+                return;
+            }
+
+            if (added.Count == 0 && removed.Count == 0) return;
+
+            foreach (var kv in added)
+            {
+                AppLogger.Info($"Bluetooth event: connected '{kv.Value}'");
+                try { DeviceConnected?.Invoke(this, kv.Value); }
+                catch (Exception ex) { AppLogger.Warn($"BT connect handler failed: {ex.Message}"); }
+            }
+
+            foreach (var kv in removed)
+            {
+                AppLogger.Info($"Bluetooth event: disconnected '{kv.Value}'");
+                try { DeviceDisconnected?.Invoke(this, kv.Value); }
+                catch (Exception ex) { AppLogger.Warn($"BT disconnect handler failed: {ex.Message}"); }
+            }
+        }
+        finally
         {
-            var name = SafeName(id);
-            AppLogger.Info($"Bluetooth event: {(ev == DeviceConnected ? "connected" : "disconnected")} '{name}'");
-            ev(this, name);
+            Interlocked.Exchange(ref _refreshRunning, 0);
         }
     }
 
-    private string SafeName(string id)
-    {
-        lock (_gate) { return _names.TryGetValue(id, out var n) ? n : id; }
-    }
-
-    /// <summary>通过设备名反查设备 ID（#9 通知操作按钮：断开）。</summary>
+    /// <summary>通过设备名反查 WinRT 设备 ID（仅在缓存命中时返回；未命中请用异步版本）。</summary>
     public string? FindDeviceId(string deviceName)
     {
         lock (_gate)
         {
-            foreach (var kv in _names)
+            return _winRtIdByName.TryGetValue(deviceName, out var id) ? id : null;
+        }
+    }
+
+    /// <summary>
+    /// 异步解析 WinRT 设备 ID：先查缓存，未命中则枚举一次已配对设备并刷新缓存。
+    /// 枚举失败返回 null，调用方优雅降级。
+    /// </summary>
+    private async System.Threading.Tasks.Task<string?> FindDeviceIdAsync(string deviceName, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (_winRtIdByName.TryGetValue(deviceName, out var cached)) return cached;
+        }
+
+        await RefreshWinRtIdsAsync(ct).ConfigureAwait(false);
+
+        lock (_gate)
+        {
+            return _winRtIdByName.TryGetValue(deviceName, out var id) ? id : null;
+        }
+    }
+
+    /// <summary>枚举已配对蓝牙设备，刷新 设备名 → WinRT ID 缓存（2 分钟节流）。</summary>
+    private async System.Threading.Tasks.Task RefreshWinRtIdsAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (_winRtIdByName.Count > 0 && DateTime.UtcNow - _winRtIdCacheAt < WinRtIdCacheLifetime)
+                return;
+        }
+
+        try
+        {
+            var selector = BluetoothDevice.GetDeviceSelectorFromPairingState(true);
+            var devices = await DeviceInformation.FindAllAsync(
+                    selector, new[] { NameKey }, DeviceInformationKind.AssociationEndpoint)
+                .AsTask().WaitAsync(WinRtIdQueryTimeout, ct).ConfigureAwait(false);
+
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in devices)
             {
-                if (string.Equals(kv.Value, deviceName, System.StringComparison.OrdinalIgnoreCase))
-                    return kv.Key;
+                var name = ReadName(d);
+                if (string.IsNullOrWhiteSpace(name) || map.ContainsKey(name!)) continue;
+                map[name!] = d.Id;
+            }
+
+            lock (_gate)
+            {
+                _winRtIdByName.Clear();
+                foreach (var kv in map) _winRtIdByName[kv.Key] = kv.Value;
+                _winRtIdCacheAt = DateTime.UtcNow;
             }
         }
-        return null;
+        catch (Exception ex)
+        {
+            // 本机 WinRT 条件查询可能整体不可用；只记录，不影响原生主通道。
+            lock (_gate) _winRtIdCacheAt = DateTime.UtcNow;
+            AppLogger.Debug($"Bluetooth WinRT id enumeration unavailable: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -169,17 +255,22 @@ public sealed class BluetoothMonitor : IDisposable
     /// </summary>
     public async System.Threading.Tasks.Task<bool> DisconnectAsync(string deviceName)
     {
+        System.Threading.CancellationTokenSource? cts = null;
         try
         {
-            var id = FindDeviceId(deviceName);
+            cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(4));
+            var id = await FindDeviceIdAsync(deviceName, cts.Token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(id))
             {
                 AppLogger.Warn($"BT disconnect: device not found: {deviceName}");
                 return false;
             }
-            var bt = await BluetoothDevice.FromIdAsync(id);
+
+            var bt = await BluetoothDevice.FromIdAsync(id).AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
             if (bt is null || bt.DeviceInformation is null) return false;
-            var result = await bt.DeviceInformation.Pairing.UnpairAsync();
+
+            var result = await bt.DeviceInformation.Pairing.UnpairAsync()
+                .AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
             AppLogger.Info($"BT disconnect (unpair) '{deviceName}' -> {result.Status}");
             return result.Status == DeviceUnpairingResultStatus.Unpaired;
         }
@@ -187,6 +278,10 @@ public sealed class BluetoothMonitor : IDisposable
         {
             AppLogger.Warn($"BT disconnect failed: {ex.Message}");
             return false;
+        }
+        finally
+        {
+            try { cts?.Dispose(); } catch { }
         }
     }
 
@@ -200,13 +295,16 @@ public sealed class BluetoothMonitor : IDisposable
         System.Threading.CancellationTokenSource? cts = null;
         try
         {
-            var id = FindDeviceId(deviceName);
-            if (string.IsNullOrEmpty(id)) return null;
             cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(4));
+            var id = await FindDeviceIdAsync(deviceName, cts.Token).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(id)) return null;
 
             // 第一次尝试：AEP id 直接解析 LE 设备（部分 AEP 本身就是 LE 接口，可省一次全量枚举）
-            Windows.Devices.Bluetooth.BluetoothLEDevice? le = null;
-            try { le = await Windows.Devices.Bluetooth.BluetoothLEDevice.FromIdAsync(id).AsTask().WaitAsync(cts.Token); }
+            BluetoothLEDevice? le = null;
+            try
+            {
+                le = await BluetoothLEDevice.FromIdAsync(id).AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
+            }
             catch { le = null; }
 
             // 兜底：按设备名在全部 LE 设备列表中匹配（经典蓝牙 AEP 无法直接转 LE，需按名称找）
@@ -214,16 +312,17 @@ public sealed class BluetoothMonitor : IDisposable
             {
                 try
                 {
-                    var allLe = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(
-                        Windows.Devices.Bluetooth.BluetoothLEDevice.GetDeviceSelector()).AsTask().WaitAsync(cts.Token);
+                    var allLe = await DeviceInformation.FindAllAsync(BluetoothLEDevice.GetDeviceSelector())
+                        .AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
                     foreach (var d in allLe)
                     {
-                        if (string.Equals(d.Name, deviceName, StringComparison.OrdinalIgnoreCase))
+                        if (!string.Equals(d.Name, deviceName, StringComparison.OrdinalIgnoreCase)) continue;
+                        try
                         {
-                            try { le = await Windows.Devices.Bluetooth.BluetoothLEDevice.FromIdAsync(d.Id).AsTask().WaitAsync(cts.Token); }
-                            catch { le = null; }
-                            if (le is not null) break;
+                            le = await BluetoothLEDevice.FromIdAsync(d.Id).AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
                         }
+                        catch { le = null; }
+                        if (le is not null) break;
                     }
                 }
                 catch { le = null; }
@@ -231,19 +330,25 @@ public sealed class BluetoothMonitor : IDisposable
             if (le is null) return null;
 
             var svcResult = await le.GetGattServicesForUuidAsync(
-                Windows.Devices.Bluetooth.GenericAttributeProfile.GattServiceUuids.Battery).AsTask().WaitAsync(cts.Token);
+                    Windows.Devices.Bluetooth.GenericAttributeProfile.GattServiceUuids.Battery)
+                .AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
             var svc = svcResult.Services.FirstOrDefault();
             if (svc is null) return null;
+
             var chResult = await svc.GetCharacteristicsForUuidAsync(
-                Windows.Devices.Bluetooth.GenericAttributeProfile.GattCharacteristicUuids.BatteryLevel).AsTask().WaitAsync(cts.Token);
+                    Windows.Devices.Bluetooth.GenericAttributeProfile.GattCharacteristicUuids.BatteryLevel)
+                .AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
             var ch = chResult.Characteristics.FirstOrDefault();
             if (ch is null) return null;
-            var read = await ch.ReadValueAsync(Windows.Devices.Bluetooth.BluetoothCacheMode.Uncached).AsTask().WaitAsync(cts.Token);
-            if (read.Status != Windows.Devices.Bluetooth.GenericAttributeProfile.GattCommunicationStatus.Success) return null;
+
+            var read = await ch.ReadValueAsync(BluetoothCacheMode.Uncached)
+                .AsTask().WaitAsync(cts.Token).ConfigureAwait(false);
+            if (read.Status != Windows.Devices.Bluetooth.GenericAttributeProfile.GattCommunicationStatus.Success)
+                return null;
             if (read.Value is null || read.Value.Length == 0) return null;
+
             var reader = Windows.Storage.Streams.DataReader.FromBuffer(read.Value);
-            var v = reader.ReadByte(); // 电池百分比 0..100
-            return v;
+            return reader.ReadByte(); // 电池百分比 0..100
         }
         catch (Exception ex)
         {
@@ -261,24 +366,26 @@ public sealed class BluetoothMonitor : IDisposable
         lock (_gate)
         {
             _started = false;
-            _baselineReady = false;
-            _names.Clear();
-            _connected.Clear();
+            _tracker.Reset();
+            _winRtIdByName.Clear();
+            _winRtIdCacheAt = DateTime.MinValue;
         }
+
         try
         {
             if (_watcher is not null)
             {
-                _watcher.Added -= OnChanged;
-                _watcher.Updated -= OnChanged;
-                _watcher.Removed -= OnRemoved;
-                _watcher.Stop();
+                _watcher.Added -= OnWatcherChanged;
+                _watcher.Updated -= OnWatcherUpdated;
+                _watcher.Removed -= OnWatcherUpdated;
+                try { _watcher.Stop(); } catch { }
                 _watcher = null;
             }
-            _timer?.Dispose();
-            _timer = null;
         }
         catch { /* ignore */ }
+
+        try { _timer?.Dispose(); } catch { }
+        _timer = null;
         AppLogger.Info("Bluetooth monitor stopped.");
     }
 

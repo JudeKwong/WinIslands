@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
@@ -104,6 +104,19 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         catch (Exception ex) { AppLogger.Warn($"ShowDeviceEvent failed: {ex.Message}"); }
     }
 
+    /// <summary>通用外接设备（USB 外设 / U 盘 / 移动硬盘）连接与移除的事件卡片。</summary>
+    public void ShowDeviceConnectionEvent(string id, bool connected, string deviceName)
+    {
+        try
+        {
+            if (DoNotDisturb.IsActive(_settings.Current)) return;
+            var subtitle = string.IsNullOrWhiteSpace(deviceName) ? string.Empty : deviceName.Trim();
+            ShowEventCard(id,
+                Localization.Get(connected ? "Events_DeviceConnected" : "Events_DeviceDisconnected"),
+                subtitle, "\uE88E", "device", 5);
+        }
+        catch (Exception ex) { AppLogger.Warn($"ShowDeviceConnectionEvent failed: {ex.Message}"); }
+    }
     public void ActivatePage(IslandPage page, int? direction = null)
     {
         if (page is null) return;

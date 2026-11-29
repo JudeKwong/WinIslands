@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to publish (for example v3.1.8)'
+        description: 'Existing tag to publish (for example v3.2.1)'
         required: true
         type: string
 
@@ -61,6 +61,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          ALLOW_UNSIGNED_RELEASE: ${{ vars.ALLOW_UNSIGNED_RELEASE }}
         run: |
           $required = [ordered]@{
             WINDOWS_CERTIFICATE_BASE64 = $env:WINDOWS_CERTIFICATE_BASE64
@@ -74,8 +75,11 @@ jobs:
           }
           $missing = @($required.Keys | Where-Object { [string]::IsNullOrWhiteSpace($required[$_]) })
           if ($missing.Count -eq $required.Count) {
+            if ($env:ALLOW_UNSIGNED_RELEASE -ne 'true') {
+              throw 'No signing credentials configured. Set the repository variable ALLOW_UNSIGNED_RELEASE=true only if an explicitly unsigned release is intended.'
+            }
             "signing=false" >> $env:GITHUB_OUTPUT
-            Write-Warning 'No signing credentials configured; building explicitly-marked unsigned artifacts (approved by the repository owner).'
+            Write-Warning 'No signing credentials configured; ALLOW_UNSIGNED_RELEASE=true, so an explicitly-marked unsigned build will be produced.'
           } elseif ($missing.Count -gt 0) {
             throw "Partial signing credentials configured. Missing: $($missing -join ', ')."
           } else {
@@ -334,6 +338,16 @@ jobs:
             capture { print }
           ' CHANGELOG.md > artifacts/release-body.md
           test -s artifacts/release-body.md || { echo "::error::Empty release notes"; exit 1; }
+          if [ "${{ needs.validate.outputs.signing }}" != "true" ]; then
+            {
+              echo ''
+              echo '> ⚠️ 本次构建未配置 Windows 代码签名或 Apple 公证凭据，安装时系统可能显示安全提示。'
+              echo '> 维护者已通过仓库变量 `ALLOW_UNSIGNED_RELEASE=true` 明确允许发布未签名构建。'
+              echo ''
+              cat artifacts/release-body.md
+            } > artifacts/release-body-unsigned.md
+            mv artifacts/release-body-unsigned.md artifacts/release-body.md
+          fi
           head -n 6 artifacts/release-body.md
 
       - name: Ensure release exists
@@ -349,6 +363,23 @@ jobs:
           else
             gh release create "$tag" --title "$title" --notes-file artifacts/release-body.md
           fi
+      - name: Generate macOS SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='${{ needs.validate.outputs.version }}'
+          cd artifacts
+          for name in \
+            "WinIslands-$version-for-MacOS-Apple-Silicon.dmg" \
+            "WinIslands-$version-for-MacOS-Intel.dmg"; do
+            if [ ! -f "$name" ]; then
+              echo "::error::Missing release asset: $name"
+              exit 1
+            fi
+            shasum -a 256 "$name" > "$name.sha256"
+            cat "$name.sha256"
+          done
+
       - name: Upload release assets
         shell: bash
         env:
@@ -361,6 +392,8 @@ jobs:
             "artifacts/WinIslands-$version-for-Windows.exe"
             "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg"
             "artifacts/WinIslands-$version-for-MacOS-Intel.dmg"
+            "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg.sha256"
+            "artifacts/WinIslands-$version-for-MacOS-Intel.dmg.sha256"
           )
           for asset in "${assets[@]}"; do
             if [ ! -f "$asset" ]; then
@@ -380,6 +413,8 @@ jobs:
           WinIslands-${{ needs.validate.outputs.version }}-for-Windows.exe
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg.sha256
+          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg.sha256
           EOF
           while IFS=$'\t' read -r id name; do
             [ -z "$id" ] && continue

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using WinIslands.Mac.UI;
 using WinIslands.Services;
 
 namespace WinIslands.Mac.Views;
@@ -50,6 +51,10 @@ public partial class PluginMarketWindow : Window
     {
         _plugins = plugins;
         InitializeComponent();
+
+        // 屏幕阅读器名称（模板内元素在加载完成后再补一次）。
+        Accessibility.Apply(this);
+        Loaded += (_, _) => Accessibility.Apply(this);
 
         _marketList = this.FindControl<ListBox>("MarketList");
         _searchBox = this.FindControl<TextBox>("SearchBox");

@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
@@ -95,6 +95,10 @@ public partial class IslandWindow : Window
         _compactPush = this.FindControl<Grid>("CompactPush");
         _expandedMedia = this.FindControl<Grid>("ExpandedMedia");
         _expandedPush = this.FindControl<Grid>("ExpandedPush");
+
+        // 为按钮、滑块、输入框补屏幕阅读器名称（模板内元素在加载后再补一次）。
+        Accessibility.Apply(this);
+        Loaded += (_, _) => Accessibility.Apply(this);
 
         if (_border is not null)
         {
@@ -309,7 +313,11 @@ public partial class IslandWindow : Window
         if (_compactPanel is not null) _compactPanel.IsVisible = true;
         if (_expandedPanel is not null) _expandedPanel.IsVisible = true;
 
-        var duration = TimeSpan.FromMilliseconds(Math.Clamp(_settings.Current.IslandAnimationDuration, 200, 1600));
+        // 系统「减少动态效果」或应用设置任一开启，都立即完成布局动画（无障碍要求）。
+        var reduceMotion = MotionPreferences.ShouldReduceMotion(
+            _settings.Current.ReduceMotion, SystemAccessibilityProbe.ReduceMotionEnabled);
+        var duration = MotionPreferences.LayoutDuration(
+            reduceMotion, Math.Clamp(_settings.Current.IslandAnimationDuration, 200, 1600));
         var ease = ResolveEase();
 
         var fromW = Width;
@@ -335,7 +343,7 @@ public partial class IslandWindow : Window
             },
         };
 
-        var fadeDuration = TimeSpan.FromMilliseconds(expanded ? 200 : 140);
+        var fadeDuration = MotionPreferences.FadeDuration(reduceMotion, expanded ? 200 : 140);
         var compactFade = FadeAnimation(_compactPanel?.Opacity ?? 1, expanded ? 0 : 1, fadeDuration);
         var expandedFade = FadeAnimation(_expandedPanel?.Opacity ?? 0, expanded ? 1 : 0, fadeDuration);
 

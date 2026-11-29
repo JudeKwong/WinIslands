@@ -68,18 +68,25 @@ else {
     }
 }
 
-foreach ($name in @(
+# Verify the release assets exist. Portable builds stay in the artifact root so the
+# local release directory can keep them (file-management rules, sections 3 and 4).
+$expected = @(
     "WinIslands-$Version-win-x64.exe",
     "WinIslands-$Version-win-arm64.exe",
-    "WinIslands-Setup-$Version.exe"
-)) {
-    $path = Join-Path $ArtifactRoot $name
-    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
-}
+    "WinIslands-$Version-for-Windows.exe"
+)
+$missing = @($expected | Where-Object { -not (Test-Path -LiteralPath (Join-Path $ArtifactRoot $_)) })
+if ($missing.Count -gt 0) { throw "Missing release assets: $($missing -join ', ')" }
+
+# The installer only exists under installer\; drop a stray root copy from older runs.
+$staleSetup = Join-Path $ArtifactRoot "WinIslands-Setup-$Version.exe"
+if (Test-Path -LiteralPath $staleSetup) { Remove-Item -LiteralPath $staleSetup -Force }
 
 $hashes = Get-ChildItem -LiteralPath $ArtifactRoot -File | Where-Object { $_.Extension -in '.exe', '.zip' } |
     Sort-Object Name | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
     }
+$sumFile = Join-Path $ArtifactRoot 'SHA256SUMS.txt'
+[System.IO.File]::WriteAllLines($sumFile, $hashes, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "==> Windows release assets: $ArtifactRoot"
 $hashes | ForEach-Object { Write-Host "  $_" }

@@ -1,4 +1,4 @@
-﻿<Window x:Class="WinIslands.UI.SettingsWindow"
+<Window x:Class="WinIslands.UI.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:converters="clr-namespace:WinIslands.UI.Converters"
@@ -22,6 +22,67 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="Margin" Value="0,10,0,4"/>
+        </Style>
+        <Style TargetType="Expander" x:Key="SettingsGroupExpander">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="IsExpanded" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
+                            <DockPanel>
+                                <ToggleButton x:Name="HeaderToggle" DockPanel.Dock="Top" Focusable="False" Cursor="Hand"
+                                              Content="{TemplateBinding Header}"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border x:Name="HeaderBd" Background="Transparent" CornerRadius="12" Padding="14,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <Path x:Name="Chevron" Grid.Column="1" Data="M 0,0 L 5,5 L 10,0"
+                                                          Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                          VerticalAlignment="Center" Margin="12,0,0,0" RenderTransformOrigin="0.5,0.5">
+                                                        <Path.RenderTransform>
+                                                            <RotateTransform Angle="0"/>
+                                                        </Path.RenderTransform>
+                                                    </Path>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Chevron" Property="RenderTransform">
+                                                        <Setter.Value>
+                                                            <RotateTransform Angle="180"/>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <Border x:Name="ContentBd" Padding="14,2,14,12" Visibility="Collapsed">
+                                    <ContentPresenter/>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ContentBd" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -460,24 +521,14 @@
                             <TextBlock x:Name="NavMedia" Text="媒体" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavMediaInfo" Text="媒体信息展示" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
+
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavLyrics" Text="歌词" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavCider" Text="Cider" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
+
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
@@ -490,22 +541,23 @@
                             <TextBlock x:Name="NavUpdate" Text="更新" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
+
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavAbout" Text="关于" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8D7;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavEvents" Text="事件" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
+                            <TextBlock x:Name="NavDnd" Text="勿扰" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavRules" Text="通知" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
+                            <TextBlock x:Name="NavAbout" Text="关于" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
                 </ListBox>
@@ -532,7 +584,9 @@
                                      Background="{DynamicResource ControlBgBrush}"
                                      BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
                                      Foreground="{DynamicResource TextPrimaryBrush}"
-                                     TextChanged="SettingsSearch_TextChanged" PreviewKeyDown="SettingsSearch_KeyDown"/>
+                                     TextChanged="SettingsSearch_TextChanged" PreviewKeyDown="SettingsSearch_KeyDown"
+                                     GotKeyboardFocus="SettingsSearch_GotKeyboardFocus"
+                                     LostKeyboardFocus="SettingsSearch_LostKeyboardFocus"/>
                             <TextBlock x:Name="TxtSettingsSearchHint" Text="搜索设置…" FontSize="12"
                                        Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -606,7 +660,6 @@
                                 <ComboBoxItem Tag="ko-KR" Content="한국어"/>
                             </ComboBox>
                             <CheckBox x:Name="ChkStartWithWindows" Content="开机自启" IsChecked="{Binding Working.StartWithWindows}"/>
-                            <CheckBox x:Name="ChkStartHidden" Content="启动时隐藏灵动岛" IsChecked="{Binding Working.StartHidden}"/>
                             <CheckBox x:Name="ChkHideWhenNoMedia" Content="无媒体播放时自动隐藏" IsChecked="{Binding Working.HideWhenNoMedia}"/>
                             <CheckBox x:Name="ChkFullScreenHide" IsChecked="{Binding Working.FullScreenAutoHideEnabled}"/>
                             <CheckBox x:Name="ChkLockScreenHide" IsChecked="{Binding Working.LockScreenAutoHideEnabled}"/>
@@ -684,6 +737,17 @@
                                     IsSnapToTickEnabled="True" TickFrequency="5"/>
                             <TextBlock x:Name="TxtChargedHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <Border Margin="0,16,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}">
+                                <StackPanel>
+                                    <TextBlock x:Name="LblVolTempTitle" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                    <CheckBox x:Name="ChkVolTemp" IsChecked="{Binding Working.VolumeTempIndicatorEnabled}"/>
+                                    <TextBlock x:Name="LblVolTempSeconds" Style="{StaticResource Label}" Margin="18,6,0,2"/>
+                                    <Slider Minimum="1" Maximum="10" Value="{Binding Working.VolumeTempIndicatorSeconds}" Width="300" HorizontalAlignment="Left"
+                                            Margin="18,0,0,0" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                </StackPanel>
+                            </Border>
+
                             <Border Margin="0,16,0,4" Padding="0,10,0,0" BorderThickness="0,1,0,0"
                                     BorderBrush="{DynamicResource ControlBorderBrush}">
                                 <StackPanel>
@@ -876,8 +940,6 @@
                             <TextBlock x:Name="TxtWaveNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" MaxWidth="480" HorizontalAlignment="Left"/>
                             <TextBlock x:Name="LblWidgets" Style="{StaticResource Label}"/>
                             <CheckBox x:Name="ChkShowWidgets" IsChecked="{Binding Working.ShowWidgetsWhenNoMedia}"/>
-                            <CheckBox x:Name="ChkWidgetTime" IsChecked="{Binding Working.WidgetShowTime}"/>
-                            <CheckBox x:Name="ChkWidgetWeather" IsChecked="{Binding Working.WidgetShowWeather}"/>
                             <TextBlock x:Name="LblWeatherCity" Style="{StaticResource Label}"/>
                             <TextBox x:Name="WeatherCityBox" Width="320" HorizontalAlignment="Left"
                                      Text="{Binding Working.WeatherCitiesText, UpdateSourceTrigger=LostFocus}"/>
@@ -886,10 +948,6 @@
                             <CheckBox x:Name="ChkWeatherAstro" IsChecked="{Binding Working.WeatherAstroEnabled}"/>
                             <TextBlock x:Name="TxtWidgetNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
 
-                            <TextBlock x:Name="LblCompact" Style="{StaticResource Label}" Text="紧凑模式显示内容"/>
-                            <CheckBox x:Name="ChkCompactArt" Content="封面" IsChecked="{Binding Working.CompactShowArt}"/>
-                            <CheckBox x:Name="ChkCompactTitle" Content="歌名" IsChecked="{Binding Working.CompactShowTitle}"/>
-                            <CheckBox x:Name="ChkCompactProgress" Content="进度条" IsChecked="{Binding Working.CompactShowProgress}"/>
                             <CheckBox x:Name="ChkSingleLine" IsChecked="{Binding Working.SingleLineMode}"/>
                             <CheckBox x:Name="ChkMiniPlayer" IsChecked="{Binding Working.MiniPlayerEnabled}"/>
 
@@ -1153,13 +1211,8 @@
                                             Padding="14,7" VerticalAlignment="Center" Click="MediaCheck_Click"/>
                                 </Grid>
                             </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
-
-                <TabItem x:Name="TabMediaInfo" Header="媒体信息展示">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="10,6">
+                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
+                            <TextBlock x:Name="LblMediaInfoSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="媒体信息展示"/>
                             <CheckBox x:Name="ChkShowMediaInfo" IsChecked="{Binding Working.ShowMediaInfo}"/>
                             <TextBlock x:Name="LblExpandedSections" Style="{StaticResource Label}" Margin="0,10,0,0"/>
                             <CheckBox x:Name="ChkExpandedArtTitle" IsChecked="{Binding Working.ExpandedShowArtTitle}"/>
@@ -1171,71 +1224,65 @@
                                       SelectionChanged="CardStyle_SelectionChanged"/>
                             <TextBlock x:Name="TxtMediaInfoNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,8,0,0"/>
-
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
-
                 <TabItem x:Name="TabLyrics" Header="歌词">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,6">
-                        <CheckBox x:Name="ChkLyricsSourcePick" IsChecked="{Binding Working.LyricsSourcePick}" Margin="0,0,0,6"/>
-                        <TextBlock x:Name="LblLyricsPreferredSource" Style="{StaticResource Label}" Margin="0,2,0,2"/>
-                        <ComboBox ItemsSource="{Binding LyricsSourceOptions}" SelectedValuePath="Value"
-                                  DisplayMemberPath="Display" SelectedValue="{Binding Working.LyricsPreferredSource}"
-                                  Width="260" HorizontalAlignment="Left"/>
-                        <CheckBox x:Name="ChkAmllTtml" IsChecked="{Binding Working.AmllTtmlEnabled}" Margin="0,10,0,6"/>
-                        <CheckBox x:Name="ChkOnlineLyrics" Content="在线歌词（网易云，非官方接口，默认开启）" IsChecked="{Binding Working.OnlineLyricsEnabled}"/>
-                        <TextBlock x:Name="TxtLyricsNote" Text="在线歌词使用非官方接口，仅供个人学习，请尊重版权。" FontSize="11" Foreground="#E6A055" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <TextBlock x:Name="LblLyricsFolder" Style="{StaticResource Label}" Text="歌词文件夹（留空自动搜索）"/>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding Working.LyricsFolder}"/>
-                            <Button x:Name="BtnBrowse" Grid.Column="1" Content="浏览..." Margin="6,0,0,0" Click="BrowseLyrics_Click"/>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button x:Name="BtnClearLyricsCache" Content="清空远程歌词缓存" Padding="10,4" Click="ClearLyricsCache_Click"/>
-                            <TextBlock x:Name="TxtLyricsCacheStatus" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </StackPanel>                        <CheckBox x:Name="ChkStandaloneLyrics" Content="启用独立歌词小窗" IsChecked="{Binding Working.StandaloneLyricsWindow}" Margin="0,10,0,0"/>
-                        <CheckBox Content="逐字高亮（卡拉OK效果）" IsChecked="{Binding Working.KaraokeHighlight}"/>
-                        <CheckBox x:Name="ChkBilingual" Content="双语歌词（自动合并相邻翻译行）" IsChecked="{Binding Working.BilingualLyrics}" Margin="0,8,0,0"/>
-                        <TextBlock x:Name="LblLyricsOpacity" Style="{StaticResource Label}" Text="歌词小窗不透明度" Margin="0,12,0,0"/>
-                        <Slider Minimum="0.3" Maximum="1" Value="{Binding Working.LyricsWindowOpacity}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="0.05"/>
-                        <CheckBox x:Name="ChkLyricsLocked" Content="锁定歌词小窗（锁定后鼠标穿透，不挡操作）" IsChecked="{Binding Working.LyricsWindowLocked}" Margin="0,8,0,0"/>
-                        <TextBlock x:Name="LblLyricsStyleTitle" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,14,0,0" Text="歌词样式"/>
-                        <TextBlock x:Name="LblLyricsBaseSize" Style="{StaticResource Label}" Text="普通歌词字号"/>
-                        <Slider Minimum="9" Maximum="28" Value="{Binding Working.LyricFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                        <TextBlock x:Name="LblLyricsCurrentSize" Style="{StaticResource Label}" Text="当前行字号"/>
-                        <Slider Minimum="12" Maximum="36" Value="{Binding Working.LyricCurrentFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                        <TextBlock x:Name="LblLyricsLineSpacing" Style="{StaticResource Label}" Text="行间距"/>
-                        <Slider Minimum="0.8" Maximum="2.0" Value="{Binding Working.LyricLineSpacing}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                        <TextBlock x:Name="LblLyricsKaraokeSpeed" Style="{StaticResource Label}" Text="卡拉OK速度"/>
-                        <Slider Minimum="0.5" Maximum="2.0" Value="{Binding Working.KaraokeSpeed}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                        <TextBlock x:Name="LblLyricsHighlightColor" Style="{StaticResource Label}" Text="高亮颜色"/>
-                        <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricHighlightColor, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock x:Name="LblLyricsBaseColor" Style="{StaticResource Label}" Text="基础颜色"/>
-                        <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricBaseColor, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock x:Name="TxtLyricsColorNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="520"/>
+                            <CheckBox x:Name="ChkLyricsSourcePick" IsChecked="{Binding Working.LyricsSourcePick}" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="LblLyricsPreferredSource" Style="{StaticResource Label}" Margin="0,2,0,2"/>
+                            <ComboBox ItemsSource="{Binding LyricsSourceOptions}" SelectedValuePath="Value"
+                                      DisplayMemberPath="Display" SelectedValue="{Binding Working.LyricsPreferredSource}"
+                                      Width="260" HorizontalAlignment="Left"/>
+                            <CheckBox x:Name="ChkAmllTtml" IsChecked="{Binding Working.AmllTtmlEnabled}" Margin="0,10,0,6"/>
+                            <CheckBox x:Name="ChkOnlineLyrics" Content="在线歌词（网易云，非官方接口，默认开启）" IsChecked="{Binding Working.OnlineLyricsEnabled}"/>
+                            <TextBlock x:Name="TxtLyricsNote" Text="在线歌词使用非官方接口，仅供个人学习，请尊重版权。" FontSize="11" Foreground="#E6A055" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                            <TextBlock x:Name="LblLyricsFolder" Style="{StaticResource Label}" Text="歌词文件夹（留空自动搜索）"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding Working.LyricsFolder}"/>
+                                <Button x:Name="BtnBrowse" Grid.Column="1" Content="浏览..." Margin="6,0,0,0" Click="BrowseLyrics_Click"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="BtnClearLyricsCache" Content="清空远程歌词缓存" Padding="10,4" Click="ClearLyricsCache_Click"/>
+                                <TextBlock x:Name="TxtLyricsCacheStatus" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </StackPanel>                        <CheckBox x:Name="ChkStandaloneLyrics" Content="启用独立歌词小窗" IsChecked="{Binding Working.StandaloneLyricsWindow}" Margin="0,10,0,0"/>
+                            <CheckBox x:Name="ChkBilingual" Content="双语歌词（自动合并相邻翻译行）" IsChecked="{Binding Working.BilingualLyrics}" Margin="0,8,0,0"/>
+                            <TextBlock x:Name="LblLyricsOpacity" Style="{StaticResource Label}" Text="歌词小窗不透明度" Margin="0,12,0,0"/>
+                            <Slider Minimum="0.3" Maximum="1" Value="{Binding Working.LyricsWindowOpacity}" Width="300" HorizontalAlignment="Left"
+                                    IsSnapToTickEnabled="True" TickFrequency="0.05"/>
+                            <CheckBox x:Name="ChkLyricsLocked" Content="锁定歌词小窗（锁定后鼠标穿透，不挡操作）" IsChecked="{Binding Working.LyricsWindowLocked}" Margin="0,8,0,0"/>
+                            <TextBlock x:Name="LblLyricsStyleTitle" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,14,0,0" Text="歌词样式"/>
+                            <TextBlock x:Name="LblLyricsBaseSize" Style="{StaticResource Label}" Text="普通歌词字号"/>
+                            <Slider Minimum="9" Maximum="28" Value="{Binding Working.LyricFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <TextBlock x:Name="LblLyricsCurrentSize" Style="{StaticResource Label}" Text="当前行字号"/>
+                            <Slider Minimum="12" Maximum="36" Value="{Binding Working.LyricCurrentFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <TextBlock x:Name="LblLyricsLineSpacing" Style="{StaticResource Label}" Text="行间距"/>
+                            <Slider Minimum="0.8" Maximum="2.0" Value="{Binding Working.LyricLineSpacing}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                            <TextBlock x:Name="LblLyricsKaraokeSpeed" Style="{StaticResource Label}" Text="卡拉OK速度"/>
+                            <Slider Minimum="0.5" Maximum="2.0" Value="{Binding Working.KaraokeSpeed}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                            <TextBlock x:Name="LblLyricsHighlightColor" Style="{StaticResource Label}" Text="高亮颜色"/>
+                            <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricHighlightColor, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock x:Name="LblLyricsBaseColor" Style="{StaticResource Label}" Text="基础颜色"/>
+                            <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricBaseColor, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock x:Name="TxtLyricsColorNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="520"/>
 
-                    </StackPanel>
-</ScrollViewer>
-                </TabItem>
-
-                <TabItem x:Name="TabCider" Header="Cider">
-                    <StackPanel Margin="10,6">
-                        <CheckBox x:Name="ChkCiderEnabled" Content="启用 Cider 本地 API" IsChecked="{Binding Working.CiderEnabled}"/>
-                        <TextBlock x:Name="LblCiderPort" Style="{StaticResource Label}" Text="端口（0 = 自动检测，默认 10767）"/>
-                        <TextBox Width="130" HorizontalAlignment="Left" Text="{Binding Working.CiderPort}"/>
-                        <TextBlock x:Name="LblCiderToken" Style="{StaticResource Label}" Text="API Token（可留空）"/>
-                        <TextBox Text="{Binding Working.CiderToken}" Width="320" HorizontalAlignment="Left"/>
-                        <TextBlock x:Name="TxtCiderHint" Text="在 Cider 中开启：设置 → 连接性 → 允许外部控制（Manage External Application Access），生成 Token 后填入。"
-                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                    </StackPanel>
+                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
+                            <TextBlock x:Name="LblCiderSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="Cider"/>
+                            <CheckBox x:Name="ChkCiderEnabled" Content="启用 Cider 本地 API" IsChecked="{Binding Working.CiderEnabled}"/>
+                            <TextBlock x:Name="LblCiderPort" Style="{StaticResource Label}" Text="端口（0 = 自动检测，默认 10767）"/>
+                            <TextBox Width="130" HorizontalAlignment="Left" Text="{Binding Working.CiderPort}"/>
+                            <TextBlock x:Name="LblCiderToken" Style="{StaticResource Label}" Text="API Token（可留空）"/>
+                            <TextBox Text="{Binding Working.CiderToken}" Width="320" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="TxtCiderHint" Text="在 Cider 中开启：设置 → 连接性 → 允许外部控制（Manage External Application Access），生成 Token 后填入。"
+                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
 
                 <TabItem x:Name="TabIsland" Header="上岛 API">
@@ -1356,113 +1403,43 @@
                     </StackPanel>
                 </TabItem>
 
-                <TabItem x:Name="TabAbout" Header="关于">
-                    <StackPanel Margin="10,6">
-                        <TextBlock x:Name="TxtAbout" Text="WinIslands — Windows 灵动岛&#10;灵感来自 macOS Dynamic Island。&#10;基于 .NET 10 + WPF，仅使用系统媒体会话与本地 API。"
-                                   FontSize="12" TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                            <Button x:Name="BtnOpenConfig" Content="打开配置目录" Padding="10,4" Click="OpenConfigFolder_Click"/>
-                            <Button x:Name="BtnDiagnostics" Content="诊断信息" Padding="10,4" Margin="8,0,0,0" Click="Diagnostics_Click"/>
-                            <Button x:Name="BtnDiagnosticsBundle" Content="导出诊断包" Padding="10,4" Margin="8,0,0,0" Click="ExportDiagnosticsBundle_Click"/>
-                        </StackPanel>
-                    </StackPanel>
-                </TabItem>
 
-                <TabItem x:Name="TabEvents" Header="事件">
+
+                <TabItem x:Name="TabDnd" Header="勿扰">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="10,6">
-                        <CheckBox x:Name="ChkBluetoothNotify" IsChecked="{Binding Working.BluetoothNotifyEnabled}"/>
-                        <CheckBox x:Name="ChkCallNotify" IsChecked="{Binding Working.CallNotifyEnabled}" Margin="0,8,0,0"/>
-                        <TextBlock x:Name="LblCallApps" Style="{StaticResource Label}" Text="检测的应用（进程名，逗号分隔）" Margin="0,4,0,0"/>
-                        <TextBox x:Name="TxtCallApps" Text="{Binding CallNotifyAppsText, UpdateSourceTrigger=PropertyChanged}"
-                                 Width="430" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-                        <CheckBox x:Name="ChkNetworkNotify" IsChecked="{Binding Working.NetworkNotifyEnabled}"/>
-                        <CheckBox x:Name="ChkDiskAlert" IsChecked="{Binding Working.DiskAlertEnabled}"/>
-                        <TextBlock x:Name="LblDiskThreshold" Style="{StaticResource Label}"/>
-                        <Slider Minimum="0" Maximum="100" Value="{Binding Working.DiskAlertThresholdGB}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="5"/>
-                        <TextBlock x:Name="TxtDiskThresholdHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        <TextBlock x:Name="LblDndTitle" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                        <CheckBox x:Name="ChkDndManual" IsChecked="{Binding Working.DoNotDisturbManual}"
-                                  Checked="DndOption_Changed" Unchecked="DndOption_Changed"/>
-                        <CheckBox x:Name="ChkDndSchedule" IsChecked="{Binding Working.DoNotDisturbEnabled}"
-                                  Checked="DndOption_Changed" Unchecked="DndOption_Changed"/>
-                        <TextBlock x:Name="TxtDndStatus" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
-                        <Button x:Name="BtnDndNow" Padding="12,5" HorizontalAlignment="Left" Margin="0,4,0,2"
-                                Click="DndNow_Click"/>
-                        <TextBlock x:Name="LblDndStart" Style="{StaticResource Label}"/>
-                        <Slider Minimum="0" Maximum="23" Value="{Binding Working.DoNotDisturbStartHour}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="1"/>
-                        <TextBlock x:Name="LblDndEnd" Style="{StaticResource Label}"/>
-                        <Slider Minimum="0" Maximum="23" Value="{Binding Working.DoNotDisturbEndHour}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="1"/>
-                        <TextBlock x:Name="TxtDndNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <StackPanel Margin="10,6">
+                            <TextBlock x:Name="TxtDndIntro" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,0,0,12" MaxWidth="560" HorizontalAlignment="Left"/>
 
-                        <TextBlock x:Name="LblDndAllowlist" Style="{StaticResource Label}"/>
-                        <TextBox x:Name="TxtDndAllowlist" Text="{Binding Working.DnDAllowlistText, UpdateSourceTrigger=PropertyChanged}"
-                                 Width="430" Height="54" HorizontalAlignment="Left" AcceptsReturn="True" TextWrapping="Wrap"
-                                 VerticalScrollBarVisibility="Auto" Padding="8,5" FontSize="11.5"/>
+                            <TextBlock x:Name="LblDndTitle" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                            <CheckBox x:Name="ChkDndManual" IsChecked="{Binding Working.DoNotDisturbManual}"
+                                      Checked="DndOption_Changed" Unchecked="DndOption_Changed"/>
+                            <CheckBox x:Name="ChkDndSchedule" IsChecked="{Binding Working.DoNotDisturbEnabled}"
+                                      Checked="DndOption_Changed" Unchecked="DndOption_Changed"/>
+                            <TextBlock x:Name="TxtDndStatus" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <Button x:Name="BtnDndNow" Padding="12,5" HorizontalAlignment="Left" Margin="0,6,0,4"
+                                    Click="DndNow_Click"/>
 
-<TextBlock x:Name="LblVolTempTitle" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                        <CheckBox x:Name="ChkVolTemp" IsChecked="{Binding Working.VolumeTempIndicatorEnabled}"/>
-                        <TextBlock x:Name="LblVolTempSeconds" Style="{StaticResource Label}"/>
-                        <Slider Minimum="1" Maximum="10" Value="{Binding Working.VolumeTempIndicatorSeconds}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,14,0,10" HorizontalAlignment="Stretch"/>
 
-                        <TextBlock x:Name="LblCalendarTitle" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                        <CheckBox x:Name="ChkCalendarEnabled" IsChecked="{Binding Working.CalendarEnabled}"/>
-                        <TextBlock x:Name="LblCalendarPath" Style="{StaticResource Label}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="TxtCalendarPath" Text="{Binding Working.CalendarIcsPath, UpdateSourceTrigger=PropertyChanged}"
-                                     Width="430" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
-                            <Button x:Name="BtnCalendarPick" Padding="10,4" Margin="8,0,0,0" Click="CalendarPick_Click"/>
+                            <TextBlock x:Name="LblDndStart" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                            <Slider Minimum="0" Maximum="23" Value="{Binding Working.DoNotDisturbStartHour}" Width="300" HorizontalAlignment="Left"
+                                    IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <TextBlock x:Name="LblDndEnd" Style="{StaticResource Label}" Margin="0,12,0,2"/>
+                            <Slider Minimum="0" Maximum="23" Value="{Binding Working.DoNotDisturbEndHour}" Width="300" HorizontalAlignment="Left"
+                                    IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <TextBlock x:Name="TxtDndNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
+
+                            <TextBlock x:Name="LblDndAllowlist" Style="{StaticResource Label}" Margin="0,18,0,4"/>
+                            <TextBox x:Name="TxtDndAllowlist" Text="{Binding Working.DnDAllowlistText, UpdateSourceTrigger=PropertyChanged}"
+                                     Width="430" Height="96" HorizontalAlignment="Left" AcceptsReturn="True" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" Padding="8,6" FontSize="11.5"/>
                         </StackPanel>
-                        <TextBlock x:Name="LblCalendarAdvance" Style="{StaticResource Label}"/>
-                        <Slider Minimum="0" Maximum="120" Value="{Binding Working.CalendarAdvanceMinutes}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="5"/>
-                        <TextBlock x:Name="TxtCalendarNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,6,0,0" MaxWidth="520"/>
-
-                        <TextBlock x:Name="LblRssTitle" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                        <CheckBox x:Name="ChkRssEnabled" IsChecked="{Binding Working.RssNotifyEnabled}"/>
-                        <TextBlock x:Name="LblRssUrls" Style="{StaticResource Label}"/>
-                        <TextBox x:Name="TxtRssUrls" Text="{Binding Working.RssUrls, UpdateSourceTrigger=PropertyChanged}"
-                                 Width="430" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"
-                                 AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto"/>
-                        <TextBlock x:Name="LblRssInterval" Style="{StaticResource Label}"/>
-                        <Slider Minimum="5" Maximum="120" Value="{Binding Working.RssIntervalMinutes}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="5"/>
-                        <TextBlock x:Name="TxtRssNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,6,0,0" MaxWidth="520"/>
-
-                        <TextBlock x:Name="LblMailTitle" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                        <CheckBox x:Name="ChkMailEnabled" IsChecked="{Binding Working.MailNotifyEnabled}"/>
-                        <TextBlock x:Name="LblMailServer" Style="{StaticResource Label}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="TxtMailServer" Text="{Binding Working.MailPop3Server, UpdateSourceTrigger=PropertyChanged}"
-                                     Width="330" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
-                            <TextBox x:Name="TxtMailPort" Text="{Binding Working.MailPop3Port, UpdateSourceTrigger=PropertyChanged}"
-                                     Width="84" Margin="8,0,0,0" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
-                        </StackPanel>
-                        <CheckBox x:Name="ChkMailSsl" IsChecked="{Binding Working.MailUseSsl}"/>
-                        <TextBlock x:Name="LblMailUser" Style="{StaticResource Label}"/>
-                        <TextBox x:Name="TxtMailUser" Text="{Binding Working.MailUser, UpdateSourceTrigger=PropertyChanged}"
-                                 Width="330" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
-                        <TextBlock x:Name="LblMailPass" Style="{StaticResource Label}"/>
-                        <PasswordBox x:Name="TxtMailPass" Width="330" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"
-                                     PasswordChanged="MailPass_PasswordChanged"/>
-                        <TextBlock x:Name="LblMailInterval" Style="{StaticResource Label}"/>
-                        <Slider Minimum="1" Maximum="60" Value="{Binding Working.MailCheckMinutes}" Width="300" HorizontalAlignment="Left"
-                                IsSnapToTickEnabled="True" TickFrequency="1"/>
-                        <TextBlock x:Name="TxtMailNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,6,0,0" MaxWidth="520"/>
-
-                    </StackPanel>
                     </ScrollViewer>
                 </TabItem>
+
                 <TabItem x:Name="TabRules" Header="通知">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,6">
@@ -1514,9 +1491,106 @@
                                 <Button x:Name="BtnImportNotificationRules" Padding="12,5" Margin="8,0,0,0" Click="ImportNotificationRules_Click"/>
                             </StackPanel>
                             <TextBlock x:Name="TxtNotificationRulesHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="560"/>
+
+                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,18,0,10" HorizontalAlignment="Stretch"/>
+
+                            <Expander Style="{StaticResource SettingsGroupExpander}">
+                                <Expander.Header>
+                                    <TextBlock x:Name="LblNotifyDevicesGroup" FontSize="13" FontWeight="SemiBold"/>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkBluetoothNotify" IsChecked="{Binding Working.BluetoothNotifyEnabled}"/>
+                                    <CheckBox x:Name="ChkDeviceNotify" IsChecked="{Binding Working.DeviceNotifyEnabled}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Style="{StaticResource SettingsGroupExpander}">
+                                <Expander.Header>
+                                    <TextBlock x:Name="LblNotifySystemGroup" FontSize="13" FontWeight="SemiBold"/>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkCallNotify" IsChecked="{Binding Working.CallNotifyEnabled}"/>
+                                    <TextBlock x:Name="LblCallApps" Style="{StaticResource Label}" Text="检测的应用（进程名，逗号分隔）" Margin="18,6,0,4"/>
+                                    <TextBox x:Name="TxtCallApps" Text="{Binding CallNotifyAppsText, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="430" HorizontalAlignment="Left" Margin="18,0,0,10"/>
+                                    <CheckBox x:Name="ChkNetworkNotify" IsChecked="{Binding Working.NetworkNotifyEnabled}" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="ChkDiskAlert" IsChecked="{Binding Working.DiskAlertEnabled}" Margin="0,10,0,0"/>
+                                    <TextBlock x:Name="LblDiskThreshold" Style="{StaticResource Label}" Margin="18,6,0,2"/>
+                                    <Slider Minimum="0" Maximum="100" Value="{Binding Working.DiskAlertThresholdGB}" Width="300" HorizontalAlignment="Left"
+                                            Margin="18,0,0,0" IsSnapToTickEnabled="True" TickFrequency="5"/>
+                                    <TextBlock x:Name="TxtDiskThresholdHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="18,2,0,0"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Style="{StaticResource SettingsGroupExpander}">
+                                <Expander.Header>
+                                    <TextBlock x:Name="LblNotifyFeedsGroup" FontSize="13" FontWeight="SemiBold"/>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <TextBlock x:Name="LblCalendarTitle" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                    <CheckBox x:Name="ChkCalendarEnabled" IsChecked="{Binding Working.CalendarEnabled}"/>
+                                    <TextBlock x:Name="LblCalendarPath" Style="{StaticResource Label}" Margin="18,6,0,4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
+                                        <TextBox x:Name="TxtCalendarPath" Text="{Binding Working.CalendarIcsPath, UpdateSourceTrigger=PropertyChanged}"
+                                                 Width="430" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
+                                        <Button x:Name="BtnCalendarPick" Padding="10,4" Margin="8,0,0,0" Click="CalendarPick_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="LblCalendarAdvance" Style="{StaticResource Label}" Margin="18,6,0,2"/>
+                                    <Slider Minimum="0" Maximum="120" Value="{Binding Working.CalendarAdvanceMinutes}" Width="300" HorizontalAlignment="Left"
+                                            Margin="18,0,0,0" IsSnapToTickEnabled="True" TickFrequency="5"/>
+                                    <TextBlock x:Name="TxtCalendarNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="18,6,0,0" MaxWidth="520" HorizontalAlignment="Left"/>
+
+                                    <TextBlock x:Name="LblRssTitle" Style="{StaticResource Label}" Margin="0,14,0,2"/>
+                                    <CheckBox x:Name="ChkRssEnabled" IsChecked="{Binding Working.RssNotifyEnabled}"/>
+                                    <TextBlock x:Name="LblRssUrls" Style="{StaticResource Label}" Margin="18,6,0,4"/>
+                                    <TextBox x:Name="TxtRssUrls" Text="{Binding Working.RssUrls, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="430" HorizontalAlignment="Left" Margin="18,0,0,0" Padding="8,5" FontSize="11.5"
+                                             AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto"/>
+                                    <TextBlock x:Name="LblRssInterval" Style="{StaticResource Label}" Margin="18,6,0,2"/>
+                                    <Slider Minimum="5" Maximum="120" Value="{Binding Working.RssIntervalMinutes}" Width="300" HorizontalAlignment="Left"
+                                            Margin="18,0,0,0" IsSnapToTickEnabled="True" TickFrequency="5"/>
+                                    <TextBlock x:Name="TxtRssNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="18,6,0,0" MaxWidth="520" HorizontalAlignment="Left"/>
+
+                                    <TextBlock x:Name="LblMailTitle" Style="{StaticResource Label}" Margin="0,14,0,2"/>
+                                    <CheckBox x:Name="ChkMailEnabled" IsChecked="{Binding Working.MailNotifyEnabled}"/>
+                                    <TextBlock x:Name="LblMailServer" Style="{StaticResource Label}" Margin="18,6,0,4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
+                                        <TextBox x:Name="TxtMailServer" Text="{Binding Working.MailPop3Server, UpdateSourceTrigger=PropertyChanged}"
+                                                 Width="330" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
+                                        <TextBox x:Name="TxtMailPort" Text="{Binding Working.MailPop3Port, UpdateSourceTrigger=PropertyChanged}"
+                                                 Width="84" Margin="8,0,0,0" HorizontalAlignment="Left" Padding="8,5" FontSize="11.5"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkMailSsl" IsChecked="{Binding Working.MailUseSsl}" Margin="18,4,0,0"/>
+                                    <TextBlock x:Name="LblMailUser" Style="{StaticResource Label}" Margin="18,6,0,4"/>
+                                    <TextBox x:Name="TxtMailUser" Text="{Binding Working.MailUser, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="330" HorizontalAlignment="Left" Margin="18,0,0,0" Padding="8,5" FontSize="11.5"/>
+                                    <TextBlock x:Name="LblMailPass" Style="{StaticResource Label}" Margin="18,6,0,4"/>
+                                    <PasswordBox x:Name="TxtMailPass" Width="330" HorizontalAlignment="Left" Margin="18,0,0,0" Padding="8,5" FontSize="11.5"
+                                                 PasswordChanged="MailPass_PasswordChanged"/>
+                                    <TextBlock x:Name="LblMailInterval" Style="{StaticResource Label}" Margin="18,6,0,2"/>
+                                    <Slider Minimum="1" Maximum="60" Value="{Binding Working.MailCheckMinutes}" Width="300" HorizontalAlignment="Left"
+                                            Margin="18,0,0,0" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                    <TextBlock x:Name="TxtMailNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="18,6,0,0" MaxWidth="520" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </ScrollViewer>
-                </TabItem></TabControl>
+                </TabItem>
+
+                <TabItem x:Name="TabAbout" Header="关于">
+                    <StackPanel Margin="10,6">
+                        <TextBlock x:Name="TxtAbout" Text="WinIslands — Windows 灵动岛&#10;灵感来自 macOS Dynamic Island。&#10;基于 .NET 10 + WPF，仅使用系统媒体会话与本地 API。"
+                                   FontSize="12" TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button x:Name="BtnOpenConfig" Content="打开配置目录" Padding="10,4" Click="OpenConfigFolder_Click"/>
+                            <Button x:Name="BtnDiagnostics" Content="诊断信息" Padding="10,4" Margin="8,0,0,0" Click="Diagnostics_Click"/>
+                            <Button x:Name="BtnDiagnosticsBundle" Content="导出诊断包" Padding="10,4" Margin="8,0,0,0" Click="ExportDiagnosticsBundle_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
                 </Grid>
             </Grid>
 

@@ -1,4 +1,6 @@
-﻿using WinIslands.Services;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using WinIslands.Services;
 using Xunit;
 
 namespace WinIslands.Tests;
@@ -77,6 +79,102 @@ public sealed class UpdaterServiceTests
         };
         Assert.Equal("v3.1.9", UpdaterService.PickNewestRelease(releases)!.Tag);
         Assert.Null(UpdaterService.PickNewestRelease(Array.Empty<ReleasePayload>()));
+    }
+
+    [Theory]
+    [InlineData("WinIslands-3.2.0-for-Windows.exe", true)]
+    [InlineData("WinIslands-Setup-3.2.0.exe", true)]
+    [InlineData("WinIslands-3.2.0-win-x64.exe", false)]
+    [InlineData("WinIslands-3.2.0-win-arm64.exe", false)]
+    [InlineData("", false)]
+    public void IsInstallerAssetName_RecognizesCurrentAndLegacyInstallers(string name, bool expected)
+        => Assert.Equal(expected, UpdaterService.IsInstallerAssetName(name));
+
+    [Fact]
+    public async Task SelectAssetAsync_MatchesCurrentThreeInstallerRelease()
+    {
+        var release = new ReleasePayload
+        {
+            Assets =
+            {
+                new ReleaseAssetPayload
+                {
+                    Name = "WinIslands-3.2.0-for-Windows.exe",
+                    Url = "https://example.test/win.exe",
+                    Size = 123,
+                    Digest = "sha256:abc123",
+                },
+                new ReleaseAssetPayload
+                {
+                    Name = "WinIslands-3.2.0-for-MacOS-Apple-Silicon.dmg",
+                    Url = "https://example.test/mac-arm64.dmg",
+                },
+            },
+        };
+
+        var asset = await UpdaterService.SelectAssetAsync(release, "3.2.0");
+
+        Assert.NotNull(asset);
+        Assert.Equal("WinIslands-3.2.0-for-Windows.exe", asset!.Name);
+        Assert.Equal("abc123", asset.Sha256);
+    }
+
+    [Fact]
+    public async Task SelectAssetAsync_PrefersPerArchitecturePortableBuild()
+    {
+        var arch = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => "arm64",
+            _ => "x64",
+        };
+        var portable = $"WinIslands-3.2.0-win-{arch}.exe";
+        var release = new ReleasePayload
+        {
+            Assets =
+            {
+                new ReleaseAssetPayload { Name = "WinIslands-3.2.0-for-Windows.exe", Url = "installer" },
+                new ReleaseAssetPayload { Name = portable, Url = "portable" },
+                new ReleaseAssetPayload { Name = "WinIslands-Setup-3.2.0.exe", Url = "setup" },
+            },
+        };
+
+        var asset = await UpdaterService.SelectAssetAsync(release, "3.2.0");
+
+        Assert.NotNull(asset);
+        Assert.Equal(portable, asset!.Name);
+        Assert.Equal("portable", asset.Url);
+    }
+
+    [Fact]
+    public async Task SelectAssetAsync_FallsBackToLegacySetup()
+    {
+        var release = new ReleasePayload
+        {
+            Assets =
+            {
+                new ReleaseAssetPayload { Name = "WinIslands-Setup-3.2.0.exe", Url = "setup" },
+                new ReleaseAssetPayload { Name = "WinIslands-3.2.0-for-MacOS-Intel.dmg", Url = "mac" },
+            },
+        };
+
+        var asset = await UpdaterService.SelectAssetAsync(release, "3.2.0");
+
+        Assert.NotNull(asset);
+        Assert.Equal("WinIslands-Setup-3.2.0.exe", asset!.Name);
+    }
+
+    [Fact]
+    public async Task SelectAssetAsync_ReturnsNullForMacOnlyRelease()
+    {
+        var release = new ReleasePayload
+        {
+            Assets =
+            {
+                new ReleaseAssetPayload { Name = "WinIslands-3.2.0-for-MacOS-Apple-Silicon.dmg" },
+            },
+        };
+
+        Assert.Null(await UpdaterService.SelectAssetAsync(release, "3.2.0"));
     }
 
     [Fact]

@@ -432,25 +432,61 @@ public partial class App : Application
     {
         try
         {
+            _recoveryHistory?.RecordCrash(DateTime.UtcNow);
+            WriteCrashMarker();
             if (_settings is null || !_settings.Current.AutoRestartOnCrash) return;
             if (!RestartGuard.TryRecord(DateTime.UtcNow))
             {
                 AppLogger.Warn($"Auto-restart suppressed: {RestartGuard.CountInWindow(DateTime.UtcNow)} restarts within 15 minutes.");
                 return;
             }
-            var exePath = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exePath)) return;
-            AppLogger.Info($"Auto-restart enabled; launching new instance: {exePath}");
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            if (!RestartHelper.TrySchedule(out var error))
             {
-                FileName = exePath,
-                UseShellExecute = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Normal,
-            });
+                AppLogger.Warn($"Auto-restart helper failed: {error}");
+                return;
+            }
+            AppLogger.Info("Auto-restart helper scheduled; it will relaunch after this process exits.");
         }
         catch (Exception ex)
         {
             AppLogger.Error("Auto-restart failed", ex);
+        }
+    }
+
+    /// <summary>
+    /// 主动恢复重启：记录崩溃历史、写标记、启动延迟助手，然后结束当前进程。
+    /// 用于 Dispatcher 异常风暴与 UI 硬卡死；助手下一次启动会检测安全模式。
+    /// </summary>
+    private void RequestRecoveryRestart(string reason)
+    {
+        try
+        {
+            _recoveryHistory?.RecordCrash(DateTime.UtcNow);
+            WriteCrashMarker();
+            var enabled = reason == "ui-hard-hang"
+                ? _settings?.Current.AutoRestartOnHang ?? true
+                : _settings?.Current.AutoRestartOnCrash ?? true;
+            if (!enabled)
+            {
+                AppLogger.Warn($"Recovery restart skipped ({reason}): disabled in settings.");
+                return;
+            }
+            if (!RestartGuard.TryRecord(DateTime.UtcNow))
+            {
+                AppLogger.Warn($"Recovery restart suppressed ({reason}): {RestartGuard.CountInWindow(DateTime.UtcNow)} restarts within 15 minutes.");
+                return;
+            }
+            if (!RestartHelper.TrySchedule(out var error))
+            {
+                AppLogger.Warn($"Recovery restart helper failed ({reason}): {error}");
+                return;
+            }
+            AppLogger.Info($"Recovery restart scheduled ({reason}); exiting current process.");
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error($"RequestRecoveryRestart({reason}) failed", ex);
         }
     }
 

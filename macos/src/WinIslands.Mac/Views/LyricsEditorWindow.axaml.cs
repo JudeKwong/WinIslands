@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using WinIslands.Mac.Services;
+using WinIslands.Mac.UI;
 using WinIslands.Services;
 
 namespace WinIslands.Mac.Views;
@@ -49,6 +50,10 @@ public partial class LyricsEditorWindow : Window
         _media = media;
         _lyricsSaved = lyricsSaved;
         InitializeComponent();
+
+        // 屏幕阅读器名称（模板内元素在加载完成后再补一次）。
+        Accessibility.Apply(this);
+        Loaded += (_, _) => Accessibility.Apply(this);
 
         _lineList = this.FindControl<ListBox>("LineList");
         _wordList = this.FindControl<ListBox>("WordList");

@@ -104,7 +104,8 @@ public sealed class AppSettings
     public bool FullScreenAutoHideEnabled { get; set; } = true;   // 全屏（视频/游戏/演示）时自动隐藏灵动岛
     public bool HideOnMaximizeEnabled { get; set; } = true;   // 最大化窗口时也隐藏灵动岛（关闭后仅真正全屏才隐藏）
     public bool LockScreenAutoHideEnabled { get; set; } = true;   // 锁屏（Win+L/远程桌面断开）时自动隐藏灵动岛，解锁后恢复
-    public bool AutoRestartOnCrash { get; set; } = false;   // 崩溃后自动重启（默认关闭，用户可开启）
+    public bool AutoRestartOnCrash { get; set; } = true;    // 崩溃后自动重启（延迟助手等待旧进程退出，避免单实例冲突）
+    public bool AutoRestartOnHang { get; set; } = true;     // UI 连续 30 秒无响应时自动恢复重启
     public double? IslandManualLeft { get; set; }            // 手动拖动后的窗口 Left（DIP）；null=跟随默认定位
     public double? IslandManualTop { get; set; }             // 手动拖动后的窗口 Top（DIP）；null=跟随默认定位
 
@@ -159,12 +160,8 @@ public sealed class AppSettings
     public int DiskAlertThresholdGB { get; set; } = 10;      // 磁盘剩余空间提醒阈值（GB）
     public bool ShowWhenPaused { get; set; } = true;
     public bool StartWithWindows { get; set; } = false;
-    public bool StartHidden { get; set; } = false;
 
     // ── Compact mode content ───────────────────────────────────
-    public bool CompactShowArt { get; set; } = true;
-    public bool CompactShowTitle { get; set; } = true;
-    public bool CompactShowProgress { get; set; } = false;
     public bool SingleLineMode { get; set; } = true;    // 单行模式：紧凑态所有组件一行显示（默认开启）
     public bool ShowLunarOnDate { get; set; } = true;      // 日期组件附加显示农历与节气
 
@@ -187,7 +184,6 @@ public sealed class AppSettings
     public bool OnlineLyricsEnabled { get; set; } = true;    // 在线歌词（网易云非官方接口）；右键灵动岛可一键开关
     public string LyricsFolder { get; set; } = string.Empty; // extra .lrc folder; empty = auto (Music)
     public bool StandaloneLyricsWindow { get; set; } = false;
-    public bool KaraokeHighlight { get; set; } = true;
     public string LyricsPreferredSource { get; set; } = "Auto";  // 首选歌词来源：Auto | Local | Amll | Cider | Online（一键切换，未命中自动回退 Auto 优先级）
     public bool LyricsSourcePick { get; set; } = false;          // 在灵动岛歌词区显示来源切换按钮（一键切换歌词来源）
     public bool BilingualLyrics { get; set; } = true;   // 双语歌词：自动合并相邻时间戳的翻译行（可关闭）
@@ -226,8 +222,6 @@ public sealed class AppSettings
 
     // ── Idle widgets（无媒体时组件）──────────────────────────
     public bool ShowWidgetsWhenNoMedia { get; set; } = false; // 无媒体时显示组件（旧开关）
-    public bool WidgetShowTime { get; set; } = true;
-    public bool WidgetShowWeather { get; set; } = false;
     public string WeatherCity { get; set; } = "";             // 天气城市（Open-Meteo，需联网）
 
     // ── 组件（灵动岛显示内容，Idle/Playing 可分别勾选）──
@@ -242,11 +236,11 @@ public sealed class AppSettings
     // ── 媒体程序选择与顺序（空列表 = 全部启用，按默认优先级）──
     public List<MediaAppEntry> MediaApps { get; set; } = new();
     // ── Notifications ──────────────────────────────────────────
-    public bool BluetoothNotifyEnabled { get; set; } = false;   // 蓝牙设备连接/断开提示
+    public bool BluetoothNotifyEnabled { get; set; } = true;    // 蓝牙设备连接/断开提示（默认开启）
+    public bool DeviceNotifyEnabled { get; set; } = true;       // 外接设备（USB / U 盘 / 移动硬盘）连接/移除提示
     public bool NetworkNotifyEnabled { get; set; } = true;       // 断网/网络恢复提示
     public bool NotificationTakeoverEnabled { get; set; } = true; // 接管 Windows 通知（尽力而为）
     public int NotificationTimeoutSeconds { get; set; } = 6;      // 横幅显示时长
-    public string NotificationPosition { get; set; } = "TopRight"; // TopRight = 右上角
     public bool NotifyFoldEnabled { get; set; } = true;           // 通知折叠：同来源同标题只保留一条并累加数量
     public int NotificationQueueMax { get; set; } = 8;   // 通知队列最大深度：超过时自动丢弃最低优先级的旧通知
     public bool NotificationDebounce { get; set; } = true; // 通知去抖：同类型通知 2 秒内只显示最新一条
@@ -298,12 +292,8 @@ public sealed class AppSettings
     public bool LauncherWindowSwitchEnabled { get; set; } = true;
     public bool LauncherClipboardEnabled { get; set; } = true;
 
-    // ── 歌词编辑器 / 主题市场 / 性能 ──
-    public string LyricsEditorLastFile { get; set; } = "";
-    public string LyricsEditorFormat { get; set; } = "lrc";
+    // ── 主题市场 ──
     public string ThemeMarketUrl { get; set; } = "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/index.json";
-    public bool AdaptivePerformanceEnabled { get; set; } = true;   // 远程桌面 / 电池 / 低端 GPU 自动降级
-    public int ArtworkCacheLimitMb { get; set; } = 256;            // 封面缓存磁盘上限
 
 
     // ── 通知来源过滤（设置 → 通知）──
@@ -540,7 +530,6 @@ public sealed class AppSettings
         s.IslandApiPairedDevices ??= new List<IslandPairedDevice>();
         if (string.IsNullOrWhiteSpace(s.MqttBaseTopic)) s.MqttBaseTopic = "winislands";
         if (string.IsNullOrWhiteSpace(s.ThemeMarketUrl)) s.ThemeMarketUrl = "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/index.json";
-        if (s.ArtworkCacheLimitMb <= 0) s.ArtworkCacheLimitMb = 256;
         s.Version = 9;
         return true;
     }

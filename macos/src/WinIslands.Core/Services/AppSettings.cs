@@ -101,6 +101,7 @@ public sealed class AppSettings
     public bool HideOnMaximizeEnabled { get; set; } = true;   // 最大化窗口时也隐藏灵动岛（关闭后仅真正全屏才隐藏）
     public bool LockScreenAutoHideEnabled { get; set; } = true;   // 锁屏（Win+L/远程桌面断开）时自动隐藏灵动岛，解锁后恢复
     public bool AutoRestartOnCrash { get; set; } = false;   // 崩溃后自动重启（默认关闭，用户可开启）
+    public bool AutoRestartOnHang { get; set; } = true;     // 主线程连续 30 秒无响应时自动恢复重启
     public double? IslandManualLeft { get; set; }            // 手动拖动后的窗口 Left（DIP）；null=跟随默认定位
     public double? IslandManualTop { get; set; }             // 手动拖动后的窗口 Top（DIP）；null=跟随默认定位
 

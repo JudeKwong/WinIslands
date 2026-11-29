@@ -4,6 +4,41 @@
 
 ---
 
+## WinIslands 3.2.1（正式版 / Stable）
+### 更新内容
+
+- 🛠️ Windows 稳定性：新增崩溃历史、安全模式与延迟重启助手；界面连续无响应会触发恢复重启，更新器也能正确识别新版 `-for-Windows` 安装包
+- 🍎 macOS 稳定性：新增界面卡死 watchdog 与插件进程树资源守卫，超过 512 MB 或持续占满单核 50% 会立即结束插件进程
+- 📥 macOS 更新：应用内可选择对应芯片的 DMG，下载完成后校验文件大小与 SHA-256，再交给系统安装
+- ♿ 可访问性与本地化：常用控件补齐屏幕阅读器名称和帮助文本，支持减少动态效果；macOS 设置页可在中文与 English 之间即时切换
+- 🧰 质量保障：新增像素级视觉回归测试与 macOS 11 验收清单；发布前通过 Windows 1096/1096、macOS Core 386/386 测试，合并覆盖率 35.69% 行 / 27.35% 分支
+- 📦 分发与官网：新增 winget 与 Homebrew 清单；官网自动识别当前平台与架构并推荐下载，更新日志支持搜索和中英文切换
+- 🧹 维护工具：新增本地构建产物清理脚本，支持预演模式，只清理构建缓存与旧发布包，不触碰源码和当前正式版资产
+- 🔔 设备连接通知：重写蓝牙与外接设备监控，改用 Windows 原生枚举（SetupAPI / bthprops），修复部分系统上蓝牙连接不提示的问题；新增任意 USB 外设、U 盘、移动硬盘的连接与移除提示，并可在设置中单独开关
+- ⚡ 通知体验：蓝牙连接卡片不再等待电量读取（最多等 800 ms，读不到就只显示设备名），避免通知看起来没弹出来
+
+### 校验
+
+- Release 编译 0 错误；Windows 1121/1124 通过（3 项局域网鉴权用例因当前测试宿主不支持 HttpListener 无法运行，应用内实际监听已由运行日志确认正常），macOS Core 386/386 全部通过；合并覆盖率 35.69% 行 / 27.35% 分支。macOS 11 真机项目按仓库验收清单执行，不在无真机环境虚报通过。
+
+## WinIslands 3.2.1 (Stable)
+### What's New
+
+- 🛠️ Windows stability: added crash history, safe mode and a delayed restart helper. Repeated UI unresponsiveness now triggers recovery restart, and the updater recognizes the current `-for-Windows` installer asset
+- 🍎 macOS stability: added a UI hang watchdog and a plugin process-tree resource guard that stops a plugin immediately after it exceeds 512 MB or sustains 50% of one CPU core
+- 📥 macOS updates: the app can select the DMG for the current chip, verify file size and SHA-256 after download, and then hand it to the system installer
+- ♿ Accessibility and localization: common controls now expose screen-reader names and help text, reduced motion is supported, and the macOS Settings window switches instantly between Chinese and English
+- 🧰 Quality: added pixel-level visual regression tests and a macOS 11 QA checklist. Release validation passed 1096/1096 Windows tests and 386/386 macOS Core tests, with 35.69% line / 27.35% branch combined coverage
+- 📦 Distribution and website: added winget and Homebrew manifests. The website detects the current platform and architecture, while release notes support search plus Chinese/English switching
+- 🧹 Maintenance: added a local build-artifact cleanup script with dry-run support that only removes build caches and old release bundles, never source files or current release assets
+- 🔔 Device notifications: rewrote the Bluetooth and external-device monitors on top of native Windows enumeration (SetupAPI / bthprops), fixing missing Bluetooth alerts on affected systems. New connect/remove toasts cover any USB peripheral, USB drive or portable SSD, each with its own on/off switch in Settings
+- ⚡ Notification timing: the Bluetooth card no longer waits for a battery read (at most 800 ms; falls back to the device name), so it never looks like the toast failed
+
+### Verification
+
+- Release builds completed with 0 errors; 1121/1124 Windows tests passed (3 LAN-auth cases cannot run because the test host does not support HttpListener; real in-app listening is confirmed by the runtime log), and 386/386 macOS Core tests passed; combined coverage is 35.69% lines / 27.35% branches. macOS 11 physical-device checks follow the repository QA checklist and are not claimed as passed from a non-macOS host.
+
+---
 ## WinIslands 3.2.0（正式版 / Stable）
 ### 更新内容
 

@@ -31,28 +31,87 @@
   }
 
   /* ---------- 更新日志 ---------- */
+  var allReleases = [];
+  var releasesLoaded = false;
+  var releaseLang = 'zh';
+  var releaseSearchBound = false;
+
+  function releaseCopy() {
+    return releaseLang === 'en'
+      ? {
+          stable: 'Stable',
+          beta: 'Beta',
+          detail: 'View on GitHub',
+          updated: 'Data updated: ',
+          loading: 'Loading release notes…',
+          empty: 'No matching releases.',
+          loadError: 'Release data is temporarily unavailable. Open ',
+          loadErrorTail: ' to view the full changelog.',
+          placeholder: 'Search versions, titles, or keywords…'
+        }
+      : {
+          stable: 'Stable',
+          beta: 'Beta',
+          detail: 'GitHub Release 详情',
+          updated: '数据更新于 ',
+          loading: '正在加载更新日志…',
+          empty: '没有匹配的版本。',
+          loadError: '更新数据暂时无法加载，请前往 ',
+          loadErrorTail: ' 查看完整日志。',
+          placeholder: '搜索版本、标题或关键词…'
+        };
+  }
+
+  function releaseText(r, field) {
+    if (releaseLang === 'en') {
+      var en = r[field + 'En'];
+      if (en != null && en !== '') return en;
+    }
+    return r[field] || '';
+  }
+
+  function releaseHighlights(r) {
+    if (releaseLang === 'en' && Array.isArray(r.highlightsEn)) return r.highlightsEn;
+    return Array.isArray(r.highlights) ? r.highlights : [];
+  }
+
+  function releaseMatches(r, terms) {
+    if (!terms.length) return true;
+    var hay = [
+      r.version, r.title, r.summary, r.date,
+      Array.isArray(r.highlights) ? r.highlights.join(' ') : '',
+      r.titleEn, r.summaryEn,
+      Array.isArray(r.highlightsEn) ? r.highlightsEn.join(' ') : ''
+    ].join(' ').toLowerCase();
+    return terms.every(function (term) { return hay.indexOf(term) >= 0; });
+  }
+
   function releaseCard(r) {
+    var copy = releaseCopy();
     var article = el('article', 'release');
     var head = el('div', 'release-head');
     var meta = el('div', 'release-meta');
     meta.appendChild(el('span', 'release-version', 'v' + r.version));
-    var badge = el('span', 'release-badge' + (r.channel === 'beta' ? ' is-beta' : ''), r.channel === 'beta' ? 'Beta' : 'Stable');
+    var badge = el('span', 'release-badge' + (r.channel === 'beta' ? ' is-beta' : ''), r.channel === 'beta' ? copy.beta : copy.stable);
     meta.appendChild(badge);
     meta.appendChild(el('time', 'release-date', fmtDate(r.date)));
     head.appendChild(meta);
-    head.appendChild(el('h3', 'release-title', r.title || ''));
+    var title = releaseText(r, 'title');
+    head.appendChild(el('h3', 'release-title', title || ('v' + r.version)));
     article.appendChild(head);
 
-    if (r.summary) article.appendChild(el('p', 'release-summary', r.summary));
+    var summary = releaseText(r, 'summary');
+    if (summary) article.appendChild(el('p', 'release-summary', summary));
 
-    if (r.highlights && r.highlights.length) {
+    var highlights = releaseHighlights(r);
+    if (highlights.length) {
       var ul = el('ul', 'release-list');
-      r.highlights.forEach(function (h) { ul.appendChild(el('li', null, h)); });
+      highlights.forEach(function (h) { ul.appendChild(el('li', null, h)); });
       article.appendChild(ul);
     }
 
     var foot = el('div', 'release-foot');
-    var a = el('a', 'release-link', 'GitHub Release 详情');
+    var a = el('a', 'release-link', copy.detail);
     a.href = r.url || RELEASES_PAGE;
     a.target = '_blank';
     a.rel = 'noopener';
@@ -61,30 +120,136 @@
     return article;
   }
 
+  function renderReleaseList() {
+    var host = document.getElementById('releaseList');
+    if (!host || !releasesLoaded) return;
+    var input = document.getElementById('releaseSearch');
+    var copy = releaseCopy();
+    if (input) input.placeholder = copy.placeholder;
+    var q = input ? input.value.trim().toLowerCase() : '';
+    var terms = q ? q.split(/\s+/) : [];
+    var list = allReleases.filter(function (r) { return releaseMatches(r, terms); });
+    host.textContent = '';
+    if (!list.length) {
+      host.appendChild(el('p', 'release-no-results', copy.empty));
+      return;
+    }
+    list.forEach(function (r) { host.appendChild(releaseCard(r)); });
+  }
+
   function renderReleases() {
     var host = document.getElementById('releaseList');
     if (!host) return;
     fetch('data/releases.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
-        var list = (data.releases || []).slice().sort(function (a, b) {
+        allReleases = (data.releases || []).slice().sort(function (a, b) {
           return String(b.date).localeCompare(String(a.date));
         });
-        host.textContent = '';
-        list.forEach(function (r) { host.appendChild(releaseCard(r)); });
+        releasesLoaded = true;
+        renderReleaseList();
         var updated = document.getElementById('releaseUpdated');
-        if (updated) updated.textContent = data.updated ? '数据更新于 ' + fmtDate(data.updated) : '';
+        if (updated) {
+          updated.setAttribute('data-updated-date', data.updated || '');
+          updated.textContent = data.updated ? releaseCopy().updated + fmtDate(data.updated) : '';
+        }
       })
       .catch(function () {
+        releasesLoaded = true;
         host.textContent = '';
+        var copy = releaseCopy();
         var p = el('p', 'release-error');
-        p.appendChild(document.createTextNode('更新数据暂时无法加载，请前往 '));
+        p.appendChild(document.createTextNode(copy.loadError));
         var a = el('a', null, 'GitHub Releases');
         a.href = RELEASES_PAGE; a.target = '_blank'; a.rel = 'noopener';
         p.appendChild(a);
-        p.appendChild(document.createTextNode(' 查看完整日志。'));
+        p.appendChild(document.createTextNode(copy.loadErrorTail));
         host.appendChild(p);
       });
+
+    if (!releaseSearchBound) {
+      releaseSearchBound = true;
+      var input = document.getElementById('releaseSearch');
+      if (input) {
+        var timer = null;
+        input.addEventListener('input', function () {
+          clearTimeout(timer);
+          timer = setTimeout(renderReleaseList, 80);
+        });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            input.value = '';
+            renderReleaseList();
+            input.blur();
+          }
+        });
+      }
+      var langButtons = document.querySelectorAll('[data-release-lang]');
+      Array.prototype.forEach.call(langButtons, function (button) {
+        button.addEventListener('click', function () {
+          var next = button.getAttribute('data-release-lang') === 'en' ? 'en' : 'zh';
+          if (next === releaseLang) return;
+          releaseLang = next;
+          Array.prototype.forEach.call(langButtons, function (b) {
+            var active = b.getAttribute('data-release-lang') === next;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          var updated = document.getElementById('releaseUpdated');
+          if (updated && releasesLoaded && allReleases.length) {
+            var raw = updated.getAttribute('data-updated-date');
+            if (raw) updated.textContent = releaseCopy().updated + fmtDate(raw);
+          }
+          var recommend = document.querySelector('.dl-recommend[data-recommend-label]');
+          if (recommend) recommend.textContent = next === 'en' ? 'Recommended for your device' : '为当前设备推荐';
+          renderReleaseList();
+        });
+      });
+    }
+  }
+
+  /* ---------- 下载推荐 ---------- */
+  function initPlatformRecommendation() {
+    var cards = document.querySelectorAll('.dl-card[data-os]');
+    if (!cards.length) return;
+    var platform = '';
+    var arch = '';
+    var nav = navigator;
+    var ua = (nav && nav.userAgent) || '';
+    var platformHint = (nav && (nav.userAgentData && nav.userAgentData.platform || nav.platform)) || '';
+
+    if (/Mac/i.test(platformHint) || /Macintosh/i.test(ua)) {
+      platform = 'macos';
+      arch = /arm64|aarch64/i.test(ua) ? 'arm64' : '';
+      if (!arch) {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl');
+          var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+          var renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+          if (/Apple\s+(M\d+|GPU)/i.test(renderer)) arch = 'arm64';
+          else if (/Intel|AMD|Radeon/i.test(renderer)) arch = 'x64';
+        } catch (e) { /* ignore */ }
+      }
+      if (!arch) arch = 'arm64';
+    } else if (/Win/i.test(platformHint) || /Windows/i.test(ua)) {
+      platform = 'windows';
+    }
+
+    if (!platform) return;
+    var target = null;
+    Array.prototype.forEach.call(cards, function (card) {
+      if (target) return;
+      if (card.getAttribute('data-os') !== platform) return;
+      var cardArch = card.getAttribute('data-arch');
+      if (!cardArch || cardArch === arch) target = card;
+    });
+    if (!target) return;
+    target.classList.add('is-recommended');
+    var badge = el('span', 'dl-recommend', releaseLang === 'en' ? 'Recommended for your device' : '为当前设备推荐');
+    badge.setAttribute('data-recommend-label', '1');
+    var icon = target.querySelector('.dl-icon');
+    if (icon && icon.parentNode) icon.parentNode.insertBefore(badge, icon.nextSibling);
+    else target.insertBefore(badge, target.firstChild);
   }
 
   /* ---------- 文档搜索 ---------- */
@@ -252,7 +417,7 @@
       });
   }
 
-  function init() { renderReleases(); renderDocs(); renderStats(); }
+  function init() { renderReleases(); initPlatformRecommendation(); renderDocs(); renderStats(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

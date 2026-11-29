@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -13,6 +13,8 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using WinIslands.Mac.Services;
+using WinIslands.Mac.UI;
 using WinIslands.Services;
 
 namespace WinIslands.Mac.Views;
@@ -56,6 +58,8 @@ public partial class SettingsWindow : Window
     private CheckBox? _diskIdleBox, _diskPlayingBox, _batteryIdleBox, _batteryPlayingBox;
     private CheckBox? _hotkeysEnabledBox, _quickLauncherEnabledBox;
     private CheckBox? _autoLowPowerBox;
+    private CheckBox? _autoRestartOnHangBox;
+    private CheckBox? _reduceMotionBox;
     private CheckBox? _launcherCalculatorBox, _launcherUnitConvertBox, _launcherClipboardBox, _launcherWindowSwitchBox;
     private TextBox? _hotkeyToggleBox, _hotkeyPlayPauseBox, _hotkeyNextBox, _hotkeyPrevBox, _hotkeyExpandBox, _hotkeyLauncherBox;
     private Slider? _animDurSlider;
@@ -94,7 +98,7 @@ public partial class SettingsWindow : Window
         _pluginImportButton, _pluginReloadButton, _pluginOpenFolderButton, _pluginMarketButton;
     private PluginMarketWindow? _pluginMarketWindow;
     private CheckBox? _autoUpdateBox;
-    private Button? _checkUpdateButton, _openReleasesButton;
+    private Button? _checkUpdateButton, _openReleasesButton, _downloadUpdateButton;
     private TextBlock? _updateStatusText;
 
     /// <summary>用户点击“打开逐字歌词编辑器…”，由 App 负责创建/激活单例窗口。</summary>
@@ -110,6 +114,17 @@ public partial class SettingsWindow : Window
         _history = history;
         _plugins = plugins;
         InitializeComponent();
+
+        // 屏幕阅读器名称（模板内元素在加载完成后再补一次）。
+        Accessibility.Apply(this);
+        UiText.SetLanguage(_settings.Current.Language);
+        UiText.Apply(this);
+        Loaded += (_, _) =>
+        {
+            Accessibility.Apply(this);
+            UiText.Apply(this);
+            RefreshLocalizedLabels();
+        };
 
         _nav = this.FindControl<ListBox>("NavList");
         _pageGeneral = this.FindControl<StackPanel>("PageGeneral");
@@ -170,6 +185,8 @@ public partial class SettingsWindow : Window
         _hotkeyLauncherBox = this.FindControl<TextBox>("HotkeyLauncherBox");
         _quickLauncherEnabledBox = this.FindControl<CheckBox>("QuickLauncherEnabledBox");
         _autoLowPowerBox = this.FindControl<CheckBox>("AutoLowPowerBox");
+        _autoRestartOnHangBox = this.FindControl<CheckBox>("AutoRestartOnHangBox");
+        _reduceMotionBox = this.FindControl<CheckBox>("ReduceMotionBox");
         _launcherCalculatorBox = this.FindControl<CheckBox>("LauncherCalculatorBox");
         _launcherUnitConvertBox = this.FindControl<CheckBox>("LauncherUnitConvertBox");
         _launcherClipboardBox = this.FindControl<CheckBox>("LauncherClipboardBox");
@@ -235,6 +252,7 @@ public partial class SettingsWindow : Window
         _autoUpdateBox = this.FindControl<CheckBox>("AutoUpdateBox");
         _checkUpdateButton = this.FindControl<Button>("CheckUpdateButton");
         _openReleasesButton = this.FindControl<Button>("OpenReleasesButton");
+        _downloadUpdateButton = this.FindControl<Button>("DownloadUpdateButton");
         _updateStatusText = this.FindControl<TextBlock>("UpdateStatusText");
         var openLyricsButton = this.FindControl<Button>("OpenLyricsEditorButton");
         if (openLyricsButton is not null)
@@ -247,7 +265,7 @@ public partial class SettingsWindow : Window
         SetupIntegrationPanel();
         SetupPluginsPanel();
 
-        _aboutVersion!.Text = $"WinIslands {typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.2"}（macOS）";
+        _aboutVersion!.Text = UiText.F("WinIslands {0}（macOS）", typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.2");
         Closing += (_, e) =>
         {
             if (_reallyClosing) return;
@@ -280,7 +298,7 @@ public partial class SettingsWindow : Window
     {
         var count = _history?.Items.Count ?? 0;
         if (_historyEmptyText is not null) _historyEmptyText.IsVisible = count == 0;
-        if (_historyCountText is not null) _historyCountText.Text = count == 0 ? "" : $"共 {count} 条";
+        if (_historyCountText is not null) _historyCountText.Text = count == 0 ? "" : UiText.F("共 {0} 条", count);
     }
 
     /// <summary>真正退出前调用（绕过“关闭即隐藏”逻辑）。</summary>
@@ -313,7 +331,15 @@ public partial class SettingsWindow : Window
     private void WireEvents()
     {
         if (_langBox is not null)
-            _langBox.SelectionChanged += (_, _) => Apply(() => _settings.Current.Language = _langBox.SelectedIndex == 1 ? "en-US" : "zh-CN");
+            _langBox.SelectionChanged += (_, _) =>
+{
+    Apply(() => _settings.Current.Language = _langBox.SelectedIndex == 1 ? "en-US" : "zh-CN");
+    UiText.SetLanguage(_settings.Current.Language);
+    UiText.Apply(this);
+    RefreshLocalizedLabels();
+    RefreshApiStatus();
+    UpdateIntegrationHealth();
+};
         if (_themeBox is not null)
             _themeBox.SelectionChanged += (_, _) => Apply(() =>
             {
@@ -342,7 +368,7 @@ public partial class SettingsWindow : Window
             {
                 if (e.Property != RangeBase.ValueProperty || _loading) return;
                 var radius = Math.Clamp((int)_cornerRadiusSlider.Value, 16, 40);
-                if (_cornerRadiusLabel is not null) _cornerRadiusLabel.Text = $"岛体圆角：{radius}";
+                if (_cornerRadiusLabel is not null) _cornerRadiusLabel.Text = UiText.F("岛体圆角：{0}", radius);
                 Apply(() => _settings.Current.CornerRadius = radius);
             };
         if (_themeMarketButton is not null)
@@ -363,7 +389,7 @@ public partial class SettingsWindow : Window
                 if (e.Property != RangeBase.ValueProperty) return;
                 if (_loading) return;
                 var v = (int)_animDurSlider.Value;
-                if (_animDurLabel is not null) _animDurLabel.Text = $"动画时长：{v}ms";
+                if (_animDurLabel is not null) _animDurLabel.Text = UiText.F("动画时长：{0}ms", v);
                 Apply(() => _settings.Current.IslandAnimationDuration = v);
             };
         if (_doubleClickBox is not null)
@@ -453,6 +479,7 @@ public partial class SettingsWindow : Window
         if (_lowPowerBox is not null)
             _lowPowerBox.IsCheckedChanged += (_, _) => Apply(() => _settings.Current.LowPowerMode = _lowPowerBox.IsChecked == true);
         BindCheckBox(_autoLowPowerBox, v => _settings.Current.AutoLowPowerOnBattery = v);
+        BindCheckBox(_reduceMotionBox, v => _settings.Current.ReduceMotion = v);
         BindIntBox(_artworkCacheLimitBox, v => _settings.Current.ArtworkCacheLimitMb = Math.Clamp(v, 0, 4096));
         if (_macNotifyBox is not null)
             _macNotifyBox.IsCheckedChanged += (_, _) => Apply(() => _settings.Current.MacSystemNotificationsEnabled = _macNotifyBox.IsChecked == true);
@@ -564,6 +591,25 @@ public partial class SettingsWindow : Window
         };
     }
 
+    /// <summary>语言切换后刷新带数字的动态标签、主题预设与历史计数。</summary>
+    private void RefreshLocalizedLabels()
+    {
+        var s = _settings.Current;
+        if (_cornerRadiusLabel is not null)
+            _cornerRadiusLabel.Text = UiText.F("岛体圆角：{0}", Math.Clamp((int)s.CornerRadius, 16, 40));
+        if (_animDurLabel is not null)
+            _animDurLabel.Text = UiText.F("动画时长：{0}ms", Math.Clamp(s.IslandAnimationDuration, 300, 1400));
+        if (_themePresetBox is not null)
+        {
+            var selected = _themePresetBox.SelectedIndex;
+            var wasLoading = _loading;
+            _loading = true;
+            _themePresetBox.ItemsSource = ThemePresetLabels;
+            _themePresetBox.SelectedIndex = selected;
+            _loading = wasLoading;
+        }
+        UpdateHistoryState();
+    }
     /// <summary>应用一次改动并持久化（_loading 时跳过，避免初始化回写）。</summary>
     private void Apply(Action mutate)
     {
@@ -579,7 +625,7 @@ public partial class SettingsWindow : Window
         {
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "导出 WinIslands 设置",
+                Title = UiText.T("导出 WinIslands 设置"),
                 SuggestedFileName = "winislands-settings.json",
                 FileTypeChoices = new[]
                 {
@@ -592,11 +638,11 @@ public partial class SettingsWindow : Window
             stream.SetLength(0);
             await stream.WriteAsync(bytes, 0, bytes.Length);
             await stream.FlushAsync();
-            if (_importStatusText is not null) _importStatusText.Text = $"已导出：{file.Name}";
+            if (_importStatusText is not null) _importStatusText.Text = UiText.F("已导出：{0}", file.Name);
         }
         catch (Exception ex)
         {
-            if (_importStatusText is not null) _importStatusText.Text = $"导出失败：{ex.Message}";
+            if (_importStatusText is not null) _importStatusText.Text = UiText.F("导出失败：{0}", ex.Message);
         }
     }
 
@@ -606,7 +652,7 @@ public partial class SettingsWindow : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "导入 WinIslands 设置",
+                Title = UiText.T("导入 WinIslands 设置"),
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
@@ -623,7 +669,7 @@ public partial class SettingsWindow : Window
 
             if (!_settings.TryImport(json))
             {
-                if (_importStatusText is not null) _importStatusText.Text = "导入失败：文件不是有效的 WinIslands 设置。";
+                if (_importStatusText is not null) _importStatusText.Text = UiText.T("导入失败：文件不是有效的 WinIslands 设置。");
                 return;
             }
 
@@ -631,11 +677,11 @@ public partial class SettingsWindow : Window
             _api?.SyncWithSettings();
             if (_api is not null) _integrations?.Apply(_settings.Current, _api);
             LoadFromSettings();
-            if (_importStatusText is not null) _importStatusText.Text = $"已导入：{files[0].Name}";
+            if (_importStatusText is not null) _importStatusText.Text = UiText.F("已导入：{0}", files[0].Name);
         }
         catch (Exception ex)
         {
-            if (_importStatusText is not null) _importStatusText.Text = $"导入失败：{ex.Message}";
+            if (_importStatusText is not null) _importStatusText.Text = UiText.F("导入失败：{0}", ex.Message);
         }
     }
 
@@ -659,7 +705,7 @@ public partial class SettingsWindow : Window
         }
         _updater.NewVersionAvailable += (version, _) => Dispatcher.UIThread.Post(() =>
         {
-            if (_updateStatusText is not null) _updateStatusText.Text = $"发现新版本 {version}，点击“打开发布页”下载。";
+            if (_updateStatusText is not null) _updateStatusText.Text = UiText.F("发现新版本 {0}，点击“打开发布页”下载。", version);
         });
 
         if (_pluginToggleButton is not null) _pluginToggleButton.Click += (_, _) => ToggleSelectedPlugin();
@@ -668,15 +714,18 @@ public partial class SettingsWindow : Window
         if (_pluginImportButton is not null) _pluginImportButton.Click += async (_, _) => await ImportPluginAsync();
         if (_pluginReloadButton is not null) _pluginReloadButton.Click += (_, _) =>
         {
-            try { _plugins?.Reload(); } catch (Exception ex) { SetPluginStatus("重新扫描失败：" + ex.Message); }
+            try { _plugins?.Reload(); } catch (Exception ex) { SetPluginStatus(UiText.T("重新扫描失败：") + ex.Message); }
             RefreshPluginList();
         };
         if (_pluginOpenFolderButton is not null) _pluginOpenFolderButton.Click += (_, _) => OpenPluginsFolder();
         if (_pluginMarketButton is not null) _pluginMarketButton.Click += (_, _) => OpenPluginMarket();
+        if (_autoRestartOnHangBox is not null) _autoRestartOnHangBox.IsCheckedChanged += (_, _) =>
+            Apply(() => _settings.Current.AutoRestartOnHang = _autoRestartOnHangBox.IsChecked == true);
         if (_autoUpdateBox is not null) _autoUpdateBox.IsCheckedChanged += (_, _) =>
             Apply(() => _settings.Current.AutoUpdateCheck = _autoUpdateBox.IsChecked == true);
         if (_checkUpdateButton is not null) _checkUpdateButton.Click += async (_, _) => await CheckForUpdatesAsync();
         if (_openReleasesButton is not null) _openReleasesButton.Click += (_, _) => OpenUrl(UpdaterService.ReleasesPage);
+        if (_downloadUpdateButton is not null) _downloadUpdateButton.Click += async (_, _) => await DownloadUpdateAsync();
 
         RefreshPluginList();
     }
@@ -692,23 +741,23 @@ public partial class SettingsWindow : Window
             {
                 var health = _plugins.GetHealth(p.Id);
                 var healthText = health is null
-                    ? "未运行"
+                    ? UiText.T("未运行")
                     : health.IsRunning
-                        ? (string.IsNullOrWhiteSpace(health.LastError) ? "运行中" : "运行中 · " + health.LastError)
-                        : "已停止" + (string.IsNullOrWhiteSpace(health.LastError) ? "" : " · " + health.LastError);
+                        ? (string.IsNullOrWhiteSpace(health.LastError) ? UiText.T("运行中") : UiText.T("运行中") + " · " + health.LastError)
+                        : UiText.T("已停止") + (string.IsNullOrWhiteSpace(health.LastError) ? "" : " · " + health.LastError);
                 rows.Add(new PluginRow
                 {
                     Manifest = p,
                     Title = string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name,
                     Subtitle = $"{p.Id} · v{p.Version}" + (string.IsNullOrWhiteSpace(p.Author) ? "" : " · " + p.Author),
                     Health = healthText,
-                    State = p.Enabled ? "已启用" : "已停用",
+                    State = p.Enabled ? UiText.T("已启用") : UiText.T("已停用"),
                 });
             }
         }
         _pluginsList.ItemsSource = rows;
         if (_pluginsEmptyText is not null) _pluginsEmptyText.IsVisible = rows.Count == 0;
-        if (rows.Count == 0) SetPluginStatus("插件目录：" + AppPaths.PluginsDir);
+        if (rows.Count == 0) SetPluginStatus(UiText.T("插件目录：") + AppPaths.PluginsDir);
     }
 
     private PluginRow? SelectedPlugin() => _pluginsList?.SelectedItem as PluginRow;
@@ -716,19 +765,19 @@ public partial class SettingsWindow : Window
     private void ToggleSelectedPlugin()
     {
         if (_plugins is null) return;
-        if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus("请先选择一个插件。"); return; }
+        if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus(UiText.T("请先选择一个插件。")); return; }
         var nowOn = !m.Enabled;
         var ok = _plugins.SetEnabled(m.Id, nowOn);
-        SetPluginStatus(ok ? $"{(nowOn ? "已启用" : "已停用")}：{m.Name}" : "操作失败：插件可能已被删除。");
+        SetPluginStatus(ok ? (nowOn ? UiText.T("已启用") : UiText.T("已停用")) + "：" + m.Name : UiText.T("操作失败：插件可能已被删除。"));
         RefreshPluginList();
     }
 
     private void RestartSelectedPlugin()
     {
         if (_plugins is null) return;
-        if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus("请先选择一个插件。"); return; }
+        if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus(UiText.T("请先选择一个插件。")); return; }
         var ok = _plugins.Restart(m.Id);
-        SetPluginStatus(ok ? "已重启：" + m.Name : "重启失败：" + m.Name);
+        SetPluginStatus(ok ? UiText.T("已重启：") + m.Name : UiText.T("重启失败：") + m.Name);
         RefreshPluginList();
     }
 
@@ -738,39 +787,39 @@ public partial class SettingsWindow : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "导入 WinIslands 插件包",
+                Title = UiText.T("导入 WinIslands 插件包"),
                 AllowMultiple = false,
                 FileTypeFilter = new[] { new FilePickerFileType("ZIP") { Patterns = new[] { "*.zip" } } },
             });
             if (files.Count == 0) return;
             var path = files[0].TryGetLocalPath();
-            if (string.IsNullOrEmpty(path)) { SetPluginStatus("无法读取所选文件路径。"); return; }
+            if (string.IsNullOrEmpty(path)) { SetPluginStatus(UiText.T("无法读取所选文件路径。")); return; }
             var ok = _plugins?.ImportPlugin(path) ?? false;
-            SetPluginStatus(ok ? "已导入：" + files[0].Name : "导入失败：插件包无效或校验不通过。");
+            SetPluginStatus(ok ? UiText.T("已导入：") + files[0].Name : UiText.T("导入失败：插件包无效或校验不通过。"));
             if (ok) _plugins?.Reload();
             RefreshPluginList();
         }
-        catch (Exception ex) { SetPluginStatus("导入失败：" + ex.Message); }
+        catch (Exception ex) { SetPluginStatus(UiText.T("导入失败：") + ex.Message); }
     }
 
     private async Task ExportSelectedPluginAsync()
     {
         try
         {
-            if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus("请先选择一个插件。"); return; }
+            if (SelectedPlugin()?.Manifest is not { } m) { SetPluginStatus(UiText.T("请先选择一个插件。")); return; }
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "导出插件包",
+                Title = UiText.T("导出插件包"),
                 SuggestedFileName = m.Id + ".zip",
                 FileTypeChoices = new[] { new FilePickerFileType("ZIP") { Patterns = new[] { "*.zip" } } },
             });
             if (file is null) return;
             var path = file.TryGetLocalPath();
-            if (string.IsNullOrEmpty(path)) { SetPluginStatus("无法读取保存路径。"); return; }
+            if (string.IsNullOrEmpty(path)) { SetPluginStatus(UiText.T("无法读取保存路径。")); return; }
             var ok = _plugins?.ExportPlugin(m.Id, path) ?? false;
-            SetPluginStatus(ok ? "已导出：" + path : "导出失败。");
+            SetPluginStatus(ok ? UiText.T("已导出：") + path : UiText.T("导出失败。"));
         }
-        catch (Exception ex) { SetPluginStatus("导出失败：" + ex.Message); }
+        catch (Exception ex) { SetPluginStatus(UiText.T("导出失败：") + ex.Message); }
     }
 
     private void OpenPluginsFolder()
@@ -785,7 +834,7 @@ public partial class SettingsWindow : Window
                 ArgumentList = { AppPaths.PluginsDir },
             });
         }
-        catch (Exception ex) { SetPluginStatus("打开目录失败：" + ex.Message); }
+        catch (Exception ex) { SetPluginStatus(UiText.T("打开目录失败：") + ex.Message); }
     }
 
     private void SetPluginStatus(string text)
@@ -807,7 +856,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            if (_importStatusText is not null) _importStatusText.Text = "无法打开主题市场：" + ex.Message;
+            if (_importStatusText is not null) _importStatusText.Text = UiText.T("无法打开主题市场：") + ex.Message;
         }
     }
 
@@ -815,7 +864,7 @@ public partial class SettingsWindow : Window
     {
         if (_plugins is null)
         {
-            SetPluginStatus("插件服务尚未就绪。");
+            SetPluginStatus(UiText.T("插件服务尚未就绪。"));
             return;
         }
         try
@@ -830,26 +879,53 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            SetPluginStatus("无法打开插件市场：" + ex.Message);
+            SetPluginStatus(UiText.T("无法打开插件市场：") + ex.Message);
         }
     }
 
     private async Task CheckForUpdatesAsync()
     {
-        if (_updateStatusText is not null) _updateStatusText.Text = "正在检查更新…";
+        if (_updateStatusText is not null) _updateStatusText.Text = UiText.T("正在检查更新…");
         if (_checkUpdateButton is not null) _checkUpdateButton.IsEnabled = false;
         try
         {
             var available = await _updater.CheckAsync();
             if (_updateStatusText is not null)
                 _updateStatusText.Text = available
-                    ? "发现新版本，已在岛内提示；也可点击“打开发布页”下载。"
-                    : $"当前已是最新版本（{UpdaterService.CurrentVersion()}）。网络不可用时无法确认。";
+                    ? UiText.T("发现新版本，已在岛内提示；也可点击“打开发布页”下载。")
+                    : UiText.F("当前已是最新版本（{0}）。网络不可用时无法确认。", UpdaterService.CurrentVersion());
         }
-        catch (Exception ex) { if (_updateStatusText is not null) _updateStatusText.Text = "检查失败：" + ex.Message; }
+        catch (Exception ex) { if (_updateStatusText is not null) _updateStatusText.Text = UiText.T("检查失败：") + ex.Message; }
         finally { if (_checkUpdateButton is not null) _checkUpdateButton.IsEnabled = true; }
     }
 
+    /// <summary>应用内下载：按架构选包 → 下载 → SHA-256 校验 → 打开 DMG。</summary>
+    private async Task DownloadUpdateAsync()
+    {
+        if (_downloadUpdateButton is not null) _downloadUpdateButton.IsEnabled = false;
+        if (_updateStatusText is not null) _updateStatusText.Text = UiText.T("正在下载更新…");
+        try
+        {
+            var installer = new MacUpdateInstaller();
+            var outcome = await installer.DownloadLatestAsync(progress =>
+            {
+                var percent = (int)Math.Round(progress * 100);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_updateStatusText is not null) _updateStatusText.Text = UiText.F("正在下载更新… {0}%", percent);
+                });
+            });
+            if (_updateStatusText is not null) _updateStatusText.Text = outcome.Message;
+        }
+        catch (Exception ex)
+        {
+            if (_updateStatusText is not null) _updateStatusText.Text = UiText.T("下载失败：") + ex.Message;
+        }
+        finally
+        {
+            if (_downloadUpdateButton is not null) _downloadUpdateButton.IsEnabled = true;
+        }
+    }
     private static void OpenUrl(string url)
     {
         try
@@ -896,14 +972,14 @@ public partial class SettingsWindow : Window
         if (_pairCodeText is not null)
             _pairCodeText.Text = active ? s.IslandApiPairingCode : "· · · · · ·";
         if (_pairStatusText is not null)
-            _pairStatusText.Text = active ? $"剩余 {(int)Math.Ceiling(left.TotalSeconds)} 秒" : "";
+            _pairStatusText.Text = active ? UiText.F("剩余 {0} 秒", (int)Math.Ceiling(left.TotalSeconds)) : "";
     }
 
     private void GeneratePairCode()
     {
         if (!_settings.Current.IslandApiAllowLan)
         {
-            if (_pairStatusText is not null) _pairStatusText.Text = "请先开启局域网访问";
+            if (_pairStatusText is not null) _pairStatusText.Text = UiText.T("请先开启局域网访问");
             return;
         }
         var code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
@@ -935,8 +1011,8 @@ public partial class SettingsWindow : Window
         var selectedId = (_pairedDevicesList.SelectedItem as IslandDeviceRow)?.Device?.Id;
         var rows = devices.Select(d => new IslandDeviceRow
         {
-            Name = string.IsNullOrWhiteSpace(d.Name) ? "移动设备" : d.Name,
-            Detail = $"{d.LastAddress} · 最近 {(d.LastSeenAt == DateTime.MinValue ? "—" : d.LastSeenAt.ToString("MM-dd HH:mm"))}",
+            Name = string.IsNullOrWhiteSpace(d.Name) ? UiText.T("移动设备") : d.Name,
+            Detail = UiText.F("{0} · 最近 {1}", d.LastAddress, d.LastSeenAt == DateTime.MinValue ? "—" : d.LastSeenAt.ToString("MM-dd HH:mm")),
             Device = d,
         }).ToList();
         _pairedDevicesList.ItemsSource = rows;
@@ -948,13 +1024,13 @@ public partial class SettingsWindow : Window
     {
         if (_mqttStatusText is not null)
         {
-            if (_integrations is null) _mqttStatusText.Text = "集成服务不可用";
-            else if (!_integrations.MqttConfigured) _mqttStatusText.Text = "未启用 MQTT";
-            else if (_integrations.MqttConnected) _mqttStatusText.Text = "MQTT 已连接";
+            if (_integrations is null) _mqttStatusText.Text = UiText.T("集成服务不可用");
+            else if (!_integrations.MqttConfigured) _mqttStatusText.Text = UiText.T("未启用 MQTT");
+            else if (_integrations.MqttConnected) _mqttStatusText.Text = UiText.T("MQTT 已连接");
             else
             {
                 var err = _integrations.MqttLastError;
-                _mqttStatusText.Text = "MQTT 重连中" + (string.IsNullOrWhiteSpace(err) ? "" : " · " + CompactStatus(err));
+                _mqttStatusText.Text = UiText.T("MQTT 重连中") + (string.IsNullOrWhiteSpace(err) ? "" : " · " + CompactStatus(err));
             }
         }
         if (_buttonTestMqtt is not null) _buttonTestMqtt.IsEnabled = !_integrationTestRunning;
@@ -991,16 +1067,16 @@ public partial class SettingsWindow : Window
         if (_integrations is null) return;
         _integrationTestRunning = true;
         UpdateIntegrationHealth();
-        if (_webhookStatusText is not null) _webhookStatusText.Text = "正在发送测试…";
+        if (_webhookStatusText is not null) _webhookStatusText.Text = UiText.T("正在发送测试…");
         try
         {
             var result = await _integrations.TestWebhookAsync(_settings.Current);
             if (_webhookStatusText is not null)
-                _webhookStatusText.Text = (result.Success ? "成功：" : "失败：") + CompactStatus(result.Message);
+                _webhookStatusText.Text = (result.Success ? UiText.T("成功：") : UiText.T("失败：")) + CompactStatus(result.Message);
         }
         catch (Exception ex)
         {
-            if (_webhookStatusText is not null) _webhookStatusText.Text = "失败：" + CompactStatus(ex.Message);
+            if (_webhookStatusText is not null) _webhookStatusText.Text = UiText.T("失败：") + CompactStatus(ex.Message);
         }
         finally
         {
@@ -1014,16 +1090,16 @@ public partial class SettingsWindow : Window
         if (_integrations is null) return;
         _integrationTestRunning = true;
         UpdateIntegrationHealth();
-        if (_mqttStatusText is not null) _mqttStatusText.Text = "正在连接测试…";
+        if (_mqttStatusText is not null) _mqttStatusText.Text = UiText.T("正在连接测试…");
         try
         {
             var result = await _integrations.TestMqttAsync(_settings.Current);
             if (_mqttStatusText is not null)
-                _mqttStatusText.Text = (result.Success ? "成功：" : "失败：") + CompactStatus(result.Message);
+                _mqttStatusText.Text = (result.Success ? UiText.T("成功：") : UiText.T("失败：")) + CompactStatus(result.Message);
         }
         catch (Exception ex)
         {
-            if (_mqttStatusText is not null) _mqttStatusText.Text = "失败：" + CompactStatus(ex.Message);
+            if (_mqttStatusText is not null) _mqttStatusText.Text = UiText.T("失败：") + CompactStatus(ex.Message);
         }
         finally
         {
@@ -1056,7 +1132,7 @@ public partial class SettingsWindow : Window
         }
         if (!_api.IsRunning)
         {
-            _apiStatusText.Text = "已停止（启用后立即生效）";
+            _apiStatusText.Text = UiText.T("已停止（启用后立即生效）");
             return;
         }
         var port = _api.RunningPort > 0 ? _api.RunningPort : _settings.Current.IslandApiPort;
@@ -1064,12 +1140,12 @@ public partial class SettingsWindow : Window
         {
             var ip = FindLanAddress();
             _apiStatusText.Text = ip is null
-                ? $"运行中：http://127.0.0.1:{port}（局域网已开启，但未找到可用地址）"
-                : $"运行中：http://{ip}:{port}（局域网）";
+                ? UiText.F("运行中：http://127.0.0.1:{0}（局域网已开启，但未找到可用地址）", port)
+                : UiText.F("运行中：http://{0}:{1}（局域网）", ip, port);
         }
         else
         {
-            _apiStatusText.Text = $"运行中：http://127.0.0.1:{port}";
+            _apiStatusText.Text = UiText.F("运行中：http://127.0.0.1:{0}", port);
         }
     }
 
@@ -1084,7 +1160,7 @@ public partial class SettingsWindow : Window
                 key => string.Equals(key, s.ThemePreset, StringComparison.OrdinalIgnoreCase)));
         if (_accentColorBox is not null) _accentColorBox.Text = s.AccentColor;
         if (_cornerRadiusSlider is not null) _cornerRadiusSlider.Value = Math.Clamp(s.CornerRadius, 16, 40);
-        if (_cornerRadiusLabel is not null) _cornerRadiusLabel.Text = $"岛体圆角：{Math.Clamp((int)s.CornerRadius, 16, 40)}";
+        if (_cornerRadiusLabel is not null) _cornerRadiusLabel.Text = UiText.F("岛体圆角：{0}", Math.Clamp((int)s.CornerRadius, 16, 40));
         if (_posBox is not null) _posBox.SelectedIndex = s.Position == IslandPosition.Right ? 1 : 0;
         if (_monitorBox is not null) _monitorBox.SelectedIndex = s.Monitor switch
         {
@@ -1129,6 +1205,7 @@ public partial class SettingsWindow : Window
         if (_hotkeyLauncherBox is not null) _hotkeyLauncherBox.Text = s.HotkeyLauncher;
         if (_quickLauncherEnabledBox is not null) _quickLauncherEnabledBox.IsChecked = s.QuickLauncherEnabled;
         if (_autoLowPowerBox is not null) _autoLowPowerBox.IsChecked = s.AutoLowPowerOnBattery;
+        if (_reduceMotionBox is not null) _reduceMotionBox.IsChecked = s.ReduceMotion;
         if (_launcherCalculatorBox is not null) _launcherCalculatorBox.IsChecked = s.LauncherCalculatorEnabled;
         if (_launcherUnitConvertBox is not null) _launcherUnitConvertBox.IsChecked = s.LauncherUnitConvertEnabled;
         if (_launcherClipboardBox is not null) _launcherClipboardBox.IsChecked = s.LauncherClipboardEnabled;
@@ -1141,7 +1218,7 @@ public partial class SettingsWindow : Window
             _ => 0,
         };
         if (_animDurSlider is not null) _animDurSlider.Value = Math.Clamp(s.IslandAnimationDuration, 300, 1400);
-        if (_animDurLabel is not null) _animDurLabel.Text = $"动画时长：{Math.Clamp(s.IslandAnimationDuration, 300, 1400)}ms";
+        if (_animDurLabel is not null) _animDurLabel.Text = UiText.F("动画时长：{0}ms", Math.Clamp(s.IslandAnimationDuration, 300, 1400));
         if (_doubleClickBox is not null) _doubleClickBox.SelectedIndex = (s.DoubleClickAction ?? "PlayPause") switch
         {
             "OpenSettings" => 1,
@@ -1184,6 +1261,7 @@ public partial class SettingsWindow : Window
         if (_onlineLyricsBox is not null) _onlineLyricsBox.IsChecked = s.OnlineLyricsEnabled;
         if (_lyricsFolderBox is not null) _lyricsFolderBox.Text = s.LyricsFolder;
         if (_autoUpdateBox is not null) _autoUpdateBox.IsChecked = s.AutoUpdateCheck;
+        if (_autoRestartOnHangBox is not null) _autoRestartOnHangBox.IsChecked = s.AutoRestartOnHang;
         _loading = false;
         UpdateLanControls();
         UpdatePairingStatus();
@@ -1200,7 +1278,9 @@ public partial class SettingsWindow : Window
         "Aurora", "Custom",
     };
 
-    private static readonly string[] ThemePresetLabels =
+    private static string[] ThemePresetLabels => ThemePresetLabelKeys.Select(UiText.T).ToArray();
+
+    private static readonly string[] ThemePresetLabelKeys =
     {
         "默认（深色玻璃）", "海洋", "森林", "日落", "霓虹", "单色", "葡萄", "天空", "玫瑰",
         "琥珀", "青柠", "青绿", "薰衣草", "绯红", "午夜", "咖啡", "樱花", "极光", "自定义",
@@ -1218,3 +1298,8 @@ public partial class SettingsWindow : Window
         };
     }
 }
+
+
+
+
+
