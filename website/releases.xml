@@ -8,21 +8,14 @@
     <language>zh-CN</language>
     <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
     <item>
-      <title>WinIslands 3.2.2 — 3.2.2</title>
-      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2</link>
-      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <category>stable</category>
-      <description>WinIslands 3.2.2（正式版 / Stable） 🗂️ 设置结构重排：取消独立的“事件”页，原有选项按用途归入更合适的页面，左侧导航更短、更直观 🌙 新增“勿扰”页：手动勿扰、定时勿扰、当前状态、一键切换、起止时间与白名单集中在一页，打开即可完整看到 🔔 通知页扩展：蓝牙与设备连接、来电与消息检测、断网与磁盘提醒、日历与 RSS 订阅、邮件提醒统一收进“通知”页的可折叠分组 🔊 音量临时提示并入“通用”页，与低电量、充电、键盘提示等瞬时提示集中在一起 🎵 “Cider”并入“歌词”页：启用开关、端口与 API Token 集中在歌词来源下方，不再单独占用一个导航页 🖼️ “媒体信息展示”并入“媒体”页：展示开关、展开页分区、卡片样式与说明文字跟媒体来源放在一起 🧭 “关于”移到设置导航最后，导航项由 15 项精简为 13 项，顺序与右侧页面完全一致 🔍 修复设置搜索框：输入框为空且获得焦点时不再显示“搜索设置…”占位文字，光标不再与提示文字重叠</description>
-    </item>
-    <item>
       <title>WinIslands 3.2.1 — 3.2.1</title>
       <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.1</link>
       <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.1</guid>
       <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
       <category>stable</category>
-      <description>WinIslands 3.2.1（正式版 / Stable） 🛠️ Windows 稳定性：新增崩溃历史、安全模式与延迟重启助手；界面连续无响应会触发恢复重启，更新器也能正确识别新版 -for-Windows 安装包 🍎 macOS 稳定性：新增界面卡死 watchdog 与插件进程树资源守卫，超过 512 MB 或持续占满单核 50% 会立即结束插件进程 📥 macOS 更新：应用内可选择对应芯片的 DMG，下载完成后校验文件大小与 SHA-256，再交给系统安装 ♿ 可访问性与本地化：常用控件补齐屏幕阅读器名称和帮助文本，支持减少动态效果；macOS 设置页可在中文与 English 之间即时切换 🧰 质量保障：新增像素级视觉回归测试与 macOS 11 验收清单；发布前通过 Windows 1096/1096、macOS Core 386/386 测试，合并覆盖率 35.69% 行 / 27.35% 分支 📦 分发与官网：新增 winget 与 Homebrew 清单；官网自动识别当前平台与架构并推荐下载，更新日志支持搜索和中英文切换 🧹 维护工具：新增本地构建产物清理脚本，支持预演模式，只清理构建缓存与旧发布包，不触碰源码和当前正式版资产</description>
-    </item>    <item>
+      <description>&gt; ⚠️ 本次构建未配置 Windows 代码签名或 Apple 公证凭据，安装时系统可能显示安全提示。 🛠️ Windows 稳定性：新增崩溃历史、安全模式与延迟重启助手；界面连续无响应会触发恢复重启，更新器也能正确识别新版 -for-Windows 安装包 🍎 macOS 稳定性：新增界面卡死 watchdog 与插件进程树资源守卫，超过 512 MB 或持续占满单核 50% 会立即结束插件进程 📥 macOS 更新：应用内可选择对应芯片的 DMG，下载完成后校验文件大小与 SHA-256，再交给系统安装 ♿ 可访问性与本地化：常用控件补齐屏幕阅读器名称和帮助文本，支持减少动态效果；macOS 设置页可在中文与 English 之间即时切换 🧰 质量保障：新增像素级视觉回归测试与 macOS 11 验收清单；发布前通过 Windows 1096/1096、macOS Core 386/386 测试，合并覆盖率 35.69% 行 / 27.35% 分支 📦 分发与官网：新增 winget 与 Homebrew 清单；官网自动识别当前平台与架构并推荐下载，更新日志支持搜索和中英文切换 🧹 维护工具：新增本地构建产物清理脚本，支持预演模式，只清理构建缓存与旧发布包，不触碰源码和当前正式版资产 🔔 设备连接通知：重写蓝牙与外接设备监控，改用 Windows 原生枚举（SetupAPI / bthprops），修复部分系统上蓝牙连接不提示的问题；新增任意 USB 外设、U 盘、移动硬盘的连接与移除提示，并可在设置中单独开关</description>
+    </item>
+    <item>
       <title>WinIslands 3.2.0 — 3.2.0</title>
       <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0</link>
       <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0</guid>
@@ -109,14 +102,6 @@
       <pubDate>Sat, 17 Oct 2026 00:00:00 GMT</pubDate>
       <category>stable</category>
       <description>WinIslands 3.1.0（正式版 / Stable） 🛡️ 稳定性大幅强化：修复了 Cider 空闲时被误判为断开、导致每 5 秒反复「连接 → 断连 → 重连」的重连风暴问题（日志中一天曾出现 2864 次连接记录）；现在只要 Cider 接口能通、只是暂无播放内容，程序就会保持连接 ⚡ Cider 响应更快：接口请求超时从 5 秒缩短到 2.5 秒，接口卡住时不再拖慢媒体信息刷新；重复的失败日志降频到每 30 秒最多一条 🖼️ 封面加载更稳：失败的封面地址进入 60 秒冷却，同一封面请求去重，不再每次轮询都重复请求刷屏日志 🧩 插件更健壮：插件进程连续失败时按 30 秒 / 1 分钟 / 2 分钟 / 5 分钟逐步退避，不再每 5 秒反复拉起一个必崩的进程；成功后自动恢复正常节奏 🧪 测试：新增 2 项 Cider 集成回归测试（空内容保持连接 / 断连正确标记）；共 601 项单元测试全绿 --- 🛡️ Major stability hardening: fixed a reconnect storm where an idle Cider (API reachable but nothing playing) was mistaken for a dropped connection, causing connect → snapshot-null → reconnect every 5s (2864 connection logs in one day). Now the app keeps the session as long as the endpoint is reachable, and only backs off + reconnects on genuine failures ⚡ Faster Cider response: HTTP timeout cut from 5s to 2.5s so a hung endpoint no longer freezes media updates; repeated snapshot-failure warnings are throttled to one per 30s</description>
-    </item>
-    <item>
-      <title>WinIslands 3.0.9 — 3.0.9</title>
-      <link>https://github.com/JudeKwong/WinIslands/releases/tag/3.0.9</link>
-      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/3.0.9</guid>
-      <pubDate>Wed, 07 Oct 2026 00:00:00 GMT</pubDate>
-      <category>stable</category>
-      <description>WinIslands 3.0.9（正式版 / Stable） 🎵 模拟声波更省电：以前每帧都要算两次正弦，现在改成固定步长的相位旋转推进，每帧只剩乘法和加法，CPU 占用更低 🎯 波形更稳：模拟波按固定步长走，暂停时冻结、恢复后接着走，系统调度偶尔卡一下也不会让波形跳变 🧪 测试：新增 3 项——相位累加与直接正弦在 1 分钟 7200 步内误差 &lt; 1e-9，旋转范数始终保持在 1 附近，输出范围与连续性检查；共 599 项单元测试全绿</description>
     </item>
   </channel>
 </rss>
