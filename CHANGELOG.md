@@ -27,7 +27,7 @@
 - ⚡ **省电模式暂停定时插件**：系统 Battery Saver 开启时跳过定时插件进程（启动时的一次运行保留），接回电源后自动恢复；仅电池供电但未开省电时不受影响
 - 🧪 **macOS 启动基准接入 CI**：macOS 11 兼容包打包后自动运行 `bench_startup.py` 并上传报告，同时修正脚本对真实可执行文件名 `WinIslands` 的解析
 
-- 🔐 **发布签名强制校验**：正式发布缺少 Windows 代码签名或 Apple 公证凭据时直接失败；Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；发布附带签名与公证报告，并纳入 `SHA256SUMS.txt`
+- 🔐 **发布签名与公证校验**：配置 Windows 代码签名与 Apple 公证凭据后，Windows 自动验证证书链、签名状态与 RFC 3161 时间戳，macOS 要求公证状态为 `Accepted` 并通过 Gatekeeper；签名与公证报告随发布提供，并纳入 `SHA256SUMS.txt`
 - 🧪 **长驻稳定性与冷启动**：新增 `--soak-minutes` 压测模式，持续采样工作集、私有内存、托管堆、线程、句柄与 CPU 并生成 JSON 报告；插件、上岛 API、日历与 RSS/邮件改为首帧后延迟启动，缩短冷启动关键路径
 - 🎨 **主题包导入/导出**：外观页可将当前颜色、字体、圆角与布局导出为 JSON，也可导入他人分享的主题包；导入采用严格字段白名单、64 KB 上限、版本与数值范围校验，不接收代码、账号、令牌、URL 或文件路径。
 - 🍎 **macOS 11 兼容**：新增 macOS 11（Big Sur）兼容包，Intel 与 Apple 芯片均可运行；现代包保持 .NET 10（要求 macOS 12 及以上），兼容包基于 .NET 7 与 Avalonia 11 构建，应用包 `LSMinimumSystemVersion` 为 11.0，且打包前逐个校验全部 Mach-O 的最低系统版本。**macOS 11 用户请下载文件名含 `macos11` 的 zip / dmg**（`-macos11-x64` / `-macos11-arm64`），发布资源同时附带独立签名报告
@@ -60,7 +60,7 @@
 - ⚡ **Scheduled plugins pause in Battery Saver**: timed plugin runs are skipped while Windows Battery Saver is on (the startup run is kept) and resume automatically on AC power; plain battery use without Battery Saver is unaffected
 - 🧪 **macOS startup benchmark in CI**: the macOS 11 bundle now runs `bench_startup.py` after packaging and uploads the report; the script now resolves the real `WinIslands` executable name
 
-- 🔐 **Enforced release signing**: official releases now fail when Windows code-signing or Apple notarization credentials are missing. Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
+- 🔐 **Release signing and notarization**: when Windows code-signing and Apple notarization credentials are configured, Windows verifies the certificate chain, signature status and RFC 3161 timestamp, macOS requires an `Accepted` notarization and passes Gatekeeper, and signature/notarization reports are published and covered by `SHA256SUMS.txt`
 - 🧪 **Soak testing and cold start**: added a `--soak-minutes` stability mode that samples working set, private memory, managed heap, threads, handles and CPU into a JSON report; plugins, the island API, calendar and RSS/mail now start after the first frame to shorten the cold-start critical path
 - 🎨 **Theme pack import/export**: the Appearance page can export colours, typography, corner radius and layout as JSON or import a shared theme pack. Imports use a strict field allow-list, 64 KB cap, schema and range validation, and never accept code, accounts, tokens, URLs or file paths.
 - 🍎 **macOS 11 support**: added Big Sur-compatible packages for both Intel and Apple Silicon. The modern build stays on .NET 10 (macOS 12+), while the legacy build uses .NET 7 and Avalonia 11 with `LSMinimumSystemVersion` 11.0 and a per-binary Mach-O minimum-version check before packaging. **On macOS 11, download the assets whose names contain `macos11`** (`-macos11-x64` / `-macos11-arm64`); a separate signature report is published alongside them

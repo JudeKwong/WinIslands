@@ -125,7 +125,7 @@ macOS 版使用系统媒体控制（Music.app / Spotify / Cider）与 `osascript
 
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
-当前程序未做商业代码签名，Windows 可能提示“未知发布者”。请从本仓库 Releases 下载，并用 Release 页面提供的 SHA256 校验文件。
+下载后可使用 Release 页面提供的 `SHA256SUMS.txt` 核对文件完整性。
 
 <details>
 <summary id="快速上手"><b>快速上手</b></summary>

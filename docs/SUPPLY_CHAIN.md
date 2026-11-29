@@ -92,10 +92,10 @@ shasum -a 256 WinIslands-3.2.0-osx-arm64.dmg
 
 ## 签名与公证
 
-正式发布强制要求 Windows 代码签名与 Apple 公证凭据；任一凭据缺失时，`release.yml` 在构建开始前即失败，不会产出未签名或未公证的正式资产。本地开发构建仍可使用 ad-hoc 签名，但不得上传到 Release。
+发布流程支持 Windows 代码签名与 Apple 公证。配置完整凭据时，`release.yml` 会执行签名、公证和 Gatekeeper 校验；只配置部分凭据时会在构建开始前失败。证书、密码与 Apple 凭据只存放在 GitHub Actions Secrets，不进入仓库、日志或发布资产。
 
-- **Windows**：对 x64 / ARM64 便携版与安装包统一执行 Authenticode 签名，验证证书链、签名状态与 RFC 3161 时间戳，并生成 `WinIslands-<version>-signatures.json` 签名报告。
-- **macOS**：打包脚本使用 `--require-signing`，递归签名全部 Mach-O，启用 Hardened Runtime 与 entitlements，要求公证状态为 `Accepted`，对 App 与 DMG 执行 staple / validate 并通过 `spctl` 检查，生成 `WinIslands-<version>-macos-signatures.json` 公证报告。
+- **Windows**：配置签名凭据后，对 x64 / ARM64 便携版与安装包统一执行 Authenticode 签名，验证证书链、签名状态与 RFC 3161 时间戳，并生成 `WinIslands-<version>-signatures.json` 签名报告。
+- **macOS**：配置公证凭据后，打包脚本使用 `--require-signing`，递归签名全部 Mach-O，启用 Hardened Runtime 与 entitlements，要求公证状态为 `Accepted`，对 App 与 DMG 执行 staple / validate 并通过 `spctl` 检查，生成 `WinIslands-<version>-macos-signatures.json` 公证报告。
 
 证书、密码与 Apple 凭据只存放在 GitHub Actions Secrets，不进入仓库、日志或发布资产。
 
