@@ -6,64 +6,211 @@
       "version": "3.2.0",
       "date": "2026-11-29",
       "channel": "stable",
-      "title": "性能优化、macOS 11 与实色界面",
+      "title": "3.2.0",
       "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0",
-      "summary": "全面性能优化与 macOS 11 支持，移除全部毛玻璃/液态玻璃，恢复清晰实色界面。",
+      "summary": "WinIslands 3.2.0（正式版 / Stable）",
       "highlights": [
-        "界面全面移除毛玻璃、液态玻璃与背景模糊，所有界面恢复实色清晰样式。",
-        "macOS 11 兼容包正式提供，Intel 与 Apple 芯片均可运行，CI 持续扫描 macOS 12+ API。",
-        "歌词、设置与通知导入导出全部异步化，UI 线程零磁盘 IO，下载、封面与日志缓存均有上限。",
-        "电池与省电模式自动降低动画帧率和后台轮询，接回电源自动恢复。",
-        "新增 macOS 逐字歌词编辑器、通知历史与主题包导入导出。",
-        "插件沙箱限制 512 MB 内存与 50% 单核 CPU，插件市场支持 ECDSA 发布者签名。"
+        "🔋 macOS 电池自动低功耗：pmset -g batt 每 30 秒在后台检测电池供电，自动把播放进度轮询降到 500 ms、时钟降到 3 s，设置内可关闭；子进程不在 UI 线程、兼容 macOS 11",
+        "🧰 macOS 插件失败退避：插件启动按 100 ms 错峰（最多 2 秒）；连续失败按 2x / 4x / 8x 退避，8 次后自动暂停并提示，成功一次自动恢复",
+        "🎛️ Stream Deck 支持 macOS 11：清单新增 macOS 11+，剪贴板动作改用系统自带的 pbpaste，并提供 install.sh",
+        "🛡️ macOS 11 全量守护：新增仓库级扫描测试，macos/src 中任何文件引入 macOS 12+ 专属 API 都会让 CI 失败",
+        "⚡ 省电只暂停定时插件：修复设置了 interval_seconds 的插件在 Battery Saver 下连启动那一次也被跳过的问题；现在启动运行始终保留，只有定时触发在省电期间推迟，且由 ShouldDeferPluginRun 统一判定并补了单元测试",
+        "🧊 移除毛玻璃与液态玻璃：设置、首次引导、媒体源检查、右键菜单、托盘菜单和手机 Web App 全部恢复普通实色背景，移除背景采样、模糊、折射与半透明玻璃层；按钮、文字和描边在高 DPI 下保持清晰完整",
+        "💾 设置与主题包异步落盘：设置窗口防抖保存改用 SettingsService.SaveAsync，主题包导入导出新增 ReadFileAsync / WriteFileAsync；落盘串行化并统一锁顺序，避免 UI 线程同步文件 IO 与并发写坏配置",
+        "📈 本机性能实测通过：win-x64 自包含发布版 44.7 MiB，冷启动 9.7 s / 热启动 4.7 s，工作集 263 MiB、私有内存 150 MiB，check-performance-budget.ps1 全部 PASS；2 分钟快速压测无内存或句柄增长"
       ]
     },
     {
       "version": "3.1.9",
-      "date": "2026-11-27",
+      "date": "2026-11-28",
       "channel": "stable",
-      "title": "运行稳定性与展开布局重做",
+      "title": "3.1.9",
       "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.9",
-      "summary": "界面健康监测、通知队列、展开状态机与插件清单校验集中上线。",
+      "summary": "WinIslands 3.1.9（正式版 / Stable）",
       "highlights": [
-        "新增界面健康监测、卡顿与卡死检测、崩溃转储与异常退出保护。",
-        "统一展开尺寸：歌词更紧凑、控制区固定底部，顶部时间与设置按钮完整显示。",
-        "通知按队列展示并自动去抖，复制成功闪电反馈，过期通知彻底清理。",
-        "插件清单校验与权限提示，支持本地 zip 与 https 导入，附 Hello World 示例。",
-        "歌词请求加入本地缓存，进度条与封面、文字不再重叠。",
-        "发布生成 CycloneDX SBOM、SHA256SUMS 与 SLSA 来源证明。"
+        "🩺 运行稳定性：新增界面健康监测、卡顿与未响应检测、崩溃转储与异常退出保护；启动与后台服务延后初始化，降低首帧卡顿",
+        "🪟 展开布局重新设计：统一各页展开尺寸，歌词字号更紧凑，播放控制固定在底部；顶部时间与设置按钮完整显示；展开 / 收起状态机重写，收起后立即保持圆角，不再出现直角闪烁",
+        "🖱️ 交互重新设计：鼠标悬停自动展开并可配置延迟，滚轮在展开页之间切换；切页动画只渲染目标页，不再闪到其他页面；快捷键支持实时冲突检测",
+        "🔔 通知重新设计：通知按队列展示并自动去抖，复制成功显示闪电反馈；过期通知彻底清理，不再残留圆形应用图标；展开模式移除通知历史；支持发送测试通知与规则 JSON 导入导出",
+        "🧩 插件体系完善：插件清单校验与权限提示，支持本地 zip 与 https 网址导入；新增 Hello World 示例、插件模板、开发指南与安全说明；设置页新增插件入口",
+        "🎵 媒体与歌词：支持相对跳转、音量、随机播放与循环模式切换；歌词请求加入本地缓存，多来源切换更稳定，进度条与封面、文字不再重叠",
+        "🔐 供应链与发布：工作流依赖固定到完整 SHA，新增 CodeQL 与 Dependabot；发布生成 CycloneDX SBOM，SHA256SUMS 覆盖 SBOM；新增性能预算门禁、冷启动基准与空闲 CPU 门禁，并为发布产物生成 SLSA 构建来源证明；支持 Windows 签名与 macOS 公证",
+        "🧹 功能精简：移除会议监测与自动勿扰、截图录音提醒、待办、番茄钟、日程与节假日倒计时、剪贴板历史、验证码识别与大文本复制进度提示"
       ]
     },
     {
       "version": "3.1.8",
-      "date": "2026-11-20",
+      "date": "2026-11-27",
       "channel": "stable",
-      "title": "插件安全体系与可访问性",
+      "title": "3.1.8",
       "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.8",
-      "summary": "插件 SHA-256 校验、作业对象沙箱、屏幕阅读器与高对比度支持。",
+      "summary": "WinIslands 3.1.8（正式版 / Stable）",
       "highlights": [
-        "插件入口必须通过 SHA-256 校验后才运行，导入前展示申请的权限。",
-        "插件进程纳入系统作业对象，单插件内存上限 1 GB，默认禁止派生子进程。",
-        "按钮、输入框与滑块自动补齐屏幕阅读器名称，通知可通过 UI Automation 播报。",
-        "高对比度模式关闭半透明光学层，改用系统颜色保证可读性。",
-        "更新包落盘后二次校验 SHA-256 与大小，失败立即删除临时文件。",
-        "升级到 .NET 10，新增 Windows x64 / ARM64 与 macOS 自动化构建。"
+        "🔐 插件安全体系：插件入口文件必须通过 SHA-256 校验后才会运行；新增「校验并信任」流程、权限白名单与工作目录逃逸防护，导入前会明确展示插件申请的权限；插件进程纳入系统作业对象沙箱，主程序退出时自动结束，单个插件内存上限 1 GB，未声明 processes 权限时禁止派生子进程",
+        "♿ 可访问性：自动为按钮、输入框、滑块等控件补齐屏幕阅读器名称和帮助文本；新通知与复制成功提示可通过 UI Automation 播报；高对比度模式下关闭半透明光学层并改用系统颜色，内容始终保持清晰可读",
+        "🔄 更新流程加固：下载完成后对落盘文件再次校验 SHA-256 与文件大小，校验失败立即删除临时文件；设置页可直接查看下载进度与校验结果，并一键重启完成安装",
+        "🧪 稳定性验证：新增连续展开/收起 2000 次压力测试、动画令牌失效测试与更新包校验测试，旧的动画回调不会再改写最终状态",
+        "⚙️ 构建与发布：升级到 .NET 10；新增 Windows x64 / ARM64 与 macOS Intel / Apple Silicon 自动化构建流水线，包含安装包、签名脚本与发布资产 SHA256 清单",
+        "📚 文档整理：更新日志按版本归档，新增常见问题、故障排查与插件安全指南，旧链接自动指向新的归档位置",
+        "✅ 质量验证：Release 编译 0 错误，全部 701 项单元测试通过；Windows x64 / ARM64 便携版与安装包已完成校验",
+        "🔐 Plugin security: plugin entry files now run only after SHA-256 verification. Added a verify-and-trust flow, a permission allow-list, and working-directory escape protection; requested permissions are shown before import. Plugin processes run inside a system job object that ends with the app, caps each plugin at 1 GB of memory, and blocks child processes unless the plugin declares the processes permission"
       ]
     },
     {
       "version": "3.1.7",
+      "date": "2026-11-22",
+      "channel": "stable",
+      "title": "3.1.7",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.7",
+      "summary": "WinIslands 3.1.7（正式版 / Stable）",
+      "highlights": [
+        "🧊 界面质感重新设计：设置、右键菜单、托盘菜单、首次引导与媒体源检查页统一为真实桌面采样的高斯毛玻璃；灵动岛与展开态保持经典纯黑，不引入液态玻璃",
+        "🖼️ 毛玻璃背景修复：新增 Windows 11 主题壁纸回退读取（TranscodedWallpaper 与缓存缩略图），注册表壁纸路径为空或系统接口拒绝访问时，仍能显示真实模糊背景",
+        "🚪 首次启动引导：新增三步引导，依次确认媒体来源、在线歌词与通知权限，并可直接检查当前播放器连接；老用户升级不会重复弹出",
+        "🔎 设置页增强：新增设置搜索、恢复默认设置、创建示例插件与插件依赖提示，查找和调试更直接",
+        "🔔 通知合并与免打扰：同一应用的连续通知合并显示并标注 ×N 次数；开启免打扰后不再弹出通知，也不会残留圆形应用图标",
+        "🧭 展开/收起稳定性：新增展开动画状态机，旧动画的延迟回调会被丢弃，连续展开、收起不再出现方形直角、尺寸错位或画面闪回",
+        "⚡ 后台活动节流：锁屏、全屏、省电模式或隐藏灵动岛时自动暂停或降频后台轮询，降低常驻资源占用",
+        "🎵 歌词与媒体页细节：歌词翻译/复制按钮改为紧凑样式；展开音乐页进度条独立占行，时间文字与封面、歌名、控制按钮不再重叠"
+      ]
+    },
+    {
+      "version": "3.1.6",
+      "date": "2026-11-22",
+      "channel": "stable",
+      "title": "3.1.6",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.6",
+      "summary": "WinIslands 3.1.6（正式版 / Stable）",
+      "highlights": [
+        "🧊 界面统一重新设计：设置窗口、右键菜单和托盘菜单改为真实桌面采样的高斯毛玻璃质感，保留细描边与轻微反光；灵动岛继续使用经典纯黑胶囊",
+        "🔔 通知体验重新设计：通知中心支持所有应用 Toast，并新增按应用名称或 AppUserModelId 的允许/禁止过滤；过期通知不再残留圆形应用图标，紧凑通知与复制轻提示重新排版",
+        "🧩 功能精简：移除会议监测与自动勿扰、截图录音提醒、待办事项、番茄钟/计时器、日程与节假日倒计时、剪贴板历史、验证码识别和大文本复制进度提示；“复杂通知规则”页面更名为“通知”",
+        "🔌 插件入口完善：设置中新增插件页，可直接打开插件管理器、插件目录和插件开发指南",
+        "🖱️ 交互重新设计：紧凑态支持鼠标悬停自动展开，展开态支持滚轮切换页面，页面切换动画平滑连贯",
+        "🎵 展开音乐页布局修正：播放进度条改为独立占行，播放时间固定在其下方，不再与专辑封面、歌名或控制按钮重叠",
+        "✅ 质量验证：Release 编译 0 错误，634 项单元测试全部通过；x64、arm64 便携版与统一安装包构建成功",
+        "🧊 Unified interface redesign: the settings window, context menu and tray menu now use real desktop-sampled Gaussian frosted glass with a fine rim and subtle sheen, while the island keeps its classic solid-black capsule"
+      ]
+    },
+    {
+      "version": "3.1.5",
+      "date": "2026-11-21",
+      "channel": "stable",
+      "title": "3.1.5",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.5",
+      "summary": "WinIslands 3.1.5（正式版 / Stable）",
+      "highlights": [
+        "🪟 展开与收起动画重新设计：宽高、圆角与裁剪区域改为同一帧统一提交，修复展开后收回时短暂变为长方形直角的问题；连续往返、快速切换和减少动态效果模式下均保持完整胶囊形状",
+        "🎵 展开页进度条布局重新设计：进度条与播放时间移到歌名/歌手下方，与专辑封面保持固定间距，彻底避免进度条、时间文字与封面重合，同时保持底部播放控制完整显示",
+        "🧩 后台监听稳定性提升：优化来电、微信/QQ 消息与系统通知监听的启动、停止和轮询生命周期，防止重复扫描、旧回调残留及查询任务叠加；设置页文本遍历改为安全遍历，降低长时间使用后无响应或崩溃的风险",
+        "✅ 质量验证：Release 编译通过，654 项单元测试全部通过；多轮展开/收起、快速切换、减少动态效果和发布版 exe 回归检查通过；新增封面与进度区域几何相交自动检测",
+        "🪟 Expand and collapse animation redesigned: width, height, corner radius and clip geometry are now committed together per frame, fixing the brief rectangular, sharp-cornered state after collapse. Repeated transitions, fast toggles and reduced-motion mode keep the full pill shape",
+        "🎵 Expanded progress layout redesigned: the progress bar and playback times now sit below the track title/artist with a fixed gap from the album cover, eliminating any overlap with the artwork or time labels while keeping the bottom playback controls fully visible",
+        "🧩 More resilient background monitoring: incoming-call, WeChat/QQ and system-notification listeners now have safer start/stop lifecycles and non-overlapping polling, preventing duplicate scans, stale callbacks and query pile-ups. Settings-page text traversal is now loop-safe, reducing the risk of unresponsiveness or crashes during long sessions",
+        "✅ Verification: Release build succeeded with all 654 unit tests passing; repeated expand/collapse, fast-toggle, reduced-motion and published-exe regression checks passed. Cover/progress overlap is now detected automatically"
+      ]
+    },
+    {
+      "version": "3.1.4",
+      "date": "2026-11-21",
+      "channel": "stable",
+      "title": "3.1.4",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.4",
+      "summary": "WinIslands 3.1.4（正式版 / Stable）",
+      "highlights": [
+        "🪟 展开布局重新设计：统一展开窗口尺寸，压缩歌词行高与间距，确保上一句、当前句、翻译、背景和声与下一句同时完整显示；顶部时间、日期、设置按钮与底部播放控制不再被裁切",
+        "🔔 通知系统重新设计：通知改为紧凑双行胶囊卡片，统一应用图标、未读红点、标题、摘要与操作按钮；通知到期后卡片和图标状态同步清理，不再残留圆形应用图标",
+        "🖱️ 交互方式升级：鼠标悬停即可展开，滚轮可横向切换页面；左右切换动画重新调校，切换过程中不再闪到其他页面",
+        "🧩 插件入口完善：设置页新增插件管理区域，可直接查看、启用与管理插件，并可从应用内打开插件开发指南",
+        "🎨 品牌与视觉更新：应用、窗口、托盘与发布资源统一使用新的 WinIslands LOGO；通知、歌词与展开卡片采用更一致的圆角、间距和层次",
+        "🪟 展开与收回稳定性修正：统一卡片、玻璃层与裁剪区域的圆角计算，连续展开、收回、快速切换和减少动态效果模式下均保持完整胶囊圆角",
+        "✅ 质量验证：Release 编译通过，654 项单元测试全部通过；展开/收起圆角回归检查通过",
+        "🪟 Expanded layout redesigned: the expanded window now uses a consistent size with tighter lyric spacing, keeping the previous line, active line, translation, backing vocals and next line fully visible. The clock, date, settings button and bottom playback controls no longer get clipped"
+      ]
+    },
+    {
+      "version": "3.1.3",
+      "date": "2026-11-20",
+      "channel": "stable",
+      "title": "3.1.3",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.3",
+      "summary": "WinIslands 3.1.3（正式版 / Stable）",
+      "highlights": [
+        "🔔 通知卡片重新设计：微信、QQ 与普通通知统一为 334×44 双行胶囊布局；重新对齐应用图标、红点、标题、摘要和操作区，长文本自动省略，避免拥挤与溢出",
+        "🎛️ 通知按钮交互统一：「查看」「关闭」统一为 20px 胶囊按钮，规范悬停底色与按压缩放反馈，紧凑态和展开态保持一致",
+        "✨ 通知动效与跳转完善：普通通知加入矢量铃铛衰减摆动；微信/QQ 通知可直接点「查看」切回对应窗口，关闭后继续展示队列中的下一条",
+        "🧩 富内容通知布局修复：纯文本通知只占用标准通知条，图片、进度、按钮和输入框等富内容才按需展开详情，避免展开高度不足或内容被裁切",
+        "🖤 展开态通知适配：展开模式使用完整黑色圆角通知卡，通知条尺寸与详情间距保持稳定",
+        "🧪 质量验证：Release 编译通过，642 项测试全部通过",
+        "🔔 Redesigned notification cards: WeChat, QQ and regular notifications now share one consistent 334×44 two-line capsule layout, with realigned app badges, unread dots, titles, summaries and action areas plus ellipsis for long text",
+        "🎛️ Unified notification buttons: View and Close are now consistent 20px capsules with matching hover colors and pressed-scale feedback in compact and expanded modes"
+      ]
+    },
+    {
+      "version": "3.1.2",
       "date": "2026-11-14",
       "channel": "stable",
-      "title": "毛玻璃质感与首次启动引导",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.7",
-      "summary": "真实桌面采样毛玻璃、三步引导、设置搜索与后台活动节流。",
+      "title": "3.1.2",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.2",
+      "summary": "WinIslands 3.1.2（正式版 / Stable）",
       "highlights": [
-        "设置、右键菜单、托盘菜单与引导页统一为真实桌面采样的高斯毛玻璃。",
-        "新增 Windows 11 壁纸回退读取，注册表路径为空时仍能显示模糊背景。",
-        "三步首次启动引导：媒体来源、在线歌词与通知权限。",
-        "设置页新增搜索、恢复默认设置、示例插件与依赖提示。",
-        "同一应用连续通知合并显示并标注 ×N，免打扰不再残留图标。",
-        "锁屏、全屏、省电或隐藏灵动岛时自动暂停或降频后台轮询。"
+        "🎨 灵动岛界面重新设计：重新设计灵动岛外观，默认使用纯黑主题，保留液态玻璃主题可选；重做时钟圆环、字号、配色、圆角与展开面板布局",
+        "📐 展开模式重做：歌词显示更小更紧凑，控制按钮统一放在底部；展开画布统一放大到 496 宽，高度按页面内容测量（最小 190），各页面尺寸一致，组件不再拥挤或显示不全",
+        "🕒 展开信息补全：展开状态下恢复顶部时间、日期与状态信息，展开/收回后不再出现显示不全",
+        "🖱️ 悬停展开：鼠标移到灵动岛上停留约 0.2 秒自动展开，移开后约 0.12 秒自动收起；单击不再切换展开，拖动、双击快捷动作与边缘缩放保持原样",
+        "🔄 切页稳定：展开模式支持鼠标滚轮和左右箭头切换页面，切换动画结束后重新测量内容高度，避免闪到旧页面或组件被裁切",
+        "🧩 设置页插件入口：设置新增“插件”分类，展示插件名称、版本、启用状态、描述、作者、权限与刷新间隔；可打开插件管理、插件目录、插件开发指南，并支持重新扫描",
+        "📘 插件开发指南：项目内新增插件开发指南并随程序嵌入，设置页可直接打开，涵盖目录结构、plugin.json 字段、stdout JSON 协议与完整示例",
+        "🔔 通知样式升级：微信、QQ、蓝牙通知改为徽章风格；支持 QQ 系统 Toast 捕获、微信/QQ 未读图标点击跳回原窗口，不读取聊天内容"
+      ]
+    },
+    {
+      "version": "3.1.1",
+      "date": "2026-10-23",
+      "channel": "stable",
+      "title": "3.1.1",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/3.1.1",
+      "summary": "WinIslands 3.1.1（正式版 / Stable）",
+      "highlights": [
+        "⚡ 歌词定位更快：一些歌词文件很长（几百上千行），现在查找当前唱到哪一行改用二分查找，不用再从头一行行扫，进度刷新更省",
+        "⏱️ 秒数显示更省刷屏：进度秒数文字只在整秒变化时才刷新（之前每 0.2 秒都重算一次），界面更省、动画更稳",
+        "🔵 蓝牙轮询不再占线程：后台检测蓝牙设备的轮询改成异步等待，不再占用后台线程空等",
+        "🧪 测试：新增 2 项——1000 行随机歌词下二分查找与原来的逐行扫描逐位一致、空歌词返回 -1；共 603 项单元测试全绿",
+        "---",
+        "⚡ Faster lyric indexing: long lyric files (hundreds to thousands of lines) now use binary search to find the active line instead of scanning from the top every 200 ms, so progress ticks are cheaper",
+        "⏱️ Less wasted UI refresh for the time label: the \"current time\" text now only re-renders when the whole second changes (previously recomputed 5x/sec), lighter refresh load, steadier animations",
+        "🔵 Non-blocking Bluetooth polling: the periodic device scan now awaits asynchronously instead of occupying a thread-pool thread with a synchronous wait"
+      ]
+    },
+    {
+      "version": "3.1.0",
+      "date": "2026-10-17",
+      "channel": "stable",
+      "title": "3.1.0",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/3.1.0",
+      "summary": "WinIslands 3.1.0（正式版 / Stable）",
+      "highlights": [
+        "🛡️ 稳定性大幅强化：修复了 Cider 空闲时被误判为断开、导致每 5 秒反复「连接 → 断连 → 重连」的重连风暴问题（日志中一天曾出现 2864 次连接记录）；现在只要 Cider 接口能通、只是暂无播放内容，程序就会保持连接",
+        "⚡ Cider 响应更快：接口请求超时从 5 秒缩短到 2.5 秒，接口卡住时不再拖慢媒体信息刷新；重复的失败日志降频到每 30 秒最多一条",
+        "🖼️ 封面加载更稳：失败的封面地址进入 60 秒冷却，同一封面请求去重，不再每次轮询都重复请求刷屏日志",
+        "🧩 插件更健壮：插件进程连续失败时按 30 秒 / 1 分钟 / 2 分钟 / 5 分钟逐步退避，不再每 5 秒反复拉起一个必崩的进程；成功后自动恢复正常节奏",
+        "🧪 测试：新增 2 项 Cider 集成回归测试（空内容保持连接 / 断连正确标记）；共 601 项单元测试全绿",
+        "---",
+        "🛡️ Major stability hardening: fixed a reconnect storm where an idle Cider (API reachable but nothing playing) was mistaken for a dropped connection, causing connect → snapshot-null → reconnect every 5s (2864 connection logs in one day). Now the app keeps the session as long as the endpoint is reachable, and only backs off + reconnects on genuine failures",
+        "⚡ Faster Cider response: HTTP timeout cut from 5s to 2.5s so a hung endpoint no longer freezes media updates; repeated snapshot-failure warnings are throttled to one per 30s"
+      ]
+    },
+    {
+      "version": "3.0.9",
+      "date": "2026-10-07",
+      "channel": "stable",
+      "title": "3.0.9",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/3.0.9",
+      "summary": "WinIslands 3.0.9（正式版 / Stable）",
+      "highlights": [
+        "🎵 模拟声波更省电：以前每帧都要算两次正弦，现在改成固定步长的相位旋转推进，每帧只剩乘法和加法，CPU 占用更低",
+        "🎯 波形更稳：模拟波按固定步长走，暂停时冻结、恢复后接着走，系统调度偶尔卡一下也不会让波形跳变",
+        "🧪 测试：新增 3 项——相位累加与直接正弦在 1 分钟 7200 步内误差 < 1e-9，旋转范数始终保持在 1 附近，输出范围与连续性检查；共 599 项单元测试全绿"
       ]
     }
   ]
