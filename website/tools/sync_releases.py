@@ -47,20 +47,40 @@ def clean_line(line: str) -> str:
     return line.strip()
 
 
+def is_notice(line: str) -> bool:
+    """Blockquote notices (for example the unsigned-build warning) are not content."""
+    return line.strip().startswith(">")
+
+
 def summarize(body: str) -> tuple[str, list[str]]:
     """Return (summary, highlights) from a markdown release body."""
-    lines = [clean_line(line) for line in (body or "").splitlines()]
+    content = [line for line in (body or "").splitlines() if not is_notice(line)]
+    lines = [clean_line(line) for line in content]
     lines = [line for line in lines if line]
-    highlights = [line for line in lines if line.startswith(("-", "*")) is False][1:6]
-    # Prefer explicit bullet lists; fall back to the first few non-heading lines.
+    # Prefer explicit bullet lists; fall back to the lines after the title.
     bullets = [
         clean_line(raw)
-        for raw in (body or "").splitlines()
+        for raw in content
         if raw.strip().startswith(("-", "*", "+"))
     ]
     bullets = [line for line in bullets if line][:8]
     summary = lines[0] if lines else ""
-    return summary[:200], bullets or highlights[:4]
+    return summary[:200], bullets or lines[1:5]
+
+
+def load_existing() -> dict[str, dict]:
+    """Load the current feed so curated translations survive a resync."""
+    if not JSON_PATH.exists():
+        return {}
+    try:
+        data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {
+        entry.get("version"): entry
+        for entry in data.get("releases", [])
+        if isinstance(entry, dict) and entry.get("version")
+    }
 
 
 def to_entry(release: dict) -> dict:
@@ -141,7 +161,13 @@ def main() -> int:
     except Exception as error:  # network / API failure must never block a release
         print(f"warning: could not fetch GitHub releases: {error}", file=sys.stderr)
         return 0
+    existing = load_existing()
     entries = [to_entry(r) for r in releases if not r.get("draft")]
+    for entry in entries:
+        previous = existing.get(entry["version"]) or {}
+        for key in ("titleEn", "summaryEn", "highlightsEn"):
+            if key in previous:
+                entry[key] = previous[key]
     entries = entries[:MAX_RELEASES]
     write_json(entries)
     write_xml(entries)

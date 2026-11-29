@@ -1,0 +1,15 @@
+﻿# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: JudeKwong.WinIslands
+PackageVersion: 3.2.2
+InstallerType: inno
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/JudeKwong/WinIslands/releases/download/v3.2.2/WinIslands-3.2.2-for-Windows.exe
+    InstallerSha256: 238C25230C4107C0A7C4609E2EF74D62A77CDD7159955BF76533C2F5E848434B
+ManifestType: installer
+ManifestVersion: 1.9.0

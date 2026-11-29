@@ -8,7 +8,7 @@
       "channel": "stable",
       "title": "3.2.2",
       "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2",
-      "summary": "> ⚠️ 本次构建未配置 Windows 代码签名或 Apple 公证凭据，安装时系统可能显示安全提示。",
+      "summary": "WinIslands 3.2.2（正式版 / Stable）",
       "highlights": [
         "🗂️ 设置结构重排：取消独立的“事件”页，原有选项按用途归入更合适的页面，左侧导航更短、更直观",
         "🌙 新增“勿扰”页：手动勿扰、定时勿扰、当前状态、一键切换、起止时间与白名单集中在一页，打开即可完整看到",
@@ -18,6 +18,18 @@
         "🖼️ “媒体信息展示”并入“媒体”页：展示开关、展开页分区、卡片样式与说明文字跟媒体来源放在一起",
         "🧭 “关于”移到设置导航最后，导航项由 15 项精简为 13 项，顺序与右侧页面完全一致",
         "🔍 修复设置搜索框：输入框为空且获得焦点时不再显示“搜索设置…”占位文字，光标不再与提示文字重叠"
+      ],
+      "titleEn": "3.2.2",
+      "summaryEn": "WinIslands 3.2.2 (Stable)",
+      "highlightsEn": [
+        "🗂️ Settings reorganized: the standalone Events page is gone and its options now live on the pages they belong to, so the left navigation is shorter and clearer",
+        "🌙 New Do Not Disturb page: manual DND, scheduled DND, live status, one-click toggle, start/end hours and the allowlist are all on one screen",
+        "🔔 Notifications page expanded: Bluetooth and device connections, call/message detection, network and disk alerts, calendar/RSS subscriptions and mail alerts are grouped as collapsible cards",
+        "🔊 Volume overlay settings moved to General, next to the low-battery, charging and keyboard overlays",
+        "🎵 Cider settings now live on the Lyrics page: enable switch, port and API token sit right under the lyric source options instead of taking a whole navigation entry",
+        "🖼️ Media info display now lives on the Media page: the display switch, expanded-page sections, card style and notes sit next to the media source settings",
+        "🧭 About moved to the very end of settings navigation; navigation shrinks from 15 entries to 13 and matches the page order exactly",
+        "🔍 Settings search fixed: the 'Search settings...' watermark no longer shows while the empty box has focus, so the caret and hint text no longer overlap"
       ]
     },
     {
@@ -26,7 +38,7 @@
       "channel": "stable",
       "title": "3.2.1",
       "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.1",
-      "summary": "> ⚠️ 本次构建未配置 Windows 代码签名或 Apple 公证凭据，安装时系统可能显示安全提示。",
+      "summary": "WinIslands 3.2.1（正式版 / Stable）",
       "highlights": [
         "🛠️ Windows 稳定性：新增崩溃历史、安全模式与延迟重启助手；界面连续无响应会触发恢复重启，更新器也能正确识别新版 -for-Windows 安装包",
         "🍎 macOS 稳定性：新增界面卡死 watchdog 与插件进程树资源守卫，超过 512 MB 或持续占满单核 50% 会立即结束插件进程",
@@ -36,6 +48,18 @@
         "📦 分发与官网：新增 winget 与 Homebrew 清单；官网自动识别当前平台与架构并推荐下载，更新日志支持搜索和中英文切换",
         "🧹 维护工具：新增本地构建产物清理脚本，支持预演模式，只清理构建缓存与旧发布包，不触碰源码和当前正式版资产",
         "🔔 设备连接通知：重写蓝牙与外接设备监控，改用 Windows 原生枚举（SetupAPI / bthprops），修复部分系统上蓝牙连接不提示的问题；新增任意 USB 外设、U 盘、移动硬盘的连接与移除提示，并可在设置中单独开关"
+      ],
+      "titleEn": "3.2.1",
+      "summaryEn": "WinIslands 3.2.1 (Stable)",
+      "highlightsEn": [
+        "🛠️ Windows stability: added crash history, safe mode and a delayed restart helper. Repeated UI unresponsiveness now triggers recovery restart, and the updater recognizes the current `-for-Windows` installer asset",
+        "🍎 macOS stability: added a UI hang watchdog and a plugin process-tree resource guard that stops a plugin immediately after it exceeds 512 MB or sustains 50% of one CPU core",
+        "📥 macOS updates: the app can select the DMG for the current chip, verify file size and SHA-256 after download, and then hand it to the system installer",
+        "♿ Accessibility and localization: common controls now expose screen-reader names and help text, reduced motion is supported, and the macOS Settings window switches instantly between Chinese and English",
+        "🧰 Quality: added pixel-level visual regression tests and a macOS 11 QA checklist. Release validation passed 1096/1096 Windows tests and 386/386 macOS Core tests, with 35.69% line / 27.35% branch combined coverage",
+        "📦 Distribution and website: added winget and Homebrew manifests. The website detects the current platform and architecture, while release notes support search plus Chinese/English switching",
+        "🧹 Maintenance: added a local build-artifact cleanup script with dry-run support that only removes build caches and old release bundles, never source files or current release assets",
+        "🔔 Device connection notifications: Bluetooth and external device monitoring now uses native Windows enumeration (SetupAPI / bthprops), fixing missing Bluetooth connection alerts on some systems. Any USB peripheral, flash drive or external disk now raises connect and remove notifications, each with its own switch"
       ]
     },
     {
@@ -54,6 +78,18 @@
         "🧊 移除毛玻璃与液态玻璃：设置、首次引导、媒体源检查、右键菜单、托盘菜单和手机 Web App 全部恢复普通实色背景，移除背景采样、模糊、折射与半透明玻璃层；按钮、文字和描边在高 DPI 下保持清晰完整",
         "💾 设置与主题包异步落盘：设置窗口防抖保存改用 SettingsService.SaveAsync，主题包导入导出新增 ReadFileAsync / WriteFileAsync；落盘串行化并统一锁顺序，避免 UI 线程同步文件 IO 与并发写坏配置",
         "📈 本机性能实测通过：win-x64 自包含发布版 44.7 MiB，冷启动 9.7 s / 热启动 4.7 s，工作集 263 MiB、私有内存 150 MiB，check-performance-budget.ps1 全部 PASS；2 分钟快速压测无内存或句柄增长"
+      ],
+      "titleEn": "3.2.0",
+      "summaryEn": "WinIslands 3.2.0 (Stable)",
+      "highlightsEn": [
+        "macOS battery-aware low power mode: `pmset -g batt` checks for battery power every 30 seconds in the background, then reduces playback polling to 500 ms and clock updates to 3 seconds. This can be disabled in Settings, runs off the UI thread and remains compatible with macOS 11",
+        "macOS plugin failure backoff: plugin starts are staggered by 100 ms (up to 2 seconds); repeated failures back off at 2x / 4x / 8x, pause automatically after eight failures with a notice, and recover after one successful run",
+        "Stream Deck support for macOS 11: the manifest now lists macOS 11+, clipboard actions use the built-in `pbpaste`, and an `install.sh` script is included",
+        "Full macOS 11 guard: a repository-level scan test now fails CI if any file under `macos/src` introduces a macOS 12+ only API",
+        "Battery Saver now defers only scheduled plugins: fixed plugins with `interval_seconds` being skipped even on their initial run under Battery Saver. Initial runs are always preserved, while scheduled triggers are deferred only during power saving, with the decision centralized in `ShouldDeferPluginRun` and covered by unit tests",
+        "Frosted and liquid glass removed: Settings, onboarding, media source checks, context menus, tray menus and the mobile web app now use solid backgrounds. Background sampling, blur, refraction and translucent glass layers were removed, keeping buttons, text and borders crisp at high DPI",
+        "Async settings and theme persistence: debounced settings saves now use `SettingsService.SaveAsync`; theme import and export gained `ReadFileAsync` / `WriteFileAsync`. Writes are serialized with a consistent lock order, avoiding synchronous file I/O on the UI thread and concurrent configuration corruption",
+        "Local performance budget passed: the self-contained win-x64 build is 44.7 MiB with a 9.7 s cold start / 4.7 s warm start, 263 MiB working set and 150 MiB private memory. `check-performance-budget.ps1` passes every check, and a two-minute stress run showed no memory or handle growth"
       ]
     },
     {
@@ -72,6 +108,18 @@
         "🎵 媒体与歌词：支持相对跳转、音量、随机播放与循环模式切换；歌词请求加入本地缓存，多来源切换更稳定，进度条与封面、文字不再重叠",
         "🔐 供应链与发布：工作流依赖固定到完整 SHA，新增 CodeQL 与 Dependabot；发布生成 CycloneDX SBOM，SHA256SUMS 覆盖 SBOM；新增性能预算门禁、冷启动基准与空闲 CPU 门禁，并为发布产物生成 SLSA 构建来源证明；支持 Windows 签名与 macOS 公证",
         "🧹 功能精简：移除会议监测与自动勿扰、截图录音提醒、待办、番茄钟、日程与节假日倒计时、剪贴板历史、验证码识别与大文本复制进度提示"
+      ],
+      "titleEn": "3.1.9",
+      "summaryEn": "WinIslands 3.1.9 (Stable)",
+      "highlightsEn": [
+        "Runtime stability: added UI health monitoring, stall and unresponsive detection, crash dumps and abnormal-exit protection. Startup and background services initialize later to reduce first-frame stalls",
+        "Expanded layout redesigned: all expanded pages now share one size, lyrics use a tighter type scale, and playback controls stay pinned to the bottom. The top clock and settings button are fully visible. The expand/collapse state machine was rewritten so the rounded shape remains stable immediately after collapse without sharp-corner flashes",
+        "Interaction redesigned: hovering the island expands it after a configurable delay, and the mouse wheel switches expanded pages. Page transitions render only the target page instead of flashing other pages, and shortcuts gained live conflict detection",
+        "Notifications redesigned: notifications are queued with debouncing, successful copies show a lightning confirmation, expired notifications are fully removed without leaving a circular app icon, notification history was removed from expanded mode, and test notifications plus JSON rule import/export are supported",
+        "Plugin system improved: plugin manifests are validated with permission prompts, and local zip or HTTPS imports are supported. Added a Hello World example, plugin template, developer guide and security notes, plus a plugin entry in Settings",
+        "Media and lyrics: added relative seeking, volume, shuffle and repeat controls. Lyric requests now use a local cache, multi-source switching is more reliable, and the progress bar no longer overlaps the cover or text",
+        "Supply chain and releases: workflow dependencies are pinned to full SHAs, with CodeQL and Dependabot enabled. Releases include a CycloneDX SBOM and SHA256SUMS coverage for the SBOM. Added performance-budget, cold-start and idle-CPU gates plus SLSA provenance for release artifacts, and Windows signing / macOS notarization support",
+        "Feature cleanup: removed meeting detection and automatic Do Not Disturb, screenshot and recording reminders, to-dos, Pomodoro timers, calendar and holiday countdowns, clipboard history, verification-code detection and large-text copy progress"
       ]
     },
     {
@@ -90,6 +138,17 @@
         "📚 文档整理：更新日志按版本归档，新增常见问题、故障排查与插件安全指南，旧链接自动指向新的归档位置",
         "✅ 质量验证：Release 编译 0 错误，全部 701 项单元测试通过；Windows x64 / ARM64 便携版与安装包已完成校验",
         "🔐 Plugin security: plugin entry files now run only after SHA-256 verification. Added a verify-and-trust flow, a permission allow-list, and working-directory escape protection; requested permissions are shown before import. Plugin processes run inside a system job object that ends with the app, caps each plugin at 1 GB of memory, and blocks child processes unless the plugin declares the processes permission"
+      ],
+      "titleEn": "3.1.8",
+      "summaryEn": "WinIslands 3.1.8 (Stable)",
+      "highlightsEn": [
+        "Plugin security model: plugin entry files now run only after SHA-256 verification. Added a verify-and-trust flow, permission allow-list and working-directory escape protection; requested permissions are shown before import. Plugin processes run in a system job object that ends with the app, each plugin is capped at 1 GB of memory, and child processes are blocked unless the plugin declares the processes permission",
+        "Accessibility: buttons, inputs and sliders now receive screen-reader names and help text. New notifications and copy confirmations can be announced through UI Automation. High-contrast mode removes translucent optical layers and uses system colors so content stays readable",
+        "Updater hardening: downloaded files are rechecked for SHA-256 and size; failed checks delete the temporary file immediately. Settings shows download progress and verification results, with a one-click restart to finish installation",
+        "Stability verification: added a 2,000-cycle expand/collapse stress test, animation-token invalidation tests and update-package verification tests. Stale animation callbacks can no longer overwrite the final state",
+        "Build and release: upgraded to .NET 10. Added automated Windows x64 / ARM64 and macOS Intel / Apple Silicon pipelines, including installers, signing scripts and SHA256 manifests for release assets",
+        "Documentation: release notes are archived by version, with new FAQ, troubleshooting and plugin security guides; old links redirect to the new archive locations",
+        "Quality verification: Release build completed with zero errors and all 701 unit tests passed; Windows x64 / ARM64 portable builds and installers were verified"
       ]
     },
     {
@@ -108,6 +167,18 @@
         "🧭 展开/收起稳定性：新增展开动画状态机，旧动画的延迟回调会被丢弃，连续展开、收起不再出现方形直角、尺寸错位或画面闪回",
         "⚡ 后台活动节流：锁屏、全屏、省电模式或隐藏灵动岛时自动暂停或降频后台轮询，降低常驻资源占用",
         "🎵 歌词与媒体页细节：歌词翻译/复制按钮改为紧凑样式；展开音乐页进度条独立占行，时间文字与封面、歌名、控制按钮不再重叠"
+      ],
+      "titleEn": "3.1.7",
+      "summaryEn": "WinIslands 3.1.7 (Stable)",
+      "highlightsEn": [
+        "Interface materials redesigned: Settings, context menus, tray menus, onboarding and media source checks now use real desktop-sampled Gaussian frosted glass. The island and expanded mode keep their classic solid black surface without liquid glass",
+        "Frosted background fixes: added Windows 11 wallpaper fallbacks through TranscodedWallpaper and cached thumbnails, so a real blurred background still appears when the registry wallpaper path is empty or the system API denies access",
+        "First-run onboarding: a three-step guide confirms media source, online lyrics and notification permissions, and can check the current player connection. Existing users do not see it again after upgrading",
+        "Settings improvements: added Settings search, restore defaults, sample plugin creation and plugin dependency hints for faster discovery and debugging",
+        "Notification grouping and Do Not Disturb: consecutive notifications from the same app are grouped with an ×N count. Do Not Disturb suppresses notifications without leaving a circular app icon behind",
+        "Expand/collapse stability: a new animation state machine discards late callbacks from older animations, so repeated expansion and collapse no longer produce square corners, size jumps or visual flashes",
+        "Background activity throttling: polling pauses or slows when the screen is locked, an app is fullscreen, power saving is active or the island is hidden, reducing idle resource use",
+        "Lyrics and media details: lyric translate/copy actions use a compact style. The expanded music page gives the progress bar its own row so times, artwork, title and controls no longer overlap"
       ]
     },
     {
@@ -126,6 +197,17 @@
         "🎵 展开音乐页布局修正：播放进度条改为独立占行，播放时间固定在其下方，不再与专辑封面、歌名或控制按钮重叠",
         "✅ 质量验证：Release 编译 0 错误，634 项单元测试全部通过；x64、arm64 便携版与统一安装包构建成功",
         "🧊 Unified interface redesign: the settings window, context menu and tray menu now use real desktop-sampled Gaussian frosted glass with a fine rim and subtle sheen, while the island keeps its classic solid-black capsule"
+      ],
+      "titleEn": "3.1.6",
+      "summaryEn": "WinIslands 3.1.6 (Stable)",
+      "highlightsEn": [
+        "Unified interface redesign: the settings window, context menu and tray menu now use real desktop-sampled Gaussian frosted glass with a fine rim and subtle sheen, while the island keeps its classic solid-black capsule",
+        "Notification experience redesigned: Notification Center supports Toasts from all apps, with allow/block filters by app name or AppUserModelId. Expired notifications no longer leave a circular app icon, and compact notifications plus copy toasts were re-laid out",
+        "Feature cleanup: removed meeting detection and automatic Do Not Disturb, screenshot and recording reminders, to-dos, Pomodoro timers, calendar and holiday countdowns, clipboard history, verification-code detection and large-text copy progress. Renamed “Complex Notification Rules” to “Notifications”",
+        "Plugin entry improved: Settings now includes a Plugin page that opens the plugin manager, plugin folder and plugin developer guide",
+        "Interaction redesigned: compact mode expands on hover and expanded mode switches pages with the mouse wheel, with smooth page transitions",
+        "Expanded music layout fixed: the progress bar has its own row and playback times sit directly below it, no longer overlapping the album cover, title or controls",
+        "Quality verification: Release build completed with zero errors and all 634 unit tests passed; x64, arm64 portable builds and the unified installer were produced successfully"
       ]
     },
     {
@@ -144,6 +226,14 @@
         "🎵 Expanded progress layout redesigned: the progress bar and playback times now sit below the track title/artist with a fixed gap from the album cover, eliminating any overlap with the artwork or time labels while keeping the bottom playback controls fully visible",
         "🧩 More resilient background monitoring: incoming-call, WeChat/QQ and system-notification listeners now have safer start/stop lifecycles and non-overlapping polling, preventing duplicate scans, stale callbacks and query pile-ups. Settings-page text traversal is now loop-safe, reducing the risk of unresponsiveness or crashes during long sessions",
         "✅ Verification: Release build succeeded with all 654 unit tests passing; repeated expand/collapse, fast-toggle, reduced-motion and published-exe regression checks passed. Cover/progress overlap is now detected automatically"
+      ],
+      "titleEn": "3.1.5",
+      "summaryEn": "WinIslands 3.1.5 (Stable)",
+      "highlightsEn": [
+        "Expand/collapse animation redesigned: width, height, corner radius and clip geometry are committed together per frame, fixing the brief rectangular, sharp-cornered state after collapse. Repeated transitions, fast toggles and reduced-motion mode keep the full pill shape",
+        "Expanded progress layout redesigned: the progress bar and playback times now sit below the track title/artist with a fixed gap from the album cover, eliminating overlap with the artwork or time labels while keeping the bottom playback controls fully visible",
+        "More resilient background monitoring: incoming-call, WeChat/QQ and system-notification listeners now have safer start/stop lifecycles and non-overlapping polling, preventing duplicate scans, stale callbacks and query pile-ups. Settings-page text traversal is loop-safe, reducing the risk of unresponsiveness or crashes during long sessions",
+        "Verification: Release build succeeded with all 654 unit tests passing; repeated expand/collapse, fast-toggle, reduced-motion and published-exe regression checks passed. Cover/progress overlap is now detected automatically"
       ]
     },
     {
@@ -162,6 +252,17 @@
         "🪟 展开与收回稳定性修正：统一卡片、玻璃层与裁剪区域的圆角计算，连续展开、收回、快速切换和减少动态效果模式下均保持完整胶囊圆角",
         "✅ 质量验证：Release 编译通过，654 项单元测试全部通过；展开/收起圆角回归检查通过",
         "🪟 Expanded layout redesigned: the expanded window now uses a consistent size with tighter lyric spacing, keeping the previous line, active line, translation, backing vocals and next line fully visible. The clock, date, settings button and bottom playback controls no longer get clipped"
+      ],
+      "titleEn": "3.1.4",
+      "summaryEn": "WinIslands 3.1.4 (Stable)",
+      "highlightsEn": [
+        "Expanded layout redesigned: the expanded window now uses a consistent size with tighter lyric spacing, keeping the previous line, active line, translation, backing vocals and next line fully visible. The clock, date, settings button and bottom playback controls no longer get clipped",
+        "Notification system redesigned: notifications use compact two-line capsule cards with aligned app icons, unread dots, titles, summaries and action buttons. Expired notifications remove both the card and icon state without leaving a circular app icon",
+        "Interaction upgraded: hovering expands the island and the mouse wheel switches pages horizontally. Left/right transition animations were retuned so switching no longer flashes other pages",
+        "Plugin entry improved: Settings includes a plugin management area to view, enable and manage plugins, and opens the developer guide from inside the app",
+        "Brand and visual update: the app, windows, tray and release assets now use the new WinIslands logo; notifications, lyrics and expanded cards share more consistent radii, spacing and hierarchy",
+        "Expand/collapse stability fixed: card, glass and clip radii now use the same calculation, preserving the full pill shape through repeated expansion, collapse, fast switching and reduced-motion mode",
+        "Quality verification: Release build succeeded with all 654 unit tests passing; expand/collapse corner-radius regression checks passed"
       ]
     },
     {
@@ -180,6 +281,16 @@
         "🧪 质量验证：Release 编译通过，642 项测试全部通过",
         "🔔 Redesigned notification cards: WeChat, QQ and regular notifications now share one consistent 334×44 two-line capsule layout, with realigned app badges, unread dots, titles, summaries and action areas plus ellipsis for long text",
         "🎛️ Unified notification buttons: View and Close are now consistent 20px capsules with matching hover colors and pressed-scale feedback in compact and expanded modes"
+      ],
+      "titleEn": "3.1.3",
+      "summaryEn": "WinIslands 3.1.3 (Stable)",
+      "highlightsEn": [
+        "Notification cards redesigned: WeChat, QQ and regular notifications now share one consistent 334×44 two-line capsule layout, with realigned app badges, unread dots, titles, summaries and action areas plus ellipsis for long text",
+        "Notification button interactions unified: View and Close are now consistent 20 px capsules with matching hover colors and pressed-scale feedback in compact and expanded modes",
+        "Notification motion and navigation improved: regular notifications use a vector bell with a damped swing; WeChat/QQ notifications can return to the app window through View, and closing one advances to the next queued notification",
+        "Rich notification layout fixed: text-only notifications use only the standard notification row, while images, progress, buttons and inputs expand details only when needed, preventing undersized or clipped content",
+        "Expanded notification support: expanded mode uses a complete black rounded notification card with stable row and detail spacing",
+        "Quality verification: Release build succeeded with all 642 tests passing"
       ]
     },
     {
@@ -198,6 +309,18 @@
         "🧩 设置页插件入口：设置新增“插件”分类，展示插件名称、版本、启用状态、描述、作者、权限与刷新间隔；可打开插件管理、插件目录、插件开发指南，并支持重新扫描",
         "📘 插件开发指南：项目内新增插件开发指南并随程序嵌入，设置页可直接打开，涵盖目录结构、plugin.json 字段、stdout JSON 协议与完整示例",
         "🔔 通知样式升级：微信、QQ、蓝牙通知改为徽章风格；支持 QQ 系统 Toast 捕获、微信/QQ 未读图标点击跳回原窗口，不读取聊天内容"
+      ],
+      "titleEn": "3.1.2",
+      "summaryEn": "WinIslands 3.1.2 (Stable)",
+      "highlightsEn": [
+        "Island interface redesigned: a new visual design with a solid black default and an optional liquid-glass theme, including a rebuilt clock ring, type scale, colors, corner radii and expanded panel layout",
+        "Expanded mode rebuilt: lyrics are smaller and tighter, controls sit together at the bottom, and every expanded page uses the same 496 px canvas with content-measured height (minimum 190), so components are no longer cramped or clipped",
+        "Expanded information restored: the top clock, date and status remain visible in expanded mode, and the layout no longer becomes incomplete after expanding and collapsing",
+        "Hover to expand: resting the pointer on the island expands it after about 0.2 seconds and collapses it about 0.12 seconds after leaving. A single click no longer toggles expansion; dragging, double-click actions and edge resizing are unchanged",
+        "Stable page switching: the mouse wheel and left/right keys switch expanded pages, and content height is measured again after the transition, preventing flashes to stale pages or clipped components",
+        "Plugin entry in Settings: a new Plugin category lists name, version, enabled state, description, author, permissions and refresh interval, with buttons for the plugin manager, plugin folder, developer guide and rescan",
+        "Plugin developer guide: a new embedded guide covers folder structure, plugin.json fields, the stdout JSON protocol and a complete example, and opens directly from Settings",
+        "Notification styling upgrade: WeChat, QQ and Bluetooth notifications use badge styling; QQ system Toasts can be captured, and clicking the WeChat/QQ unread icon returns to the original window without reading chat contents"
       ]
     },
     {
@@ -216,6 +339,14 @@
         "⚡ Faster lyric indexing: long lyric files (hundreds to thousands of lines) now use binary search to find the active line instead of scanning from the top every 200 ms, so progress ticks are cheaper",
         "⏱️ Less wasted UI refresh for the time label: the \"current time\" text now only re-renders when the whole second changes (previously recomputed 5x/sec), lighter refresh load, steadier animations",
         "🔵 Non-blocking Bluetooth polling: the periodic device scan now awaits asynchronously instead of occupying a thread-pool thread with a synchronous wait"
+      ],
+      "titleEn": "3.1.1",
+      "summaryEn": "WinIslands 3.1.1 (Stable)",
+      "highlightsEn": [
+        "Faster lyric indexing: long lyric files (hundreds to thousands of lines) now use binary search to find the active line instead of scanning from the top, reducing work on every progress tick",
+        "Less wasted UI refresh for the time label: the current-time text now updates only when the whole second changes (previously recomputed five times per second), reducing redraws and keeping animations steadier",
+        "Non-blocking Bluetooth polling: the periodic device scan now awaits asynchronously instead of occupying a thread-pool thread with a synchronous wait",
+        "Testing: added two tests covering binary search versus line-by-line scanning on 1,000 random lyric lines and returning -1 for empty lyrics; all 603 unit tests passed"
       ]
     }
   ]

@@ -1,0 +1,22 @@
+﻿# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: JudeKwong.WinIslands
+PackageVersion: 3.2.2
+PackageLocale: en-US
+Publisher: JudeKwong
+PublisherUrl: https://github.com/JudeKwong
+PublisherSupportUrl: https://github.com/JudeKwong/WinIslands/issues
+PackageName: WinIslands
+PackageUrl: https://github.com/JudeKwong/WinIslands
+License: MIT
+LicenseUrl: https://github.com/JudeKwong/WinIslands/blob/main/LICENSE
+ShortDescription: A Dynamic Island for Windows with media controls, lyrics, notifications and plugins.
+Description: WinIslands is a Dynamic Island style desktop widget with media controls, word-by-word lyrics, notification cards, a local push API, plugins and menu bar style presence.
+Moniker: winislands
+Tags:
+  - dynamic-island
+  - media
+  - lyrics
+  - notification
+ReleaseNotesUrl: https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0
