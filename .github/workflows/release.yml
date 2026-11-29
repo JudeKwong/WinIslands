@@ -1,4 +1,4 @@
-name: Release
+ï»¿name: Release
 
 on:
   push:
@@ -338,7 +338,7 @@ jobs:
         run: |
           version='${{ needs.validate.outputs.version }}'
           awk -v v="$version" '
-            $0 ~ ("^## WinIslands " v "£¨") { capture = 1 }
+            $0 ~ ("^## WinIslands " v "ï¼ˆ") { capture = 1 }
             capture && $0 ~ "^## WinIslands " && $0 !~ ("^## WinIslands " v) { exit }
             capture { print }
           ' CHANGELOG.md > artifacts/release-body.md
@@ -354,21 +354,42 @@ jobs:
             ! -name 'SHA256SUMS.txt' \
             -printf '%f\0' | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Create release and upload assets
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: WinIslands ${{ needs.validate.outputs.version }}
-          body_path: artifacts/release-body.md
-          generate_release_notes: false
-          files: |
-            artifacts/WinIslands-${{ needs.validate.outputs.version }} for Windows.exe
-            artifacts/WinIslands-${{ needs.validate.outputs.version }} for MacOS.dmg
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-signatures.json
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
-            artifacts/SHA256SUMS.txt
-          fail_on_unmatched_files: true
+      - name: Ensure release exists
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag='${{ env.RELEASE_TAG }}'
+          title='WinIslands ${{ needs.validate.outputs.version }}'
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file artifacts/release-body.md
+          else
+            gh release create "$tag" --title "$title" --notes-file artifacts/release-body.md
+          fi
+      - name: Upload release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag='${{ env.RELEASE_TAG }}'
+          version='${{ needs.validate.outputs.version }}'
+          assets=(
+            "artifacts/WinIslands-$version for Windows.exe"
+            "artifacts/WinIslands-$version for MacOS.dmg"
+            "artifacts/WinIslands-$version-sbom.cdx.json"
+            "artifacts/WinIslands-$version-signatures.json"
+            "artifacts/WinIslands-$version-macos-signatures.json"
+            "artifacts/SHA256SUMS.txt"
+          )
+          for asset in "${assets[@]}"; do
+            if [ ! -f "$asset" ]; then
+              echo "::error::Missing release asset: $asset"
+              exit 1
+            fi
+            gh release upload "$tag" "$asset" --clobber
+          done
       - name: Remove obsolete release assets
         shell: bash
         env:
