@@ -1,4 +1,4 @@
-ï»¿name: Release
+name: Release
 
 on:
   push:
@@ -338,7 +338,7 @@ jobs:
         run: |
           version='${{ needs.validate.outputs.version }}'
           awk -v v="$version" '
-            $0 ~ ("^## WinIslands " v "ï¼ˆ") { capture = 1 }
+            $0 ~ ("^## WinIslands " v "£¨") { capture = 1 }
             capture && $0 ~ "^## WinIslands " && $0 !~ ("^## WinIslands " v) { exit }
             capture { print }
           ' CHANGELOG.md > artifacts/release-body.md
@@ -349,7 +349,10 @@ jobs:
         shell: bash
         run: |
           cd artifacts
-          find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.cdx.json' -o -name '*signatures.json' \) ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS.txt
+          find . -maxdepth 1 -type f \
+            \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.cdx.json' -o -name '*signatures.json' \) \
+            ! -name 'SHA256SUMS.txt' \
+            -printf '%f\0' | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create release and upload assets
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
