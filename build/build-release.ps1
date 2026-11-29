@@ -36,17 +36,6 @@ foreach ($rid in @('win-x64', 'win-arm64')) {
         (Join-Path $ArtifactRoot "WinIslands-$Version-$rid.exe") -Force
 }
 
-if ($env:WINDOWS_CERTIFICATE_BASE64) {
-    $targets = @(
-        (Join-Path $ArtifactRoot "WinIslands-$Version-win-x64.exe"),
-        (Join-Path $ArtifactRoot "WinIslands-$Version-win-arm64.exe")
-    )
-    & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path $targets
-    if ($LASTEXITCODE -ne 0) { throw 'Windows signing failed.' }
-}
-else {
-    Write-Warning 'Windows signing skipped: WINDOWS_CERTIFICATE_BASE64 is not configured.'
-}
 
 $iscc = @(
     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
@@ -63,11 +52,29 @@ if (-not $SkipInstaller) {
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
     $setup = Join-Path $ArtifactRoot "installer\WinIslands-Setup-$Version.exe"
     if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
-    Move-Item -LiteralPath $setup (Join-Path $ArtifactRoot "WinIslands-Setup-$Version.exe") -Force
+    $final = Join-Path $ArtifactRoot "WinIslands-$Version for Windows.exe"
+    Copy-Item -LiteralPath $setup -Destination $final -Force
     if ($env:WINDOWS_CERTIFICATE_BASE64) {
-        & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path (Join-Path $ArtifactRoot "WinIslands-Setup-$Version.exe")
+        & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path $final
         if ($LASTEXITCODE -ne 0) { throw 'Installer signing failed.' }
     }
+}
+else {
+    $final = Join-Path $ArtifactRoot "WinIslands-$Version for Windows.exe"
+    Copy-Item -LiteralPath (Join-Path $ArtifactRoot 'publish\win-x64\WinIslands.exe') -Destination $final -Force
+    if ($env:WINDOWS_CERTIFICATE_BASE64) {
+        & (Join-Path $PSScriptRoot 'sign-windows.ps1') -Path $final
+        if ($LASTEXITCODE -ne 0) { throw 'Windows signing failed.' }
+    }
+}
+
+foreach ($name in @(
+    "WinIslands-$Version-win-x64.exe",
+    "WinIslands-$Version-win-arm64.exe",
+    "WinIslands-Setup-$Version.exe"
+)) {
+    $path = Join-Path $ArtifactRoot $name
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
 }
 
 $hashes = Get-ChildItem -LiteralPath $ArtifactRoot -File | Where-Object { $_.Extension -in '.exe', '.zip' } |

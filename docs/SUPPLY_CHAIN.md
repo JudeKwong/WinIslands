@@ -38,7 +38,7 @@ WinIslands-<version>-sbom.cdx.json
 
 生成脚本为 [build/generate_sbom.py](../build/generate_sbom.py)，内容包含：
 
-- 发布资产（exe / zip / dmg）的名称、大小与 SHA-256；
+- 发布资产（exe / dmg）的名称、大小与 SHA-256；
 - 从 `nuget-windows.json` 与 `nuget-macos.json` 提取的 NuGet 组件及版本；
 - 生成时间与工具信息。
 
@@ -52,7 +52,7 @@ python build/generate_sbom.py --artifacts artifacts --version 3.2.0 --output art
 
 ## 构建来源证明
 
-发布工作流使用 GitHub 官方 `actions/attest-build-provenance` 为 Windows 便携版、安装包以及 macOS 的 zip / dmg 生成构建来源证明（SLSA build provenance）。证明由 GitHub OIDC 签发，记录构建仓库、提交、工作流与产物摘要，可用以下命令验证：
+发布工作流使用 GitHub 官方 `actions/attest-build-provenance` 为 Windows 主文件与 macOS DMG 生成构建来源证明（SLSA build provenance）。证明由 GitHub OIDC 签发，记录构建仓库、提交、工作流与产物摘要，可用以下命令验证：
 
 ```bash
 gh attestation verify WinIslands-3.2.0-win-x64.exe --repo JudeKwong/WinIslands
@@ -64,28 +64,22 @@ gh attestation verify WinIslands-3.2.0-win-x64.exe --repo JudeKwong/WinIslands
 
 Release 会生成 `SHA256SUMS.txt`，覆盖：
 
-- `WinIslands-<version>-win-x64.exe`
-- `WinIslands-<version>-win-arm64.exe`
-- `WinIslands-Setup-<version>.exe`
-- `WinIslands-<version>-osx-x64.zip` / `.dmg`
-- `WinIslands-<version>-osx-arm64.zip` / `.dmg`
-- `WinIslands-<version>-macos11-x64.zip` / `.dmg`
-- `WinIslands-<version>-macos11-arm64.zip` / `.dmg`
+- `WinIslands-<version> for Windows.exe`
+- `WinIslands-<version> for MacOS.dmg`（内含 Apple Silicon 与 Intel 两个 App，均支持 macOS 11+）
 - `WinIslands-<version>-sbom.cdx.json`
 - `WinIslands-<version>-signatures.json`（Windows 签名报告）
-- `WinIslands-<version>-macos-signatures.json`（现代 macOS 包签名与公证报告）
-- `WinIslands-<version>-macos11-signatures.json`（macOS 11 兼容包签名与公证报告）
+- `WinIslands-<version>-macos-signatures.json`（macOS 签名与公证报告）
 
 下载后校验：
 
 ```powershell
 # Windows
-Get-FileHash .\WinIslands-3.2.0-win-x64.exe -Algorithm SHA256
+Get-FileHash ".\WinIslands-3.2.0 for Windows.exe" -Algorithm SHA256
 ```
 
 ```bash
 # macOS
-shasum -a 256 WinIslands-3.2.0-osx-arm64.dmg
+shasum -a 256 "WinIslands-3.2.0 for MacOS.dmg"
 ```
 
 将结果与 `SHA256SUMS.txt` 中对应行比较。校验和文件本身也随 Release 发布。

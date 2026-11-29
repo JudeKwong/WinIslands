@@ -68,7 +68,7 @@ python3 macos/tools/bench_startup.py --app "macos/build/publish-macos11/osx-arm6
 应用会以 `--startup-benchmark=<报告路径>` 启动，等首帧与后台服务空闲约 1.5 秒后写入
 `elapsed_ms`、`working_set_bytes`、`private_memory_bytes` 与线程数并退出。脚本默认门禁与 Windows 一致：
 冷启动 12 000 ms、工作集 350 MiB；退出码 0 = 通过，1 = 采样失败，2 = 超预算。该模式只使用托管 API，
-macOS 11 兼容通道同样可用，正常启动时零开销。脚本按 `CFBundleExecutable`（`WinIslands`）解析真实可执行文件；CI 在打包 macOS 11 兼容包后自动运行并上传报告（公开仓库托管 runner 的图形会话不稳定时标记为 informational，不阻塞合并）。
+macOS 构建同样可用，正常启动时零开销。脚本按 `CFBundleExecutable`（`WinIslands`）解析真实可执行文件；CI 在打包 macOS 统一包后自动运行并上传报告（公开仓库托管 runner 的图形会话不稳定时标记为 informational，不阻塞合并）。
 
 ## macOS 运行时省电降级
 
@@ -81,7 +81,7 @@ macOS 11 兼容通道同样可用，正常启动时零开销。脚本按 `CFBund
 | 播放进度轮询 | 200 ms | 500 ms |
 | 时钟刷新 | 1 s | 3 s |
 
-读取失败（台式机、权限异常、pmset 缺失）一律视为外接电源，不会误降频；设置页可关闭自动降频，手动低功耗模式仍可强制开启。该逻辑不引入任何 macOS 12+ API，`net7.0` 兼容通道同样生效。
+读取失败（台式机、权限异常、pmset 缺失）一律视为外接电源，不会误降频；设置页可关闭自动降频，手动低功耗模式仍可强制开启。该逻辑不引入任何 macOS 12+ API，`net7.0` macOS 构建同样生效。
 ## 本机实测（2026-11-29）
 
 环境：Windows 11、win-x64 自包含发布版（`dotnet publish -c Release -r win-x64 --self-contained true`），空配置首次启动。

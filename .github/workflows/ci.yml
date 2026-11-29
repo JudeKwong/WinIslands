@@ -115,27 +115,27 @@ jobs:
         run: dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release --no-restore
       - name: Build macOS 11 compatibility app
         run: dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 --no-restore
-      - name: Package and verify macOS 11 bundles
+      - name: Package and verify unified macOS bundle
         run: |
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-arm64
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-x64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-x64
-          python3 macos/tools/package_mac.py --flavor legacy --version 0.0.0 --output-dir "$RUNNER_TEMP/macos11"
+          python3 macos/tools/package_mac.py --version 0.0.0 --output-dir "$RUNNER_TEMP/macos-dist"
+          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0 for MacOS.dmg"
       - name: Startup benchmark (macOS 11 bundle)
         # Informational: GitHub 托管 runner 的图形会话有时不可用，启动基准失败不阻塞合并，
         # 但报告会随构建上传，便于在真实 macOS 上回归冷启动 / 内存预算。
         continue-on-error: true
         run: |
           set -euo pipefail
-          arch="$(uname -m)"; [ "$arch" = "arm64" ] || arch="x64"
-          bundle="$RUNNER_TEMP/macos11-run"
-          unzip -q "$RUNNER_TEMP/macos11/WinIslands-0.0.0-macos11-osx-$arch.zip" -d "$bundle"
-          python3 macos/tools/bench_startup.py --app "$bundle/WinIslands.app" --json-out "$RUNNER_TEMP/macos11-startup.json"
+          app="macos/build/package/macos/WinIslands (Apple Silicon).app"
+          if [ "$(uname -m)" = "x86_64" ]; then app="macos/build/package/macos/WinIslands (Intel).app"; fi
+          python3 macos/tools/bench_startup.py --app "$app" --json-out "$RUNNER_TEMP/macos-startup.json"
       - name: Upload startup benchmark
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: macos11-startup-benchmark
-          path: ${{ runner.temp }}/macos11-startup.json
+          name: macos-startup-benchmark
+          path: ${{ runner.temp }}/macos-startup.json
           if-no-files-found: warn
       - name: Test core
         run: dotnet test macos/tests/WinIslands.Core.Tests/WinIslands.Core.Tests.csproj -c Release --no-restore --logger "trx;LogFileName=macos-tests.trx"

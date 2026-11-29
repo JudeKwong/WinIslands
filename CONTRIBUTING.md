@@ -13,15 +13,12 @@
 ### macOS
 
 - macOS 11 (Big Sur) 及以上 —— 这是长期硬性要求，所有新功能都必须同时兼容 macOS 11
-- .NET 10 SDK（同时用于 net10.0 现代通道与 net7.0 兼容通道的构建）
+- .NET 10 SDK（用于构建 net7.0 发布目标）
 - Xcode Command Line Tools
 
-macOS 采用双通道构建：
+macOS 正式发布统一使用 `net7.0` + Avalonia 11.0.13，面向 macOS 11+（`LSMinimumSystemVersion` = 11.0）。一个 DMG 内同时提供 Apple Silicon 与 Intel 两个 App，公开下载不再拆分 `osx-*` / `macos11-*` 包。
 
-- 现代通道：`net10.0` + Avalonia 12，面向 macOS 12+
-- 兼容通道：`net7.0` + Avalonia 11.0.13，面向 macOS 11+（`LSMinimumSystemVersion` = 11.0）
-
-兼容通道禁止使用 macOS 12+ 专属 API；需要系统能力时优先使用 `/usr/bin/osascript`、AppleScript 或纯托管实现。
+不得使用 macOS 12+ 专属 API；需要系统能力时优先使用 `/usr/bin/osascript`、AppleScript 或纯托管实现。
 
 ## 构建与测试
 
@@ -32,12 +29,11 @@ dotnet build tests/WinIslands.Tests/WinIslands.Tests.csproj -c Release
 dotnet test tests/WinIslands.Tests/WinIslands.Tests.csproj -c Release --no-build
 ```
 
-macOS（现代通道与 macOS 11 兼容通道都要通过）：
+macOS（正式发布目标）：
 
 ```bash
 cd macos
 export AVALONIA_TELEMETRY_OPTOUT=1
-dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0
 dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0
 dotnet test tests/WinIslands.Core.Tests/WinIslands.Core.Tests.csproj -c Release
 ```

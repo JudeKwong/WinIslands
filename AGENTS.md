@@ -3,16 +3,13 @@
 ## 硬性平台要求
 
 - **所有 macOS 功能必须兼容 macOS 11 (Big Sur) 及以上**，这是长期规则，不是一次性任务。
-- macOS 双通道构建，任何功能都必须两边同时通过：
-  - 现代通道：`net10.0` + Avalonia 12（macOS 12+）
-  - 兼容通道：`net7.0` + Avalonia 11.0.13（macOS 11+，`LSMinimumSystemVersion` = 11.0）
-- 禁止在兼容通道使用 macOS 12+ 才有的系统 API（UserNotifications、SwiftUI 新 API、`NSWindow` 新方法等）；
-  需要系统能力时优先走 `/usr/bin/osascript`、AppleScript 或纯托管实现。
+- 正式发布统一使用 `net7.0` + Avalonia 11.0.13（macOS 11+，`LSMinimumSystemVersion` = 11.0）。
+- 一个 macOS 发布包只对应 `WinIslands-<版本> for MacOS.dmg`，DMG 内可包含 Apple Silicon 与 Intel 两个 App；禁止再公开 `osx-*` / `macos11-*` 多套包名。
+- 不得使用 macOS 12+ 才有的系统 API（UserNotifications、SwiftUI 新 API、`NSWindow` 新方法等）；需要系统能力时优先走 `/usr/bin/osascript`、AppleScript 或纯托管实现。
 - 新增/修改代码后必须至少验证：
   ```powershell
   $env:AVALONIA_TELEMETRY_OPTOUT='1'
   dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Debug -f net7.0
-  dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Debug -f net10.0
   dotnet test  macos/tests/WinIslands.Core.Tests/WinIslands.Core.Tests.csproj -c Debug
   ```
 - 兼容性回归由 `macos/tests/WinIslands.Core.Tests/MacOS11CompatibilityTests.cs` 兜底，新增 macOS 能力时同步补用例。

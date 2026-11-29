@@ -105,9 +105,9 @@ public sealed class MacOS11CompatibilityTests
     {
         var script = ReadMac("tools", "package_mac.py");
 
-        Assert.Contains("min_macos = '11.0' if legacy else '12.0'", script);
-        Assert.Contains("verify_application(app, min_macos)", script);
-        Assert.Contains("'macos11' if legacy else 'osx'", script);
+        Assert.Contains("MIN_MACOS = '11.0'", script);
+        Assert.Contains("verify_application(app, MIN_MACOS)", script);
+        Assert.Contains("for MacOS.dmg", script);
         Assert.Contains("<key>LSMinimumSystemVersion</key>", script);
         Assert.True(File.Exists(Path.Combine(MacRoot, "tools", "check_min_macos.py")));
     }
@@ -124,15 +124,18 @@ public sealed class MacOS11CompatibilityTests
     }
 
     [Fact]
-    public void ReleaseWorkflow_BuildsAndPublishesMacOS11Packages()
+    public void ReleaseWorkflow_BuildsOneUnifiedMacOSPackage()
     {
         var workflow = ReadRepo(".github", "workflows", "release.yml");
 
         Assert.Contains("-f net7.0", workflow);
-        Assert.Contains("--flavor legacy", workflow);
-        Assert.Contains("macos11-x64.zip", workflow);
-        Assert.Contains("macos11-arm64.zip", workflow);
-        Assert.Contains("macos11-signatures.json", workflow);
+        Assert.Contains("package_mac.py", workflow);
+        Assert.Contains("for MacOS.dmg", workflow);
+        Assert.Contains("for Windows.exe", workflow);
+        Assert.DoesNotContain("--flavor", workflow);
+        Assert.DoesNotContain("macos11-x64.zip", workflow);
+        Assert.DoesNotContain("macos11-arm64.zip", workflow);
+        Assert.DoesNotContain("macos11-signatures.json", workflow);
     }
 
     [Fact]
@@ -145,8 +148,9 @@ public sealed class MacOS11CompatibilityTests
 
         var readme = ReadRepo("README.md");
         Assert.Contains("macOS 11", readme);
-        Assert.Contains("macos11-x64.zip", readme);
-        Assert.Contains("macos11-arm64.zip", readme);
+        Assert.Contains("for MacOS.dmg", readme);
+        Assert.DoesNotContain("macos11-x64.zip", readme);
+        Assert.DoesNotContain("macos11-arm64.zip", readme);
     }
 
     [Fact]
@@ -172,9 +176,11 @@ public sealed class MacOS11CompatibilityTests
     {
         var html = ReadRepo("website", "index.html");
 
-        Assert.Contains("macos11-arm64.zip", html);
-        Assert.Contains("macos11-x64.zip", html);
+        Assert.Contains("for MacOS.dmg", html);
+        Assert.Contains("for Windows.exe", html);
         Assert.Contains("macOS 11", html);
+        Assert.DoesNotContain("macos11-arm64.zip", html);
+        Assert.DoesNotContain("macos11-x64.zip", html);
         // Download buttons must keep routing to the Releases page, not direct assets.
         Assert.DoesNotContain(".dmg\"", html);
         Assert.DoesNotContain(".zip\"", html);
@@ -294,7 +300,7 @@ public sealed class MacOS11CompatibilityTests
         Assert.Contains("WaitForExitAsync", service, StringComparison.Ordinal);
         // 子进程必须异步等待，不能阻塞 UI 线程。
         Assert.DoesNotContain(".WaitForExit()", service, StringComparison.Ordinal);
-        // macOS 12+ 专属 API 不得出现在 macOS 11 兼容通道。
+        // macOS 12+ 专属 API 不得出现在 macOS 构建。
         foreach (var banned in new[] { "ScreenCaptureKit", "SMAppService", "SCShareableContent", "NSWorkspace.OpenConfiguration" })
             Assert.DoesNotContain(banned, service, StringComparison.Ordinal);
 
@@ -419,7 +425,7 @@ public sealed class MacOS11CompatibilityTests
             }
         }
 
-        // 双通道必须同时保留 net7.0（macOS 11）与 net10.0（现代）。
+        // 源码仍保留双目标，但正式发布固定使用 net7.0（macOS 11+）。
         var csproj = File.ReadAllText(Path.Combine(macSrc, "WinIslands.Mac", "WinIslands.Mac.csproj"));
         Assert.Contains("net7.0", csproj, StringComparison.Ordinal);
         Assert.Contains("net10.0", csproj, StringComparison.Ordinal);

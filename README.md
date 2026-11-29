@@ -102,26 +102,20 @@ WinIslands 支持本地组件插件。插件以独立进程运行，读取标准
 
 **[前往 GitHub Releases 下载最新版](https://github.com/JudeKwong/WinIslands/releases/latest)**
 
-| 下载文件 | 使用方式 |
+| 下载文件 | 平台 / 使用方式 |
 | --- | --- |
-| `WinIslands-Setup-版本号.exe` | **推荐**。通用安装包，自动按 x64 / ARM64 安装，可选择桌面快捷方式和开机自启 |
-| `WinIslands-版本号-win-x64.exe` | x64 便携版，单文件免安装，适合主流 64 位电脑 |
-| `WinIslands-版本号-win-arm64.exe` | ARM64 便携版，适合 Surface Pro X、骁龙 PC 等设备 |
+| `WinIslands-版本号 for Windows.exe` | Windows 10 2004+ / Windows 11 通用安装包，自动选择 x64 或 ARM64，可选择桌面快捷方式和开机自启 |
+| `WinIslands-版本号 for MacOS.dmg` | macOS 11 Big Sur 及以上，内含 Apple Silicon 与 Intel 两个 App，按 Mac 芯片选择安装 |
 
-**系统要求**：Windows 10 2004+ / Windows 11，x64 或 ARM64。发布包已包含 .NET 10 运行时，无需另外安装。
+**系统要求**：Windows 10 2004+ / Windows 11，或 macOS 11 Big Sur 及以上。发布包均为自包含版本，无需另外安装 .NET 运行时。
 
 ### macOS
 
 macOS 版与 Windows 版共用同一套灵动岛交互和媒体/歌词能力，同样从 [GitHub Releases](https://github.com/JudeKwong/WinIslands/releases/latest) 下载：
 
-| 下载文件 | 适用系统 | 说明 |
-| --- | --- | --- |
-| `WinIslands-版本号-osx-x64.zip` / `-osx-arm64.zip` | **macOS 12+** | 现代通道（.NET 10 + Avalonia 12），Intel 与 Apple Silicon 分开打包 |
-| `WinIslands-版本号-macos11-x64.zip` / `-macos11-arm64.zip` | **macOS 11 Big Sur+** | 兼容通道（.NET 7 + Avalonia 11），覆盖 Big Sur 及更新的系统 |
+下载页只提供一个 macOS 安装包：`WinIslands-版本号 for MacOS.dmg`。DMG 内同时包含 `WinIslands (Apple Silicon).app` 与 `WinIslands (Intel).app`，安装时按 Mac 芯片选择其一即可；两者都使用 .NET 7 + Avalonia 11 构建，最低要求 macOS 11 Big Sur。
 
-**系统要求**：macOS 11 (Big Sur) 及以上；现代包要求 macOS 12+，macOS 11 用户请选择 `macos11-*` 兼容包。两种通道都会长期保留，后续新功能同样必须兼容 macOS 11。
-
-macOS 版使用系统媒体控制（Music.app / Spotify / Cider）与 `osascript` 通知，不需要额外安装运行时。
+**系统要求**：macOS 11 (Big Sur) 及以上，Apple Silicon 与 Intel Mac 均支持。macOS 版使用系统媒体控制（Music.app / Spotify / Cider）与 `osascript` 通知，不需要额外安装运行时。
 
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
@@ -199,7 +193,7 @@ hello-world/
 $body = @{
     id = "download-1"
     title = "正在下载"
-    body = "WinIslands-3.1.8-win-x64.exe"
+    body = "WinIslands-3.2.0 for Windows.exe"
     progress = 0.65
     type = "info"
 } | ConvertTo-Json
@@ -230,13 +224,13 @@ Invoke-RestMethod -Method Post `
 
 需要 Windows 10 2004+ / Windows 11 和 .NET 10 SDK。
 
-macOS 部分需要 macOS 11+、.NET 10 SDK 与 Xcode Command Line Tools，并且必须同时构建现代通道和 macOS 11 兼容通道：
+macOS 部分需要 macOS 11+、.NET 10 SDK 与 Xcode Command Line Tools。正式发布固定构建 net7.0 + Avalonia 11，最低系统版本为 macOS 11.0：
 
 ```bash
 cd macos
-AVALONIA_TELEMETRY_OPTOUT=1 dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0
 AVALONIA_TELEMETRY_OPTOUT=1 dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0
 dotnet test tests/WinIslands.Core.Tests/WinIslands.Core.Tests.csproj -c Release
+python3 tools/package_mac.py --version <版本号>
 ```
 
 ```powershell
@@ -266,8 +260,8 @@ iscc.exe build\release-<版本>.iss
 
 ```text
 src\WinIslands\             应用主体
-macos\src\WinIslands.Mac\   macOS 版（net10.0 现代通道 / net7.0 macOS 11 兼容通道）
-macos\src\WinIslands.Core\  macOS 与兼容通道共享的核心逻辑
+macos\src\WinIslands.Mac\   macOS 版（正式发布使用 net7.0，最低 macOS 11）
+macos\src\WinIslands.Core\  macOS 共享的核心逻辑
 tests\WinIslands.Tests\     测试
 docs\IslandAPI.md           上岛 API 文档
 docs\PLUGIN_DEVELOPMENT.md  插件开发指南

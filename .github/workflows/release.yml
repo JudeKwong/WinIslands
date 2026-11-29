@@ -136,7 +136,8 @@ jobs:
           & $iscc "/DMyAppVersion=$version" "/DSourceDir=$PWD/artifacts/publish" "/DOutputDir=$PWD/artifacts/installer" build/installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
           Move-Item "artifacts/installer/WinIslands-Setup-$version.exe" "artifacts/WinIslands-Setup-$version.exe" -Force
-      - name: Sign and verify Windows release binaries
+          Copy-Item "artifacts/WinIslands-Setup-$version.exe" "artifacts/WinIslands-$version for Windows.exe" -Force
+      - name: Sign and verify Windows release binary
         if: needs.validate.outputs.signing == 'true'
         shell: pwsh
         env:
@@ -146,11 +147,7 @@ jobs:
         run: |
           $version = '${{ needs.validate.outputs.version }}'
           ./build/sign-windows.ps1 `
-            -Path @(
-              "artifacts/WinIslands-$version-win-x64.exe",
-              "artifacts/WinIslands-$version-win-arm64.exe",
-              "artifacts/WinIslands-Setup-$version.exe"
-            ) `
+            -Path "artifacts/WinIslands-$version for Windows.exe" `
             -ReportPath "artifacts/WinIslands-$version-signatures.json"
       - name: Record unsigned Windows build
         if: needs.validate.outputs.signing != 'true'
@@ -164,10 +161,7 @@ jobs:
       - name: Attest build provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-path: |
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-x64.exe
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-arm64.exe
-            artifacts/WinIslands-Setup-${{ needs.validate.outputs.version }}.exe
+          subject-path: artifacts/WinIslands-${{ needs.validate.outputs.version }} for Windows.exe
       - name: Enforce release performance budget
         shell: pwsh
         run: |
@@ -218,6 +212,18 @@ jobs:
           # Working set includes software-rendered UI surfaces and shared pages on headless CI
           # runners, so it is only a coarse ceiling here; private memory is the real signal.
           if ($workingSetMiB -gt 600) { throw "Idle working set exceeded: $workingSetMiB MiB (limit 600)." }
+      - name: Keep only the unified Windows release asset
+        shell: pwsh
+        run: |
+          $version = '${{ needs.validate.outputs.version }}'
+          foreach ($name in @(
+            "WinIslands-$version-win-x64.exe",
+            "WinIslands-$version-win-arm64.exe",
+            "WinIslands-Setup-$version.exe"
+          )) {
+            $path = Join-Path 'artifacts' $name
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-release-assets
@@ -265,11 +271,9 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k actions "$KEYCHAIN_PATH" >/dev/null
           security list-keychain -d user -s "$KEYCHAIN_PATH"
           rm -f "$CERTIFICATE_PATH"
-      - name: Publish macOS binaries
+      - name: Publish unified macOS binaries (macOS 11+)
         run: |
           version='${{ needs.validate.outputs.version }}'
-          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0 -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish/osx-arm64
-          dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0 -r osx-x64 --self-contained true -p:Version=$version -o macos/build/publish/osx-x64
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish-macos11/osx-arm64
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-x64 --self-contained true -p:Version=$version -o macos/build/publish-macos11/osx-x64
       - name: Package, sign, notarize and staple
@@ -281,23 +285,20 @@ jobs:
           SIGNING: ${{ needs.validate.outputs.signing }}
         run: |
           version='${{ needs.validate.outputs.version }}'
+          args=(--version "$version" --output-dir "$GITHUB_WORKSPACE/artifacts/mac")
           if [ "$SIGNING" = "true" ]; then
-            extra='--require-signing'
+            args=(--require-signing "${args[@]}")
           else
-            extra=''
-            echo "::warning::Building unsigned macOS artifacts (approved by the repository owner)."
+            echo "::warning::Developer ID credentials are not configured; the macOS package will be ad-hoc signed for this run."
           fi
-          python3 macos/tools/package_mac.py $extra --flavor modern --version "$version" --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
-          python3 macos/tools/package_mac.py $extra --flavor legacy --version "$version" --output-dir "$GITHUB_WORKSPACE/artifacts/mac"
+          python3 macos/tools/package_mac.py "${args[@]}"
       - name: Generate NuGet dependency report
         run: |
           dotnet list macos/src/WinIslands.Mac/WinIslands.Mac.csproj package --include-transitive --format json > artifacts/mac/nuget-macos.json
       - name: Attest macOS build provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-path: |
-            artifacts/mac/*.zip
-            artifacts/mac/*.dmg
+          subject-path: artifacts/mac/*.dmg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos-release-assets
@@ -358,58 +359,51 @@ jobs:
           body_path: artifacts/release-body.md
           generate_release_notes: false
           files: |
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-x64.exe
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-win-arm64.exe
-            artifacts/WinIslands-Setup-${{ needs.validate.outputs.version }}.exe
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-x64.zip
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.zip
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.zip
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.zip
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.dmg
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.dmg
+            artifacts/WinIslands-${{ needs.validate.outputs.version }} for Windows.exe
+            artifacts/WinIslands-${{ needs.validate.outputs.version }} for MacOS.dmg
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-signatures.json
             artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
-            artifacts/WinIslands-${{ needs.validate.outputs.version }}-macos11-signatures.json
             artifacts/SHA256SUMS.txt
           fail_on_unmatched_files: true
+      - name: Remove obsolete release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag='${{ env.RELEASE_TAG }}'
+          cat > artifacts/expected-assets.txt <<'EOF'
+          WinIslands-${{ needs.validate.outputs.version }} for Windows.exe
+          WinIslands-${{ needs.validate.outputs.version }} for MacOS.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
+          WinIslands-${{ needs.validate.outputs.version }}-signatures.json
+          WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
+          SHA256SUMS.txt
+          EOF
+          while IFS=$'\t' read -r id name; do
+            [ -z "$id" ] && continue
+            if ! grep -qxF "$name" artifacts/expected-assets.txt; then
+              echo "Removing obsolete asset: $name"
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | [.id, .name] | @tsv')
+
       - name: Verify uploaded assets
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           tag='${{ env.RELEASE_TAG }}'
-          cat > expected <<EOF
-          WinIslands-${{ needs.validate.outputs.version }}-win-x64.exe
-          WinIslands-${{ needs.validate.outputs.version }}-win-arm64.exe
-          WinIslands-Setup-${{ needs.validate.outputs.version }}.exe
-          WinIslands-${{ needs.validate.outputs.version }}-osx-x64.zip
-          WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.zip
-          WinIslands-${{ needs.validate.outputs.version }}-osx-x64.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-osx-arm64.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.zip
-          WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.zip
-          WinIslands-${{ needs.validate.outputs.version }}-macos11-x64.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-macos11-arm64.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
-          WinIslands-${{ needs.validate.outputs.version }}-signatures.json
-          WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
-          WinIslands-${{ needs.validate.outputs.version }}-macos11-signatures.json
-          SHA256SUMS.txt
-          EOF
           actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name' | sort)"
+          expected="$(sort artifacts/expected-assets.txt)"
           echo "$actual"
-          missing=0
-          while IFS= read -r name; do
-            [ -z "$name" ] && continue
-            if ! grep -qxF "$name" <<< "$actual"; then
-              echo "::error::Missing release asset: $name"
-              missing=1
-            fi
-          done <<< "$expected"
-          exit $missing
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Release asset set does not match the expected unified package names"
+            diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") || true
+            exit 1
+          fi
   sync-website:
     name: Sync website release feed
     needs: [validate, publish]
