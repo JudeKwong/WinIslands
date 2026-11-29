@@ -1,0 +1,54 @@
+{
+  "SDKVersion": 2,
+  "Name": "WinIslands",
+  "Version": "1.0.0.0",
+  "Author": "JudeKwong",
+  "URL": "https://github.com/JudeKwong/WinIslands",
+  "Description": "在 Stream Deck 上推送灵动岛卡片、把剪贴板发上岛，或直接执行岛内动作（翻页 / 勿扰 / 显隐）。",
+  "Category": "WinIslands",
+  "CategoryIcon": "imgs/category",
+  "Icon": "imgs/plugin",
+  "CodePath": "bin/plugin.js",
+  "PropertyInspectorPath": "ui/inspector.html",
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "11" }
+  ],
+  "Software": { "MinimumVersion": "6.0" },
+  "Nodejs": { "Version": "20" },
+  "Actions": [
+    {
+      "Name": "推送到灵动岛",
+      "UUID": "com.judekwong.winislands.push",
+      "Icon": "imgs/actions/push",
+      "Tooltip": "把预设的标题 / 正文 / 类型推送到 WinIslands 灵动岛",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": true,
+      "States": [
+        { "Image": "imgs/actions/push_key", "TitleAlignment": "bottom", "FontSize": "9" }
+      ]
+    },
+    {
+      "Name": "剪贴板发上岛",
+      "UUID": "com.judekwong.winislands.clipboard",
+      "Icon": "imgs/actions/clipboard",
+      "Tooltip": "读取剪贴板文本并作为卡片推送到灵动岛",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": true,
+      "States": [
+        { "Image": "imgs/actions/clipboard_key", "TitleAlignment": "bottom", "FontSize": "9" }
+      ]
+    },
+    {
+      "Name": "岛内动作",
+      "UUID": "com.judekwong.winislands.action",
+      "Icon": "imgs/actions/action",
+      "Tooltip": "执行翻页 / 切勿扰 / 显示隐藏 / 打开歌词等动作",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": true,
+      "States": [
+        { "Image": "imgs/actions/action_key", "TitleAlignment": "bottom", "FontSize": "9" }
+      ]
+    }
+  ]
+}

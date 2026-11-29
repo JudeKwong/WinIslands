@@ -27,7 +27,7 @@ public class LeanDefaultsTests : IDisposable
     {
         var s = new AppSettings();
 
-        Assert.Equal(8, s.Version);
+        Assert.Equal(AppSettings.CurrentVersion, s.Version);
         Assert.False(s.OnboardingCompleted);
         Assert.True(s.Components.TimeWhenIdle);
         Assert.False(s.Components.DateWhenIdle);
@@ -111,7 +111,7 @@ public class LeanDefaultsTests : IDisposable
     }
 
     [Fact]
-    public void LiquidGlassConfig_MigratesToBlackV4()
+    public void LegacyGlassConfig_MigratesToBlackV4()
     {
         var s = new AppSettings { Version = 3, ThemePreset = "DaozaiLiquid" };
 
@@ -121,7 +121,7 @@ public class LeanDefaultsTests : IDisposable
     }
 
     [Fact]
-    public void LiquidGlassPreset_MigratesToBlackV7()
+    public void LegacyGlassPreset_MigratesToBlackV7()
     {
         var s = new AppSettings { Version = 6, ThemePreset = "DaozaiLiquid" };
 
@@ -153,7 +153,7 @@ public class LeanDefaultsTests : IDisposable
     }
 
     [Fact]
-    public void SettingsService_LoadsLegacyConfig_AndPersistsV8()
+    public void SettingsService_LoadsLegacyConfig_AndPersistsCurrentVersion()
     {
         var json = JsonSerializer.Serialize(new AppSettings
         {
@@ -171,7 +171,7 @@ public class LeanDefaultsTests : IDisposable
 
         var service = new SettingsService();
 
-        Assert.Equal(8, service.Current.Version);
+        Assert.Equal(AppSettings.CurrentVersion, service.Current.Version);
         Assert.True(service.Current.OnboardingCompleted);
         Assert.Equal("Daozai", service.Current.ThemePreset);
         Assert.False(service.Current.Components.DateWhenIdle);
@@ -179,9 +179,9 @@ public class LeanDefaultsTests : IDisposable
         Assert.True(service.Current.LowPowerMode);
         Assert.Equal("Time,Weather", service.Current.WidgetOrder);
 
-        // 迁移后已落盘：再读取一次仍是 v8，不会重复迁移
+        // 迁移后已落盘：再读取一次仍是当前版本，不会重复迁移
         var again = new SettingsService();
-        Assert.Equal(8, again.Current.Version);
+        Assert.Equal(AppSettings.CurrentVersion, again.Current.Version);
         Assert.True(again.Current.OnboardingCompleted);
         Assert.False(again.Current.Components.DateWhenIdle);
     }

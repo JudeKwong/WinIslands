@@ -67,6 +67,27 @@ public static class SettingsImportService
         }
     }
 
+    /// <summary>Async variant of <see cref="ReadFile"/> so the UI thread never blocks on disk.</summary>
+    public static async Task<SettingsImportAnalysis> ReadFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists)
+                return Failure(SettingsImportStatus.FileError, "file not found");
+            if (info.Length == 0)
+                return Failure(SettingsImportStatus.Empty, "file is empty");
+            if (info.Length > MaxFileBytes)
+                return Failure(SettingsImportStatus.TooLarge, "file exceeds size limit");
+
+            return Analyze(await File.ReadAllTextAsync(path, Encoding.UTF8, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            return Failure(SettingsImportStatus.FileError, ex.Message);
+        }
+    }
+
     public static SettingsImportAnalysis Analyze(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))

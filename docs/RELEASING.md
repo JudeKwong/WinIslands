@@ -4,7 +4,7 @@
 
 ## 版本与渠道
 
-- 正式版本使用三段式版本号 `MAJOR.MINOR.PATCH`，Git 标签为 `v3.1.9`。
+- 正式版本使用三段式版本号 `MAJOR.MINOR.PATCH`，Git 标签为 `v3.2.0`。
 - 测试版本通过工作流手动构建并标记为预发布，Beta 渠道会同时接收预发布与正式版本。
 - 稳定版用户只接收最新的非预发布版本。
 - 发布标签必须是 `v<major>.<minor>.<patch>`，Release 工作流会拒绝其他格式。
@@ -26,10 +26,10 @@
 
 ```bash
 git add -A
-git commit -m "release: WinIslands 3.1.9"
+git commit -m "release: WinIslands 3.2.0"
 git push origin main
-git tag v3.1.9
-git push origin v3.1.9
+git tag v3.2.0
+git push origin v3.2.0
 ```
 
 推送标签后，Release 工作流会：
@@ -67,7 +67,7 @@ WinIslands-<version>-macos11-signatures.json
 SHA256SUMS.txt
 ```
 
-示例：`WinIslands-3.1.9-win-x64.exe`。
+示例：`WinIslands-3.2.0-win-x64.exe`。
 
 发布后逐项核对：
 

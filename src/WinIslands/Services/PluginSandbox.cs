@@ -7,7 +7,7 @@ namespace WinIslands.Services;
 /// <summary>
 /// 插件进程的 Windows Job Object 沙箱：
 /// - 主程序退出/崩溃时自动结束插件进程（KILL_ON_JOB_CLOSE）；
-/// - 限制单个插件的内存上限；
+/// - 限制单个插件的内存上限（512 MB）与 CPU 硬上限（单核 50%）；
 /// - 未声明 processes 权限时，禁止插件创建子进程（ActiveProcessLimit = 1）。
 /// 说明：网络与文件系统的操作系统级硬隔离需要 AppContainer/防火墙，当前版本不做静默提权。
 /// </summary>
@@ -52,6 +52,8 @@ internal sealed class PluginSandbox : IDisposable
             }
             finally { Marshal.FreeHGlobal(pointer); }
 
+            ApplyCpuLimit(sandbox._job);
+
             if (!AssignProcessToJobObject(sandbox._job, process.Handle))
             {
                 // 进程可能已处于不允许嵌套的 Job 中；失败时退回“无沙箱但可运行”，并记录警告。
@@ -69,6 +71,35 @@ internal sealed class PluginSandbox : IDisposable
         }
     }
 
+    /// <summary>
+    /// 给 Job 设置 CPU 硬上限（JOBOBJECT_CPU_RATE_CONTROL_INFORMATION）。
+    /// 老系统/受限环境不支持时静默降级，只记录调试日志，不影响插件运行。
+    /// </summary>
+    private static void ApplyCpuLimit(IntPtr job)
+    {
+        try
+        {
+            var info = new JOBOBJECT_CPU_RATE_CONTROL_INFORMATION
+            {
+                ControlFlags = JobObjectCpuRateControlEnable | JobObjectCpuRateControlHardCap,
+                CpuRate = CpuRatePerTenThousand,
+            };
+            var length = Marshal.SizeOf<JOBOBJECT_CPU_RATE_CONTROL_INFORMATION>();
+            var pointer = Marshal.AllocHGlobal(length);
+            try
+            {
+                Marshal.StructureToPtr(info, pointer, false);
+                if (!SetInformationJobObject(job, JobObjectCpuRateControlInformation, pointer, (uint)length))
+                    AppLogger.Debug("Plugin sandbox CPU rate limit was not applied on this system.");
+            }
+            finally { Marshal.FreeHGlobal(pointer); }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Debug($"Plugin sandbox CPU rate limit error: {ex.Message}");
+        }
+    }
+
     public void Dispose()
     {
         if (_job == IntPtr.Zero) return;
@@ -76,12 +107,17 @@ internal sealed class PluginSandbox : IDisposable
         _job = IntPtr.Zero;
     }
 
-    private const long MemoryLimitBytes = 1024L * 1024 * 1024; // 1 GB
+    private const long MemoryLimitBytes = 512L * 1024 * 1024; // 512 MB：轮询型插件足够，防止单个插件拖垮整机
+    /// <summary>单个插件可用的 CPU 上限（万分比，5000 = 单核 50%），硬上限，防止插件死循环占满 CPU。</summary>
+    private const uint CpuRatePerTenThousand = 5000;
     private const uint JobObjectLimitActiveProcess = 0x00000008;
     private const uint JobObjectLimitProcessMemory = 0x00000100;
     private const uint JobObjectLimitJobMemory = 0x00000200;
     private const uint JobObjectLimitKillOnJobClose = 0x00002000;
     private const int JobObjectExtendedLimitInformation = 9;
+    private const int JobObjectCpuRateControlInformation = 15;
+    private const uint JobObjectCpuRateControlEnable = 0x00000001;
+    private const uint JobObjectCpuRateControlHardCap = 0x00000004;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct JOBOBJECT_BASIC_LIMIT_INFORMATION
@@ -117,6 +153,13 @@ internal sealed class PluginSandbox : IDisposable
         public UIntPtr JobMemoryLimit;
         public UIntPtr PeakProcessMemoryUsed;
         public UIntPtr PeakJobMemoryUsed;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JOBOBJECT_CPU_RATE_CONTROL_INFORMATION
+    {
+        public uint ControlFlags;
+        public uint CpuRate;
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

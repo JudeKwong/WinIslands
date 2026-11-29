@@ -1,7 +1,6 @@
 <Window x:Class="WinIslands.UI.MediaSourceCheckWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="clr-namespace:WinIslands.UI"
         Title="媒体源检查" Width="660" Height="540"
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent"
@@ -9,6 +8,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Foreground="{DynamicResource CheckTextBrush}">
     <Window.Resources>
+        <SolidColorBrush x:Key="CheckBgBrush" Color="#17171F"/>
         <SolidColorBrush x:Key="CheckTextBrush" Color="#F5F5F7"/>
         <SolidColorBrush x:Key="CheckMutedBrush" Color="#A7A7B0"/>
         <SolidColorBrush x:Key="CheckAccentBrush" Color="#7955B8"/>
@@ -57,12 +57,12 @@
     </Window.Resources>
 
     <Border x:Name="Root" Margin="14" CornerRadius="24" ClipToBounds="True"
+            Background="{DynamicResource CheckBgBrush}"
             BorderBrush="{DynamicResource CheckBorderBrush}" BorderThickness="1">
         <Border.Effect>
             <DropShadowEffect BlurRadius="32" ShadowDepth="0" Opacity="0.35" Color="Black"/>
         </Border.Effect>
         <Grid>
-            <ui:FrostedGlassLayer x:Name="Frosted" CornerRadius="24" Intensity="1"/>
             <Grid Margin="26,20,26,22">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="52"/>

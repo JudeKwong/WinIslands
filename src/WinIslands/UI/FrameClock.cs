@@ -94,5 +94,5 @@ internal sealed class FrameClock
     /// identical (the exact tie returns the floor, +-Inf clamp to the endpoints,
     /// -0 and +0 both land on the floor). One range-check call saved per
     /// compositor frame.</summary>
-    internal static double MaxStepFloor(double x) => x != x ? x : x > MinFloorStepSeconds ? x : MinFloorStepSeconds;
+    internal static double MaxStepFloor(double x) => double.IsNaN(x) ? x : x > MinFloorStepSeconds ? x : MinFloorStepSeconds;
 }

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -269,7 +269,7 @@ public partial class App : Application
         var vm = new SettingsViewModel(_settings, _mediaApps, _plugins);
         var win = new SettingsWindow(vm, _settings, _cider,
             _updater, _vm, _plugins, OpenPluginManager, OpenPluginFolder, OpenPluginGuide,
-            OpenPluginMarket);
+            OpenPluginMarket, _integrations);
         win.ShowDialog();
     }
 
@@ -342,6 +342,18 @@ public partial class App : Application
         _lyricsWindow.PositionNearBottom();
         _lyricsWindow.Show();
         _tray?.SetLyricsChecked(true);
+    }
+
+    /// <summary>打开逐字歌词编辑器；窗口关闭后再次打开会重建实例。</summary>
+    private void ShowLyricsEditor()
+    {
+        if (_vm is null || _settings is null || _lyrics is null || _coordinator is null) return;
+        if (_lyricsEditorWindow is null || !_lyricsEditorWindow.IsLoaded)
+        {
+            _lyricsEditorWindow = new LyricsEditorWindow(_vm, _settings, _lyrics, _coordinator);
+        }
+        if (!_lyricsEditorWindow.IsVisible) _lyricsEditorWindow.Show();
+        _lyricsEditorWindow.Activate();
     }
 
     /// <summary>迷你播放器显隐策略：开关开启且正在播放媒体时显示，否则隐藏并保存位置。</summary>

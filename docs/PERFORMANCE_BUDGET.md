@@ -19,6 +19,19 @@ WinIslands 在发布流程中执行体积与运行时预算检查，防止版本
 
 这些数值是发布门禁，不是产品承诺的绝对上限；低配设备或开启大量插件时可能更高。
 
+## 场景化降级
+
+除了发布门禁，运行时也会根据机器状态自动降级，全部只读探测、失败时回退到全速：
+
+| 场景 | 检测 | 行为 |
+| --- | --- | --- |
+| 远程桌面 | `SystemParameters.IsRemoteSession` | 动画 30 FPS |
+| 无硬件加速 | WPF `RenderCapability.Tier` 低档 | 关闭壁纸模糊 / 亚克力 |
+| 电池供电 / Battery Saver | `GetSystemPowerStatus`（缓存 10 秒） | 动画 30 FPS、隐藏轮询 10 秒、系统状态与快捷开关隔秒采样、关闭壁纸模糊 |
+| 岛隐藏 | `IsVisible` | 轮询 5 秒（省电档 10 秒） |
+
+实现：`src/WinIslands/Services/PowerSavePolicy.cs`（纯策略，可单测）与 `src/WinIslands/UI/PerformanceProfile.cs`（平台探测）。
+
 ## 测量方式
 
 应用支持诊断参数：
@@ -44,6 +57,49 @@ WinIslands.exe --startup-benchmark=<报告路径>
 
 该参数只用于诊断与 CI，不会影响正常启动，也不会出现在新手引导流程里。
 
+## macOS 冷启动 / 内存基准
+
+macOS 应用支持同样的诊断参数：
+
+```bash
+python3 macos/tools/bench_startup.py --app "macos/build/publish-macos11/osx-arm64/WinIslands.app"
+```
+
+应用会以 `--startup-benchmark=<报告路径>` 启动，等首帧与后台服务空闲约 1.5 秒后写入
+`elapsed_ms`、`working_set_bytes`、`private_memory_bytes` 与线程数并退出。脚本默认门禁与 Windows 一致：
+冷启动 12 000 ms、工作集 350 MiB；退出码 0 = 通过，1 = 采样失败，2 = 超预算。该模式只使用托管 API，
+macOS 11 兼容通道同样可用，正常启动时零开销。脚本按 `CFBundleExecutable`（`WinIslands`）解析真实可执行文件；CI 在打包 macOS 11 兼容包后自动运行并上传报告（公开仓库托管 runner 的图形会话不稳定时标记为 informational，不阻塞合并）。
+
+## macOS 运行时省电降级
+
+`MacPowerMonitor` 在后台每 30 秒执行一次 `/usr/bin/pmset -g batt`（macOS 11 起可用、无需额外权限、子进程在线程池而非 UI 线程），检测到 `'Battery Power'` 时只触发一次状态变化事件。
+
+使用电池且设置项 `AutoLowPowerOnBattery`（默认开启）打开时，灵动岛自动降频：
+
+| 定时器 | 外接电源 | 电池供电 |
+| --- | ---: | ---: |
+| 播放进度轮询 | 200 ms | 500 ms |
+| 时钟刷新 | 1 s | 3 s |
+
+读取失败（台式机、权限异常、pmset 缺失）一律视为外接电源，不会误降频；设置页可关闭自动降频，手动低功耗模式仍可强制开启。该逻辑不引入任何 macOS 12+ API，`net7.0` 兼容通道同样生效。
+## 本机实测（2026-11-29）
+
+环境：Windows 11、win-x64 自包含发布版（`dotnet publish -c Release -r win-x64 --self-contained true`），空配置首次启动。
+
+| 指标 | 实测 | 预算 | 结果 |
+| --- | ---: | ---: | :---: |
+| 便携版可执行文件 | 44.7 MiB | 90 MiB | PASS |
+| 冷启动 | 9 734 ms | 12 000 ms | PASS |
+| 热启动（第二次） | 4 728 ms | 12 000 ms | PASS |
+| 启动采样工作集 | 263.4 MiB | 350 MiB | PASS |
+| 启动采样私有内存 | 150.0 MiB | 300 MiB | PASS |
+| 2 分钟压测工作集增长 | 0 MiB | 128 MiB | PASS |
+| 2 分钟压测私有内存增长 | 0 MiB | 64 MiB | PASS |
+| 2 分钟压测托管堆增长 | 0.2 MiB | 32 MiB | PASS |
+| 2 分钟压测句柄增长 | 2 | 256 | PASS |
+| 压测平均 CPU（预热后） | 2.9% 单核 | 10% | PASS |
+
+冷启动包含首次 JIT 与杀毒软件扫描，热启动更接近用户日常体验；压测结束后工作集回落到约 53 MiB。
 ## 本地验证
 
 ```powershell

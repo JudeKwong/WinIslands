@@ -116,6 +116,68 @@ public static class ArtworkCache
 
     internal static bool IsArtworkSizeAllowed(long bytes) => bytes > 0 && bytes <= MaxArtworkBytes;
 
+    /// <summary>标记一次命中（更新最后写入时间），让 LRU 淘汰优先回收久未使用的封面。</summary>
+    public static void Touch(string path)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"ArtworkCache.Touch failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 按总大小淘汰最久未使用的封面文件。maxBytes &lt;= 0 表示不限制。
+    /// 只处理缓存目录下的普通文件，失败逐个忽略，不会中断播放。
+    /// </summary>
+    /// <returns>被删除的字节数。</returns>
+    public static long Prune(string directory, long maxBytes)
+    {
+        if (maxBytes <= 0 || string.IsNullOrEmpty(directory)) return 0;
+        long removed = 0;
+        try
+        {
+            if (!Directory.Exists(directory)) return 0;
+            var files = new List<FileInfo>();
+            long total = 0;
+            foreach (var path in Directory.EnumerateFiles(directory))
+            {
+                FileInfo info;
+                try { info = new FileInfo(path); if (!info.Exists) continue; }
+                catch { continue; }
+                files.Add(info);
+                total += info.Length;
+            }
+            if (total <= maxBytes) return 0;
+
+            files.Sort((a, b) => a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc));
+            lock (IoGate)
+            {
+                foreach (var info in files)
+                {
+                    if (total <= maxBytes) break;
+                    try
+                    {
+                        var size = info.Length;
+                        info.Delete();
+                        total -= size;
+                        removed += size;
+                    }
+                    catch { /* 正在被读取/占用：留到下一轮 */ }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"ArtworkCache.Prune failed: {ex.Message}");
+        }
+        return removed;
+    }
+
     private static string SniffExtension(byte[] data)
     {
         if (data.Length > 3 && data[0] == 0xFF && data[1] == 0xD8) return ".jpg";

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
@@ -25,8 +25,10 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _progressTimer;
     private readonly DispatcherTimer _widgetTimer;
     private readonly DispatcherTimer _copyToastTimer;
-    private readonly WeatherService _weather = new();
+    private readonly WeatherService _weather;
     private int _weatherTick;
+    private long _costlyPollTick; // 省电档昂贵采样节拍（每 2 次执行一次）
+    private int _weatherCityIndex;
     private DateTime _trackStartTime = DateTime.UtcNow;
     private bool _useFreeClock; // 播放器不报 SMTC 进度（如 Cider）时用本地时钟推进卡拉OK
 
@@ -97,6 +99,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private static readonly (string Key, string Title, string Description, string Accent)[] PageDefs =
     {
         ("Music", "音乐", "封面、歌词与播放控制", "#FD685C"),
+        ("Weather", "天气", "逐小时、空气质量、日出日落与多城市", "#4A90D9"),
     };
     private static readonly Brush WeChatBadgeBrush = MakeFrozenBrush(0x46, 0xCB, 0x7B);
     private static readonly Brush QqBadgeBrush = MakeFrozenBrush(0x12, 0xB7, 0xF5);
@@ -127,7 +130,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public IslandViewModel(MediaCoordinator coordinator, SettingsService settings, LyricsService lyricsService,
         AudioWaveService? wave = null, KeyboardIndicatorMonitor? keyboard = null,
         ClipboardCopyMonitor? clipboard = null,
-        MessengerUnreadMonitor? messenger = null)
+        MessengerUnreadMonitor? messenger = null, WeatherService? weather = null)
     {
         _coordinator = coordinator;
         _settings = settings;
@@ -138,6 +141,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _keyboard = keyboard ?? new KeyboardIndicatorMonitor();
         _clipboard = clipboard ?? new ClipboardCopyMonitor();
         _messengerMonitor = messenger;
+        _weather = weather ?? new WeatherService();
         if (_messengerMonitor is not null) _messengerMonitor.Changed += OnMessengerUnreadsChanged;
         PrevPageCommand = new RelayCommand(_ => NavigatePage(-1));
         NextPageCommand = new RelayCommand(_ => NavigatePage(1));
@@ -209,21 +213,41 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             UpdateVolumeTempCountdown();
             PollFileCopy();
             PollDownloadProgress();
-            _widgetTimer.Interval = TimeSpan.FromSeconds(1); // 岛可见时恢复正常 1 秒轮询
-            if (!IsVisible) { _widgetTimer.Interval = TimeSpan.FromSeconds(5); return; } // 岛隐藏时降频到 5 秒，减少空闲 CPU 占用
+
+            // 省电档：电池供电或系统电池省电模式。状态在 PerformanceProfile 内缓存 10 秒，
+            // 不会每秒都去读一次系统电源状态。
+            var savePower = PerformanceProfile.IsPowerSaving;
+            if (!IsVisible)
+            {
+                // 岛隐藏时降频：接电源 5 秒，省电档 10 秒，减少空闲 CPU 占用与后台唤醒。
+                _widgetTimer.Interval = PowerSavePolicy.ResolveHiddenInterval(savePower);
+                return;
+            }
+            _widgetTimer.Interval = PowerSavePolicy.VisiblePoll; // 可见时 1 秒：时钟 / 推送进度需要跟手
+
             var nowClock = DateTime.Now.ToString("HH:mm");
             if (ClockText != nowClock) ClockText = nowClock;
             var nowDate = FormatDateText(DateTime.Now);
             if (DateText != nowDate) DateText = nowDate;
             CheckPushExpiry();
             if (_activePush is not null) OnPropertyChanged(nameof(ActivePushProgress)); // v3 动态进度按秒推进
-            UpdateSystemStats();
-            UpdateCapsLockCountdown();
-            if (ShowIdleInputMethod) InputMethodText = InputMethodMonitor.GetStatusText();
-            if (ShowIdleQuickToggles) RefreshQuickToggles();
+            UpdateCapsLockCountdown(); // 键盘指示灯倒计时按秒递减，不能随省电档降频
+            TickWeatherPageRotation(); // 天气页多城市每分钟轮换（页面不可见时零开销）
+
+            // 昂贵采样（系统状态 / 快捷开关 / 输入法）在省电档隔秒执行；提醒、时钟和交互不受影响。
+            if (PowerSavePolicy.ShouldRunCostlyPoll(++_costlyPollTick, savePower))
+            {
+                UpdateSystemStats();
+                if (ShowIdleInputMethod) InputMethodText = InputMethodMonitor.GetStatusText();
+                if (ShowIdleQuickToggles) RefreshQuickToggles();
+            }
             if (ShowIdleWeather && ++_weatherTick % 60 == 1)
             {
-                var w = await _weather.GetWeatherAsync(_settings.Current.WeatherCity);
+                var cities = WeatherCityList();
+                if (cities.Count > 1 && _weatherTick > 60) _weatherCityIndex = (_weatherCityIndex + 1) % cities.Count;
+                var city = cities.Count == 0 ? _settings.Current.WeatherCity : cities[Math.Clamp(_weatherCityIndex, 0, cities.Count - 1)];
+                var s = _settings.Current;
+                var w = await _weather.GetWeatherAsync(city, s.WeatherAirQualityEnabled, s.WeatherAstroEnabled || s.WeatherHourlyEnabled);
                 if (w is not null) // 失败保留旧值，避免天气忽有忽无
                 {
                     _weatherInfo = w;
@@ -233,6 +257,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             }
         };
         _widgetTimer.Start();
+        InitWeatherPage();
         RebuildQuickActions();
     }
 
@@ -1782,22 +1807,50 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _ => Localization.Get("Weather_Desc12"),
     };
 
-    /// <summary>紧凑模式天气文案：图标 + 温度 + 描述 + 今日高/低温。</summary>
-    private static string FormatWeatherCompact(WeatherInfo w)
+    /// <summary>天气城市列表：WeatherCities 优先，兼容单城市 WeatherCity（统一由 WeatherCityParser 解析）。</summary>
+    private List<string> WeatherCityList()
     {
-        var range = w.Low < w.High ? $" {w.Low:0}/{w.High:0}°" : string.Empty;
-        return $"{WeatherIcon(w.Code)} {w.Temperature:0}° {WeatherDesc(w.Code)}{range}";
+        var s = _settings.Current;
+        if (s.WeatherCities is { Count: > 0 })
+        {
+            var parsed = WeatherCityParser.Parse(string.Join(",", s.WeatherCities));
+            if (parsed.Count > 0) return parsed.ToList();
+        }
+        return WeatherCityParser.Parse(s.WeatherCity).ToList();
     }
 
-    /// <summary>悬浮提示的完整天气信息（体感 / 湿度 / 风速 / 降水 / 更新时间）。</summary>
+    /// <summary>紧凑模式天气文案：图标 + 温度 + 描述 + 今日高/低温 + AQI/城市。</summary>
+    private string FormatWeatherCompact(WeatherInfo w)
+    {
+        var range = w.Low < w.High ? $" {w.Low:0}/{w.High:0}°" : string.Empty;
+        var aqi = _settings.Current.WeatherAirQualityEnabled && w.AirQualityIndex is int a ? $" · AQI {a}" : string.Empty;
+        var city = WeatherCityList().Count > 1 && !string.IsNullOrWhiteSpace(w.City) ? $"{w.City} " : string.Empty;
+        return $"{city}{WeatherIcon(w.Code)} {w.Temperature:0}° {WeatherDesc(w.Code)}{range}{aqi}";
+    }
+
+    /// <summary>悬浮提示的完整天气信息：实时、空气质量、日出日落与未来 12 小时。</summary>
     private string FormatWeatherDetail(WeatherInfo w)
     {
-        var feels = $"{Localization.Get("Weather_Feels")} {w.FeelsLike:0}°";
-        var hum = $"{Localization.Get("Weather_Humidity")} {w.Humidity:0}%";
-        var wind = $"{Localization.Get("Weather_Wind")} {w.WindSpeed:0}km/h";
-        var precip = $"{Localization.Get("Weather_Precip")} {w.Precipitation:0}mm";
-        var updated = $"{Localization.Get("Weather_Updated")} {w.Updated}";
-        return $"{WeatherDesc(w.Code)} · {string.Join(" · ", feels, hum, wind, precip, updated)}";
+        var s = _settings.Current;
+        var lines = new List<string>();
+        var head = string.IsNullOrWhiteSpace(w.City) ? WeatherDesc(w.Code) : $"{w.City} · {WeatherDesc(w.Code)}";
+        lines.Add($"{head} · {Localization.Get("Weather_Feels")} {w.FeelsLike:0}° · {Localization.Get("Weather_Humidity")} {w.Humidity:0}%");
+        lines.Add($"{Localization.Get("Weather_Wind")} {w.WindSpeed:0}km/h · {Localization.Get("Weather_Precip")} {w.Precipitation:0}mm · {w.High:0}/{w.Low:0}°");
+        if (s.WeatherAirQualityEnabled && w.AirQualityIndex is int aqi)
+        {
+            var pm = w.Pm25 is double pm25 ? $" · PM2.5 {pm25:0.#}µg/m³" : string.Empty;
+            lines.Add($"空气质量 AQI {aqi}{pm}");
+        }
+        if (s.WeatherAstroEnabled && (!string.IsNullOrWhiteSpace(w.Sunrise) || !string.IsNullOrWhiteSpace(w.Sunset)))
+            lines.Add($"日出 {w.Sunrise ?? "--"} · 日落 {w.Sunset ?? "--"}");
+        if (s.WeatherHourlyEnabled && w.Hourly is { Count: > 0 })
+        {
+            var hours = w.Hourly.Take(8).Select(h =>
+                $"{h.Time} {h.Temperature:0}° {WeatherIcon(h.Code)}{(h.PrecipProbability > 0 ? $" {h.PrecipProbability}%" : string.Empty)}");
+            lines.Add(string.Join("  ", hours));
+        }
+        lines.Add($"{Localization.Get("Weather_Updated")} {w.Updated}");
+        return string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>估算紧凑宽度：按激活组件内容（时间/日期/天气/系统状态/歌曲）逐项累加，稳定可靠（不依赖 UI 布局时机）。</summary>

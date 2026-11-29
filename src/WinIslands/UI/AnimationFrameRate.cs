@@ -6,7 +6,7 @@ namespace WinIslands.UI;
 /// <summary>
 /// Resolves a practical animation frame-rate ceiling for the current machine.
 /// High-tier GPUs get 120 FPS; integrated/legacy render tiers stay at 60 FPS.
-/// Low-power mode always caps animations at 60 FPS to avoid unnecessary power use.
+/// Low-power mode caps animations at 60 FPS; remote desktop and battery / Battery Saver drop to 30 FPS.
 /// </summary>
 internal static class AnimationFrameRate
 {
@@ -21,7 +21,13 @@ internal static class AnimationFrameRate
     private const double Interval60 = 1.0 / 60.0;
     private const double Interval120 = 1.0 / 120.0;
 
-    public static int Current(bool lowPowerMode) => lowPowerMode ? Standard : HardwareFrameRate;
+    /// <summary>低功耗 60 FPS；远程桌面 / 电池省电 30 FPS；其余按硬件档位 60/120。</summary>
+    public static int Current(bool lowPowerMode)
+        => PerformanceProfile.ChooseFrameRate(HardwareFrameRate, lowPowerMode);
+
+    /// <summary>确定性版本：显式传入场景标志，供单元测试与诊断使用。</summary>
+    internal static int Current(bool lowPowerMode, bool remoteSession, bool savePower)
+        => PerformanceProfile.ChooseFrameRate(HardwareFrameRate, lowPowerMode, remoteSession, savePower);
 
     /// <summary>显示器级帧率目标（不含低功耗降频），供音频采集 / 外部采样组件对齐发布节奏（2.1.8）。</summary>
     public static int DisplayTarget => HardwareFrameRate;
@@ -60,7 +66,7 @@ internal static class AnimationFrameRate
         return true;
     }
     /// <summary>2.8.2: Math.Clamp(fps, 30, 120) 改走分支链 ClampFps（int 无
-    /// NaN/±0 语义，x<30?30 : x>120?120 : x 与 Math.Clamp 完全一致），
+    /// NaN/±0 语义，x&lt;30?30 : x&gt;120?120 : x 与 Math.Clamp 完全一致），
     /// 后备档位每帧省一次范围检查调用。</summary>
     private static int ClampFps(int fps) => fps < 30 ? 30 : fps > 120 ? 120 : fps;
 

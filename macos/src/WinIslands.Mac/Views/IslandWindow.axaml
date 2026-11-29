@@ -3,6 +3,7 @@
         xmlns:ui="using:WinIslands.Mac.UI"
         x:Class="WinIslands.Mac.Views.IslandWindow"
         Width="300" Height="42"
+        UseLayoutRounding="True"
         TransparencyLevelHint="Transparent"
         Background="Transparent"
         CanResize="False"
@@ -25,30 +26,95 @@
       <!-- ═══ 紧凑态 ═══ -->
       <Grid Name="CompactPanel">
         <!-- 媒体 -->
-        <Grid Name="CompactMedia" ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
+        <Grid Name="CompactMedia" ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
           <Border Grid.Column="0" Width="26" Height="26" CornerRadius="8" Margin="9,0,7,0"
                   ClipToBounds="True" Background="#22FFFFFF">
             <Image Name="CompactArt" Source="{Binding Artwork}" Stretch="UniformToFill"/>
           </Border>
           <TextBlock Grid.Column="1" Text="{Binding TrackTitle}" FontSize="12.5" FontWeight="SemiBold"
-                     Foreground="#F2FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="150"
+                     Foreground="#F2FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="118"
                      VerticalAlignment="Center"/>
-          <ui:MusicWave Grid.Column="3" Width="22" Height="14" Margin="8,0,10,0"
+          <ItemsControl Grid.Column="3" ItemsSource="{Binding CompactPluginChips}" IsVisible="{Binding ShowCompactPluginChips}"
+                        VerticalAlignment="Center" Margin="0,0,2,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1"
+                        CornerRadius="7" Padding="5,1" MaxWidth="78" VerticalAlignment="Center"
+                        Command="{Binding Command}" CommandParameter="{Binding}" Cursor="Hand" ToolTip.Tip="{Binding ToolTip}">
+                  <StackPanel Orientation="Horizontal" Spacing="3">
+                    <TextBlock Text="{Binding Icon}" FontSize="10" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Text}" FontSize="10" Foreground="#D9FFFFFF"
+                               TextTrimming="CharacterEllipsis" MaxWidth="56" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ui:MusicWave Grid.Column="4" Width="22" Height="14" Margin="8,0,10,0"
                         IsPlaying="{Binding IsPlaying}" BarBrush="#F2FFFFFF" VerticalAlignment="Center"/>
         </Grid>
         <!-- 空闲时钟 -->
-        <Grid Name="CompactIdle" ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
-          <TextBlock Grid.Column="1" Text="{Binding ClockText}" FontSize="15" FontWeight="SemiBold"
-                     Foreground="#F2FFFFFF" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="2" Text="{Binding DateText}" FontSize="11" Foreground="#8CFFFFFF"
-                     Margin="8,0,12,0" VerticalAlignment="Center"/>
+        <Grid Name="CompactIdle" VerticalAlignment="Center">
+          <TextBlock Text="{Binding WeatherText}" IsVisible="{Binding ShowCompactWeather}"
+                     FontSize="12" Foreground="#CCFFFFFF" Margin="12,0,0,0"
+                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
+          <!-- 空闲紧凑区的插件胶囊：与天气/日期互斥，保证时钟和状态胶囊不重叠 -->
+          <ItemsControl ItemsSource="{Binding CompactPluginChips}" IsVisible="{Binding ShowCompactPluginChips}"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1"
+                        CornerRadius="7" Padding="5,1" MaxWidth="96" VerticalAlignment="Center"
+                        Command="{Binding Command}" CommandParameter="{Binding}" Cursor="Hand" ToolTip.Tip="{Binding ToolTip}">
+                  <StackPanel Orientation="Horizontal" Spacing="3">
+                    <TextBlock Text="{Binding Icon}" FontSize="10" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Text}" FontSize="10" Foreground="#D9FFFFFF"
+                               TextTrimming="CharacterEllipsis" MaxWidth="74" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding ClockText}" FontSize="15" FontWeight="SemiBold"
+                     Foreground="#F2FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding DateText}" IsVisible="{Binding ShowDateInCompact}" FontSize="11"
+                     Foreground="#8CFFFFFF" Margin="8,0,12,0"
+                     HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          <!-- 系统状态胶囊：最多两枚，避免 300px 紧凑态拥挤；展开态显示全部 -->
+          <ItemsControl ItemsSource="{Binding CompactSystemChips}" IsVisible="{Binding ShowCompactSystemChips}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="#10FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1"
+                        CornerRadius="7" Padding="5,2" Margin="3,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{Binding Label}" FontSize="9" Foreground="#73FFFFFF" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding CompactValue}" FontSize="10" Foreground="#F2FFFFFF" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </Grid>
         <!-- 推送 -->
-        <Grid Name="CompactPush" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Grid Name="CompactPush" ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
           <TextBlock Grid.Column="0" Text="{Binding PushIcon}" FontSize="15" Margin="12,0,8,0" VerticalAlignment="Center"/>
           <TextBlock Grid.Column="1" Text="{Binding PushTitle}" FontSize="12.5" FontWeight="SemiBold"
-                     Foreground="#F2FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="190" VerticalAlignment="Center"/>
-          <Ellipse Grid.Column="2" Width="8" Height="8" Margin="8,0,13,0" Fill="{Binding TypedAccentBrush}"
+                     Foreground="#F2FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="170" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Text="🌙" IsVisible="{Binding DndActive}" FontSize="11"
+                     Margin="4,0,0,0" VerticalAlignment="Center" ToolTip.Tip="{Binding DndText}"/>
+          <Ellipse Grid.Column="3" Width="8" Height="8" Margin="8,0,13,0" Fill="{Binding TypedAccentBrush}"
                    VerticalAlignment="Center"/>
         </Grid>
       </Grid>
@@ -56,7 +122,7 @@
       <!-- ═══ 展开态 ═══ -->
       <Grid Name="ExpandedPanel" IsVisible="False">
         <!-- 媒体展开 -->
-        <Grid Name="ExpandedMedia" RowDefinitions="Auto,Auto,Auto,Auto" Margin="14,11,14,12">
+        <Grid Name="ExpandedMedia" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="14,11,14,12">
           <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
             <Border Grid.Column="0" Width="64" Height="64" CornerRadius="12" ClipToBounds="True" Background="#22FFFFFF">
               <Image Name="ExpandedArt" Source="{Binding Artwork}" Stretch="UniformToFill"/>
@@ -66,6 +132,8 @@
                          TextTrimming="CharacterEllipsis"/>
               <TextBlock Text="{Binding TrackArtist}" FontSize="12" Foreground="#A6FFFFFF"
                          TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding WeatherDetail}" IsVisible="{Binding ShowWeather}"
+                         FontSize="10.5" Foreground="#B3FFFFFF" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <Button Grid.Column="2" Content="⌄" Command="{Binding ToggleExpandCommand}" Width="26" Height="26"
                     Padding="0" FontSize="13" Background="Transparent" Foreground="#80FFFFFF"
@@ -105,18 +173,123 @@
             <ui:KaraokeTextBlock Name="KaraokeLine" KaraokeText="{Binding LyricText}"
                                  Words="{Binding LyricWords}" PositionSeconds="{Binding KaraokePosition}"
                                  HighlightFraction="{Binding LineHighlightFraction}" IsPlaying="{Binding IsPlaying}"
-                                 HighlightBrush="#FFFFFFFF" BaseBrush="#5CFFFFFF"
+                                 HighlightBrush="#FFFFFFFF" BaseBrush="#66FFFFFF"
                                  FontSize="15" FontWeight="SemiBold" TextAlignment="Center"
                                  MaxLines="1" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding NextLyricText}" FontSize="11" Foreground="#59FFFFFF"
+            <TextBlock Text="{Binding NextLyricText}" FontSize="11" Foreground="#73FFFFFF"
                        TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
+
+          <!-- 天气详情：清晰排版，展开高度随内容增加，避免文字和按钮被裁切 -->
+          <Border Grid.Row="4" IsVisible="{Binding ShowWeather}" Margin="0,10,0,0"
+                  Padding="11,9,11,10" CornerRadius="13" Background="#0FFFFFFF"
+                  BorderBrush="#1FFFFFFF" BorderThickness="1">
+            <Grid RowDefinitions="Auto,Auto,Auto">
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+                <TextBlock Text="{Binding WeatherText}" FontSize="15" FontWeight="SemiBold"
+                           Foreground="#F5FFFFFF" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding WeatherDetail}" FontSize="11"
+                           Foreground="#B3FFFFFF" Margin="10,0,0,0" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+              </Grid>
+
+              <ItemsControl Grid.Row="1" ItemsSource="{Binding WeatherHours}" Margin="0,6,0,0"
+                            IsVisible="{Binding ShowWeatherHourly}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="7"/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding Time}" FontSize="10" Foreground="#8CFFFFFF" HorizontalAlignment="Center"/>
+                      <TextBlock Text="{Binding Glyph}" FontSize="16" HorizontalAlignment="Center"/>
+                      <TextBlock Text="{Binding Temperature}" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="#F2FFFFFF" HorizontalAlignment="Center"/>
+                      <TextBlock Text="{Binding Precipitation}" FontSize="9" Foreground="#73FFFFFF"
+                                 HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <Grid Grid.Row="2" ColumnDefinitions="Auto,*" Margin="0,6,0,0">
+                <TextBlock Text="{Binding WeatherAirText}" IsVisible="{Binding ShowWeatherAirQuality}"
+                           FontSize="10.5" Foreground="#99FFFFFF" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding WeatherSunText}" IsVisible="{Binding ShowWeatherSunTimes}"
+                           FontSize="10.5" Foreground="#99FFFFFF" HorizontalAlignment="Right"
+                           VerticalAlignment="Center"/>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- 系统状态：展开态显示全部已启用指标，清晰的小标签 + 数值 -->
+          <ItemsControl Grid.Row="5" IsVisible="{Binding ShowExpandedSystemChips}" Margin="0,10,0,0"
+                        ItemsSource="{Binding ExpandedSystemChips}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1"
+                        CornerRadius="9" Padding="9,5" Margin="0,0,6,6" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding ToolTip}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Label}" FontSize="10" Foreground="#80FFFFFF" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Value}" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="#F2FFFFFF" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 插件组件：进程隔离插件输出的组件，展开态底部胶囊条（图片 / 强调色 / 进度与 Windows 对齐） -->
+          <ItemsControl Grid.Row="6" IsVisible="{Binding ShowPluginChips}" Margin="0,10,0,0"
+                        ItemsSource="{Binding PluginChips}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1"
+                        CornerRadius="9" Padding="9,4" Margin="0,0,6,6" VerticalAlignment="Center"
+                        Command="{Binding Command}" CommandParameter="{Binding}" Cursor="Hand"
+                        ToolTip.Tip="{Binding ToolTip}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Image Source="{Binding Image}" IsVisible="{Binding HasImage}" Width="13" Height="13"
+                           Stretch="Uniform" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Icon}" FontSize="12" VerticalAlignment="Center"
+                               IsVisible="{Binding HasNoImage}"/>
+                    <Ellipse Width="5" Height="5" Fill="{Binding AccentBrush}" IsVisible="{Binding HasAccent}"
+                             VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Text}" FontSize="11.5" Foreground="#E6FFFFFF"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="88"/>
+                      <ProgressBar Value="{Binding ProgressValue}" Maximum="1" Height="3" Width="72"
+                                   HorizontalAlignment="Left" Margin="0,2,0,0" IsVisible="{Binding HasProgress}"
+                                   Foreground="#B3FFFFFF"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </Grid>
 
         <!-- 推送展开 -->
         <Grid Name="ExpandedPush" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="14,11,14,12">
           <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Column="0" Text="{Binding PushIcon}" FontSize="22" Margin="0,1,10,0" VerticalAlignment="Top"/>
+            <StackPanel Grid.Column="0" Margin="0,1,10,0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+              <TextBlock Text="{Binding PushIcon}" FontSize="22"/>
+              <TextBlock Text="🌙" IsVisible="{Binding DndActive}" FontSize="12" VerticalAlignment="Center"
+                         ToolTip.Tip="{Binding DndText}"/>
+            </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
               <TextBlock Text="{Binding PushTitle}" FontSize="14.5" FontWeight="Bold" Foreground="#F5FFFFFF"
                          TextTrimming="CharacterEllipsis"/>

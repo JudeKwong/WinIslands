@@ -1,0 +1,28 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Graphite Mono",
+  "Theme": {
+    "Preset": "Mono",
+    "Tint": "",
+    "Accent": "#8E8E93"
+  },
+  "Typography": {
+    "FontFamily": "Segoe UI Variable Text",
+    "FontScale": 1
+  },
+  "Shape": {
+    "CornerRadius": 26
+  },
+  "Layout": {
+    "ExpandedCardStyle": "Classic",
+    "CompactWidth": 344,
+    "CompactHeight": 58,
+    "ExpandedWidth": 420,
+    "MaxExpandedHeight": 520,
+    "SingleLineMode": false,
+    "ShowArtTitle": true,
+    "ShowProgress": true,
+    "ShowControls": true,
+    "ShowLyrics": true
+  }
+}

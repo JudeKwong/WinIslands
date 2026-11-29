@@ -1,7 +1,6 @@
 <Window x:Class="WinIslands.UI.OnboardingWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="clr-namespace:WinIslands.UI"
         Title="欢迎使用 WinIslands" Width="620" Height="540"
         WindowStartupLocation="CenterScreen" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent"
@@ -10,6 +9,7 @@
         TextOptions.TextFormattingMode="Ideal"
         Foreground="{DynamicResource OnbTextBrush}">
     <Window.Resources>
+        <SolidColorBrush x:Key="OnbBgBrush" Color="#17171F"/>
         <SolidColorBrush x:Key="OnbTextBrush" Color="#F5F5F7"/>
         <SolidColorBrush x:Key="OnbMutedBrush" Color="#A7A7B0"/>
         <SolidColorBrush x:Key="OnbAccentBrush" Color="#7955B8"/>
@@ -79,12 +79,12 @@
     </Window.Resources>
 
     <Border x:Name="Root" Margin="14" CornerRadius="24" ClipToBounds="True"
+            Background="{DynamicResource OnbBgBrush}"
             BorderBrush="{DynamicResource OnbCardBorderBrush}" BorderThickness="1">
         <Border.Effect>
             <DropShadowEffect BlurRadius="32" ShadowDepth="0" Opacity="0.35" Color="Black"/>
         </Border.Effect>
         <Grid>
-            <ui:FrostedGlassLayer x:Name="Frosted" CornerRadius="24" Intensity="1"/>
 
             <Grid Margin="30,24,30,20">
                 <Grid.RowDefinitions>

@@ -1,4 +1,4 @@
-# WinIslands 上岛 API 接入教程
+﻿# WinIslands 上岛 API 接入教程
 
 让任何第三方软件把信息推送到 WinIslands 灵动岛（类似 iOS 第三方 App 的“灵动岛”集成）。
 
@@ -111,7 +111,21 @@
 { "type": "event", "event": "push_updated", "push": { "id": "download-1", "title": "正在下载", "progress_from": 0, "progress_to": 1, "progress_duration_seconds": 60, "expires_at": "2026-08-25T10:00:00Z" } }
 ```
 
-## 四、各语言示例
+## 四、官方封装
+
+| 封装 | 位置 | 说明 |
+|---|---|---|
+| PowerShell 模块 | `tools\powershell\WinIslands` | `Send-WinIslandsPush` / `Update-WinIslandsPush` / `Get-WinIslandsStatus` / `Invoke-WinIslandsAction` 等命令，含端到端自检脚本 |
+| Stream Deck 插件 | `plugins\streamdeck` | 推卡片、剪贴板发上岛、执行岛内动作，零依赖 Node 实现 |
+
+```powershell
+Import-Module .\tools\powershell\WinIslands\WinIslands.psd1
+Send-WinIslandsPush -Title '构建完成' -Body '0 错误' -Type success
+```
+
+详见 `tools\powershell\README.md` 与 `plugins\streamdeck\README.md`。
+
+## 五、各语言示例
 
 仓库内提供可直接运行的示例脚本（见 `docs/sdk-examples/`）：
 `push.bat` / `pull.bat`（curl）、`push.ps1`（PowerShell）、`push.py` / `pull.py`（Python 标准库）。
@@ -197,7 +211,7 @@ fetch("http://127.0.0.1:9840/v1/island/push", {
 });
 ```
 
-## 五、移除 / 查询
+## 六、移除 / 查询
 
 ```powershell
 # 移除
@@ -207,7 +221,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:9840/v1/island/push/<id>" -Method Delet
 Invoke-RestMethod -Uri "http://127.0.0.1:9840/v1/island/active" -Method Get
 ```
 
-## 六、常见场景
+## 七、常见场景
 
 1. **下载 / 任务进度**：推送带 `progress` 的卡片，同一 `id` 持续更新，完成后 `duration_seconds=5` 短暂停留或直接 DELETE。
 2. **倒计时 / 专注提醒**：推送 `duration_seconds` 为剩余时长，结束自动消失。
@@ -236,7 +250,7 @@ requests.post("http://127.0.0.1:9840/v1/island/push", json={
 
 推送方通过 WebSocket 订阅 `push_button` 事件即可收到用户输入：`{ "type": "event", "event": "push_button", "push_id": "ask-1", "button": "发送", "value": "用户输入的文字" }`。
 
-## 七、注意事项
+## 八、注意事项
 
 - 服务仅监听 `127.0.0.1`（本机回环），外部网络无法访问。
 - 若设置了 Token，请求需带请求头 `X-WinIslands-Token: <你的Token>`。

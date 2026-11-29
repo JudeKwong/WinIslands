@@ -1,0 +1,28 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Ocean Deep",
+  "Theme": {
+    "Preset": "Ocean",
+    "Tint": "",
+    "Accent": "#0A84FF"
+  },
+  "Typography": {
+    "FontFamily": "Segoe UI Variable Text",
+    "FontScale": 1
+  },
+  "Shape": {
+    "CornerRadius": 28
+  },
+  "Layout": {
+    "ExpandedCardStyle": "Classic",
+    "CompactWidth": 360,
+    "CompactHeight": 62,
+    "ExpandedWidth": 420,
+    "MaxExpandedHeight": 520,
+    "SingleLineMode": false,
+    "ShowArtTitle": true,
+    "ShowProgress": true,
+    "ShowControls": true,
+    "ShowLyrics": true
+  }
+}

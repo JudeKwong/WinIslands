@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>WinIslands</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 14px 18px; background: #1c1c1e; color: #f2f2f7;
+    font: 12px/1.45 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { font-size: 13px; font-weight: 600; margin: 0 0 10px; letter-spacing: .01em; }
+  label { display: block; font-size: 11px; color: #a1a1a6; margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=password], select {
+    width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid #3a3a3c;
+    background: #2c2c2e; color: #f2f2f7; font: inherit; outline: none;
+  }
+  input:focus, select:focus { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10,132,255,.25); }
+  .seg { display: flex; gap: 4px; background: #2c2c2e; padding: 3px; border-radius: 9px; }
+  .seg button {
+    flex: 1; border: 0; border-radius: 7px; padding: 5px 0; background: transparent;
+    color: #a1a1a6; font: inherit; cursor: pointer;
+  }
+  .seg button.on { background: #0a84ff; color: #fff; font-weight: 600; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .section { margin-top: 16px; padding-top: 12px; border-top: 1px solid #2f2f31; }
+  .hint { color: #8e8e93; font-size: 11px; margin-top: 6px; }
+  .test {
+    margin-top: 10px; width: 100%; padding: 7px; border-radius: 8px; border: 1px solid #0a84ff;
+    background: rgba(10,132,255,.14); color: #0a84ff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .test:hover { background: rgba(10,132,255,.24); }
+  #status { margin-top: 8px; font-size: 11px; min-height: 15px; color: #8e8e93; }
+  #status.ok { color: #30d158; }
+  #status.bad { color: #ff453a; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<h1>WinIslands</h1>
+
+<div id="f-push" class="hidden">
+  <label>标题</label>
+  <input id="title" type="text" maxlength="80" placeholder="完成任务" />
+  <label>正文（可选）</label>
+  <input id="body" type="text" maxlength="240" placeholder="来自 Stream Deck" />
+  <label>图标（Segoe MDL2 码位，如 E73E）</label>
+  <input id="icon" type="text" maxlength="8" placeholder="E73E" />
+  <label>类型</label>
+  <div class="seg" id="typeSeg">
+    <button data-v="info">信息</button>
+    <button data-v="success">成功</button>
+    <button data-v="warning">提醒</button>
+    <button data-v="error">错误</button>
+  </div>
+</div>
+
+<div id="f-clipboard" class="hidden">
+  <label>显示时长（秒）</label>
+  <input id="clipDuration" type="number" min="5" max="300" step="5" value="30" />
+  <div class="hint">按下按键时会读取剪贴板：第一行作为标题，其余作为正文。</div>
+</div>
+
+<div id="f-action" class="hidden">
+  <label>执行的动作</label>
+  <select id="actionSelect">
+    <option value="next-page">下一页</option>
+    <option value="prev-page">上一页</option>
+    <option value="toggle-dnd">切换勿扰</option>
+    <option value="toggle-visible">显示 / 隐藏灵动岛</option>
+    <option value="open-lyrics">打开歌词</option>
+    <option value="open-settings">打开设置</option>
+    <option value="clear-pushes">清空推送</option>
+  </select>
+</div>
+
+<div class="row" id="durationRow">
+  <div>
+    <label>显示时长（秒）</label>
+    <input id="duration" type="number" min="5" max="300" step="5" value="30" />
+  </div>
+</div>
+
+<div class="section">
+  <label>API 端口</label>
+  <input id="port" type="number" min="1" max="65535" value="9840" />
+  <label>Token（本机可留空）</label>
+  <input id="token" type="password" placeholder="可选" />
+  <button class="test" id="btnTest">测试连接</button>
+  <div id="status">未测试</div>
+</div>
+
+<script>
+let ws = null, uuid = '', action = '', settings = {}, globalSettings = {};
+
+function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+  uuid = inUUID;
+  try {
+    const parsed = JSON.parse(actionInfo || '{}');
+    action = parsed.action || '';
+    settings = (parsed.payload && parsed.payload.settings) || {};
+  } catch (_) { settings = {}; }
+
+  ws = new WebSocket('ws://127.0.0.1:' + port);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ event: registerEvent, uuid: uuid }));
+    ws.send(JSON.stringify({ event: 'getSettings', context: uuid }));
+    ws.send(JSON.stringify({ event: 'getGlobalSettings', context: uuid }));
+  };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.event === 'didReceiveSettings' && msg.payload && msg.payload.settings) {
+      settings = Object.assign(settings, msg.payload.settings);
+      render();
+    } else if (msg.event === 'didReceiveGlobalSettings' && msg.payload && msg.payload.settings) {
+      globalSettings = msg.payload.settings;
+      render();
+    } else if (msg.event === 'sendToPropertyInspector' && msg.payload && msg.payload.type === 'testResult') {
+      setStatus(msg.payload.message, msg.payload.ok);
+    }
+  };
+  render();
+}
+
+function show(id, on) { document.getElementById(id).classList.toggle('hidden', !on); }
+
+function render() {
+  show('f-push', action.endsWith('.push'));
+  show('f-clipboard', action.endsWith('.clipboard'));
+  show('f-action', action.endsWith('.action'));
+  document.getElementById('durationRow').classList.toggle('hidden', action.endsWith('.action'));
+
+  const s = Object.assign({}, globalSettings, settings);
+  document.getElementById('title').value = settings.title || '完成任务';
+  document.getElementById('body').value = settings.body || '来自 Stream Deck';
+  document.getElementById('icon').value = (settings.icon || 'E73E').replace(/[^\x20-\x7e]/g, '') || 'E73E';
+  document.getElementById('duration').value = settings.duration || globalSettings.duration || 30;
+  document.getElementById('clipDuration').value = settings.duration || 30;
+  document.getElementById('actionSelect').value = settings.action || 'next-page';
+  document.getElementById('port').value = settings.port || globalSettings.port || 9840;
+  document.getElementById('token').value = settings.token || globalSettings.token || '';
+
+  const type = settings.type || 'success';
+  for (const btn of document.querySelectorAll('#typeSeg button')) btn.classList.toggle('on', btn.dataset.v === type);
+}
+
+function collect() {
+  const next = Object.assign({}, settings, {
+    port: Number(document.getElementById('port').value) || 9840,
+    token: document.getElementById('token').value || '',
+  });
+  if (action.endsWith('.push')) {
+    next.title = document.getElementById('title').value;
+    next.body = document.getElementById('body').value;
+    next.icon = String.fromCharCode(parseInt(document.getElementById('icon').value || 'E73E', 16) || 0xE73E);
+    next.duration = Number(document.getElementById('duration').value) || 30;
+  } else if (action.endsWith('.clipboard')) {
+    next.duration = Number(document.getElementById('clipDuration').value) || 30;
+  } else {
+    next.action = document.getElementById('actionSelect').value;
+  }
+  return next;
+}
+
+function save() {
+  settings = collect();
+  if (!ws) return;
+  ws.send(JSON.stringify({ event: 'setSettings', context: uuid, payload: settings }));
+  ws.send(JSON.stringify({ event: 'setGlobalSettings', context: uuid, payload: { port: settings.port, token: settings.token } }));
+}
+
+function setStatus(text, ok) {
+  const el = document.getElementById('status');
+  el.textContent = text || '';
+  el.className = ok === true ? 'ok' : (ok === false ? 'bad' : '');
+}
+
+for (const id of ['title', 'body', 'icon', 'duration', 'clipDuration', 'port', 'token', 'actionSelect']) {
+  document.getElementById(id).addEventListener('change', save);
+}
+for (const btn of document.querySelectorAll('#typeSeg button')) {
+  btn.addEventListener('click', () => {
+    settings.type = btn.dataset.v;
+    save();
+    render();
+  });
+}
+document.getElementById('btnTest').addEventListener('click', () => {
+  setStatus('正在连接…', null);
+  const s = collect();
+  if (!ws) return;
+  ws.send(JSON.stringify({ event: 'sendToPlugin', action: action, context: uuid, payload: { type: 'testConnection', settings: s } }));
+});
+</script>
+</body>
+</html>

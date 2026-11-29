@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
 using System.ComponentModel;
@@ -380,9 +380,9 @@ public partial class IslandWindow
             }
             Card.Background = _tintBrush;
             // 主题底色玻璃层归零，避免与封面渐变双重叠加
-            _glassAnimSb?.Stop();
-            _glassAnimSb = null;
-            if (GlassLayer is not null) GlassLayer.Opacity = 0;
+            _expandTintAnimSb?.Stop();
+            _expandTintAnimSb = null;
+            if (ExpandTintLayer is not null) ExpandTintLayer.Opacity = 0;
             _tintPhaseTicks = System.Diagnostics.Stopwatch.GetTimestamp();
             SubscribeTintRendering(true);
         }
@@ -439,10 +439,10 @@ public partial class IslandWindow
         {
             Card.Background = _theme.CardBackground;
         }
-        // 无封面取色时恢复主题 tint，并重新启用玻璃分层（展开态更实、紧凑态通透）
-        ApplyGlassLayer();
-        if (GlassLayer is not null && (_vm.IsExpanded || !_settings.Current.CoverTintBackground))
-            AnimateGlass(_vm.IsExpanded);
+        // 无封面取色时恢复主题 tint，并重新启用展开色层（展开态更实、紧凑态通透）
+        ApplyExpandTintLayer();
+        if (ExpandTintLayer is not null && (_vm.IsExpanded || !_settings.Current.CoverTintBackground))
+            AnimateExpandTint(_vm.IsExpanded);
     }
 
     /// <summary>把封面渲染到 1x1 位图采样主色（RGBA）。</summary>

@@ -67,6 +67,17 @@ public sealed class PluginComponentFlags
     public bool Idle { get; set; } = true;
     public bool Playing { get; set; } = true;
 }
+/// <summary>已配对设备（仅保存令牌的 SHA-256 摘要，不保存明文）。</summary>
+public sealed class IslandPairedDevice
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime LastSeenAt { get; set; } = DateTime.MinValue;
+    public string LastAddress { get; set; } = "";
+}
+
 /// <summary>Persisted user configuration. JSON at %APPDATA%\WinIslands\settings.json.</summary>
 public sealed class AppSettings
 {
@@ -125,6 +136,9 @@ public sealed class AppSettings
     public string AnimationStyle { get; set; } = "Spring";   // Spring | Soft | Elastic | Fade（动效皮肤）
     public int IslandAnimationDuration { get; set; } = 700;  // 展开/收起动画时长（毫秒，300~1400，越大越丝滑）
     public bool LowPowerMode { get; set; } = false;          // 低功耗模式：空闲降帧渲染波纹、简化动画
+    public bool AutoLowPowerOnBattery { get; set; } = true;  // 使用电池时自动进入低功耗（pmset 检测，macOS 11 可用）
+    public int ArtworkCacheLimitMb { get; set; } = 256;     // 专辑封面磁盘缓存上限（MB）；0 = 不限制，最大 4096
+    public bool MacSystemNotificationsEnabled { get; set; } = true; // 上岛推送同时发 macOS 系统通知（osascript，macOS 11+）
 
     // -- 全局快捷键（自定义组合键，格式如 Ctrl+Alt+I；35 全局快捷键大全）--
     public string HotkeyToggleVisible { get; set; } = "Ctrl+Alt+I";
@@ -134,6 +148,10 @@ public sealed class AppSettings
     public string HotkeyExpand { get; set; } = "Ctrl+Alt+Space";
     public string HotkeyLauncher { get; set; } = "Ctrl+Space";          // 快速启动器（注意：Ctrl+Space 与中文输入法切换键冲突时可改其它组合）
     public bool QuickLauncherEnabled { get; set; } = true;              // 快速启动器开关
+    public bool LauncherCalculatorEnabled { get; set; } = true;         // 启动器：算式求值（纯本地）
+    public bool LauncherUnitConvertEnabled { get; set; } = true;        // 启动器：单位换算（纯本地）
+    public bool LauncherClipboardEnabled { get; set; } = true;          // 启动器：搜索剪贴板文本（只读取、不上传）
+    public bool LauncherWindowSwitchEnabled { get; set; } = true;       // 启动器：切换到已开窗口（首次使用可能请求辅助功能权限）
     public int LowBatteryThreshold { get; set; } = 20;             // 低电量提醒阈值（%）
     public bool LowBatteryPersistentEnabled { get; set; } = true;   // 1.2.4 低电量常驻指示（右上角电量胶囊，常驻不反复弹通知）
     public bool ChargedNotifyEnabled { get; set; } = true;          // 充电完成提醒：连接电源且电量达到阈值时弹一次
@@ -212,6 +230,9 @@ public sealed class AppSettings
     public bool WidgetShowTime { get; set; } = true;
     public bool WidgetShowWeather { get; set; } = false;
     public string WeatherCity { get; set; } = "";             // 天气城市（Open-Meteo，需联网）
+    public bool WeatherShowHourly { get; set; } = true;         // 展开态显示逐小时预报
+    public bool WeatherShowAirQuality { get; set; } = true;      // 展开态显示 AQI / PM2.5
+    public bool WeatherShowSunTimes { get; set; } = true;        // 展开态显示日出 / 日落
 
     // ── 组件（灵动岛显示内容，Idle/Playing 可分别勾选）──
     public ComponentFlags Components { get; set; } = new();
@@ -237,6 +258,23 @@ public sealed class AppSettings
     public int IslandApiPort { get; set; } = 9840;               // 本地监听端口
     public string IslandApiToken { get; set; } = "";             // 可选 Token（防局域网误连）
     public int IslandApiDefaultDuration { get; set; } = 30;      // 默认显示时长（秒），推送方可按条覆盖
+
+    // ── 集成：局域网配对 / Webhook / Home Assistant / MQTT（兼容 macOS 11，纯托管实现）──
+    public bool IslandApiAllowLan { get; set; } = false;      // 允许局域网设备访问（需配对）
+    public string IslandApiLanToken { get; set; } = "";       // 本机主令牌（管理配对与设备）
+    public string IslandApiPairingCode { get; set; } = "";    // 6 位一次性配对码
+    public DateTime IslandApiPairingExpiresAt { get; set; } = DateTime.MinValue;
+    public List<IslandPairedDevice> IslandApiPairedDevices { get; set; } = new();
+    public bool WebhookEnabled { get; set; } = false;
+    public string WebhookUrl { get; set; } = "";
+    public string WebhookSecret { get; set; } = "";
+    public bool MqttEnabled { get; set; } = false;
+    public string MqttHost { get; set; } = "";
+    public int MqttPort { get; set; } = 1883;
+    public string MqttUser { get; set; } = "";
+    public string MqttPassword { get; set; } = "";
+    public string MqttBaseTopic { get; set; } = "winislands";
+    public bool HomeAssistantDiscoveryEnabled { get; set; } = true;
 
     // ── 显示规则（条件规则引擎）──
 
@@ -321,6 +359,7 @@ public sealed class AppSettings
     /// <summary>清除非法或非有限浮点值，避免 NaN / Infinity 写入 JSON 后导致设置窗口崩溃。</summary>
     public void NormalizeNonFiniteValues()
     {
+        ArtworkCacheLimitMb = Math.Clamp(ArtworkCacheLimitMb, 0, 4096);
         IslandManualLeft = NormalizeCoordinate(IslandManualLeft);
         IslandManualTop = NormalizeCoordinate(IslandManualTop);
         MiniPlayerLeft = NormalizeCoordinate(MiniPlayerLeft);
@@ -383,6 +422,7 @@ public sealed class SettingsService
                 {
                     // 兼容旧配置：补齐新增字段
                     loaded.Components ??= new ComponentFlags();
+                    loaded.IslandApiPairedDevices ??= new List<IslandPairedDevice>();
                     loaded.PluginComponents ??= new Dictionary<string, PluginComponentFlags>(StringComparer.OrdinalIgnoreCase);
                     loaded.NormalizeNonFiniteValues();
                     return loaded;

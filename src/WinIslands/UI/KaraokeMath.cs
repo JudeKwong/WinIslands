@@ -125,7 +125,7 @@ internal static class KaraokeMath
     /// +Inf stays. Used by BuildWordTimeline's word-duration floor and
     /// NeedsAnimationFor's per-word per-frame check.
     /// </summary>
-    internal static double MaxDurationFloor(double d) => d >= 0.001 || d != d ? d : 0.001;
+    internal static double MaxDurationFloor(double d) => d >= 0.001 || double.IsNaN(d) ? d : 0.001;
 
     /// <summary>
     /// (int)Math.Floor(x) 的分支链（2.9.6）：非负输入直接截断（与 floor 对非负值逐位一致，
@@ -156,8 +156,8 @@ internal static class KaraokeMath
     /// </summary>
     internal static double MinNonNegative(double a, double b)
     {
-        if (a != a) return a;
-        if (b != b) return b;
+        if (double.IsNaN(a)) return a;
+        if (double.IsNaN(b)) return b;
         if (a < b) return a;
         if (b < a) return b;
         if (a == 0.0)

@@ -194,6 +194,13 @@ public sealed class PluginService : IDisposable
 
     public event EventHandler<PluginComponentsChangedEventArgs>? ComponentsChanged;
 
+    /// <summary>
+    /// 由宿主注入的后台工作开关。系统省电模式（Battery Saver）开启时返回 true，
+    /// 定时插件进程会被跳过，避免省电模式下仍按秒级节奏拉起子进程；接回电源后自动恢复。
+    /// 启动运行不受影响（见 <see cref="PowerSavePolicy.ShouldDeferScheduledPlugin"/>）。
+    /// </summary>
+    public Func<bool>? BackgroundWorkSuspended { get; set; }
+
     /// <summary>重新扫描完成后触发（插件被启用/禁用/导入/新建后，主程序可借此清理失效的岛组件）。</summary>
     public event EventHandler? PluginsReloaded;
 
@@ -236,7 +243,10 @@ public sealed class PluginService : IDisposable
             _runtimes.AddRange(runtimes);
         }
 
-        foreach (var runtime in runtimes) StartRuntime(runtime);
+        // 启动预算：多个插件同时 RunAtStartup 会抢占磁盘 / CPU，导致首帧抖动；
+        // 按顺序错峰 100ms 启动，最多延后 2 秒，保证冷启动体验。
+        for (var index = 0; index < runtimes.Count; index++)
+            StartRuntime(runtimes[index], index);
         AppLogger.Info($"Plugin scan complete: {discovered.Count} manifest(s), {runtimes.Count} enabled, {discovered.Count(p => !p.IsHashVerified)} unverified");
         PluginsReloaded?.Invoke(this, EventArgs.Empty);
     }
@@ -853,21 +863,53 @@ $component = @{
         foreach (var runtime in matches) runtime.Stop(timeout);
     }
 
-    private void StartRuntime(PluginRuntime runtime)
+    private void StartRuntime(PluginRuntime runtime, int startIndex = 0)
     {
         if (runtime.Manifest.RunAtStartup)
-            _ = RunAsync(runtime, runtime.Cancellation.Token);
+        {
+            // 启动预算：多个插件同时 RunAtStartup 会抢占磁盘 / CPU，导致首帧抖动；
+            // 按顺序错峰 100ms 启动，最多延后 2 秒。
+            var delayMs = Math.Min(Math.Max(startIndex, 0), 20) * 100;
+            if (delayMs <= 0)
+            {
+                _ = RunAsync(runtime, runtime.Cancellation.Token, scheduledRun: false);
+            }
+            else
+            {
+                _ = Task.Run(async () =>
+                {
+                    try { await Task.Delay(delayMs, runtime.Cancellation.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { return; }
+                    await RunAsync(runtime, runtime.Cancellation.Token, scheduledRun: false).ConfigureAwait(false);
+                });
+            }
+        }
 
         if (runtime.Manifest.IntervalSeconds > 0)
         {
             var interval = TimeSpan.FromSeconds(runtime.Manifest.IntervalSeconds);
-            runtime.Timer = new System.Threading.Timer(_ => _ = RunAsync(runtime, runtime.Cancellation.Token), null, interval, interval);
+            runtime.Timer = new System.Threading.Timer(_ => _ = RunAsync(runtime, runtime.Cancellation.Token, scheduledRun: true), null, interval, interval);
         }
     }
 
-    private async Task RunAsync(PluginRuntime runtime, CancellationToken cancellationToken)
+    private async Task RunAsync(PluginRuntime runtime, CancellationToken cancellationToken, bool scheduledRun)
     {
         if (!runtime.Manifest.Enabled) return; // 已自动停用 / 用户禁用：不再执行
+        if (PowerSavePolicy.ShouldDeferPluginRun(scheduledRun, runtime.Manifest.IntervalSeconds,
+                BackgroundWorkSuspended?.Invoke() == true))
+        {
+            if (!runtime.PowerSuspended)
+            {
+                runtime.PowerSuspended = true;
+                AppLogger.Info($"Plugin deferred while battery saver is on: {runtime.Manifest.Id}");
+            }
+            return;
+        }
+        if (runtime.PowerSuspended)
+        {
+            runtime.PowerSuspended = false;
+            AppLogger.Info($"Plugin resumed after battery saver ended: {runtime.Manifest.Id}");
+        }
         if (Interlocked.CompareExchange(ref runtime.Running, 1, 0) != 0) return;
         if (DateTime.UtcNow < runtime.NextRunUtc) { Interlocked.Exchange(ref runtime.Running, 0); return; } // 失败退避生效中
         var startedAt = DateTime.UtcNow;
@@ -1165,6 +1207,9 @@ $component = @{
         public string? LastError;
         /// <summary>2.9.9: 失败退避——连续失败时跳过本轮到期的运行，避免每 5s 反复拉起失败进程。</summary>
         public DateTime NextRunUtc;
+
+        /// <summary>省电模式导致的暂停状态，仅用于只记录一次日志。</summary>
+        public bool PowerSuspended;
 
         public PluginRuntime(PluginManifest manifest) => Manifest = manifest;
 

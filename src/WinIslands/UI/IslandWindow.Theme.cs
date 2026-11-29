@@ -206,45 +206,45 @@ public partial class IslandWindow
     public bool PushShowInput => _vm.HasPushInput && !SingleLineMode;
 
 
-    /// <summary>刷新玻璃分层底色为当前主题底色（冻结缓存，避免每帧重建）。</summary>
-    private void ApplyGlassLayer()
+    /// <summary>刷新展开色层底色为当前主题底色（冻结缓存，避免每帧重建）。</summary>
+    private void ApplyExpandTintLayer()
     {
-        if (GlassLayer is null) return;
+        if (ExpandTintLayer is null) return;
         // 灵动岛本体只使用纯黑/主题色平面，不再叠加毛玻璃折射层。
         // 3.1.8 高对比度：关闭光学层，避免半透明叠加降低可读性。
-        if (_theme.IsDaozai || Accessibility.IsHighContrast) { GlassLayer.Opacity = 0; return; }
+        if (_theme.IsDaozai || Accessibility.IsHighContrast) { ExpandTintLayer.Opacity = 0; return; }
         var b = new SolidColorBrush(_theme.TintColor);
         b.Freeze();
-        GlassLayer.Background = b;
+        ExpandTintLayer.Background = b;
     }
 
     /// <summary>智能透明度分层：非纯黑主题展开时玻璃层平滑升不透明度，收起回落；
     /// 纯黑灵动岛始终为 0，不叠加任何光学层。动画时长跟随当前动效皮肤。</summary>
-    private void AnimateGlass(bool expanded)
+    private void AnimateExpandTint(bool expanded)
     {
-        if (GlassLayer is null) return;
-        var glassTarget = _theme.IsDaozai ? 0.0 : (expanded ? GlassTargetOpacity : 0.0);
+        if (ExpandTintLayer is null) return;
+        var expandTintTarget = _theme.IsDaozai ? 0.0 : (expanded ? ExpandTintTargetOpacity : 0.0);
 
-        _glassAnimSb?.Stop();
-        _glassAnimSb = null;
+        _expandTintAnimSb?.Stop();
+        _expandTintAnimSb = null;
         if (_settings.Current.ReduceMotion || !IsLoaded)
         {
-            GlassLayer.Opacity = glassTarget;
+            ExpandTintLayer.Opacity = expandTintTarget;
             return;
         }
 
         var (styleEase, styleMs) = GetSizeAnimationStyle(expanded);
         var dur = (int)Math.Clamp(styleMs * 0.72, 200, 900);
         var sb = new Storyboard();
-        AddAnim(sb, GlassLayer, UIElement.OpacityProperty, glassTarget, dur, styleEase);
+        AddAnim(sb, ExpandTintLayer, UIElement.OpacityProperty, expandTintTarget, dur, styleEase);
         AnimationFrameRate.Apply(sb, _settings.Current.LowPowerMode);
-        _glassAnimSb = sb;
+        _expandTintAnimSb = sb;
         sb.Completed += (_, _) =>
         {
-            if (!ReferenceEquals(_glassAnimSb, sb)) return;
-            _glassAnimSb = null;
-            GlassLayer.BeginAnimation(UIElement.OpacityProperty, null);
-            GlassLayer.Opacity = glassTarget;
+            if (!ReferenceEquals(_expandTintAnimSb, sb)) return;
+            _expandTintAnimSb = null;
+            ExpandTintLayer.BeginAnimation(UIElement.OpacityProperty, null);
+            ExpandTintLayer.Opacity = expandTintTarget;
         };
         sb.Begin();
     }
@@ -322,8 +322,8 @@ public partial class IslandWindow
         RefreshWave();
         ApplyCoverTint(forceRebuild: true); // 主题变化时强制重建取色渐变（基色随新主题）
         AnimateThemeColors(prevBg, prevBd); // 背景/边框颜色插值过渡，深浅色切换不闪变
-        ApplyGlassLayer();
-        AnimateGlass(_vm.IsExpanded); // 主题/明暗切换后玻璃底色与不透明度同步刷新
+        ApplyExpandTintLayer();
+        AnimateExpandTint(_vm.IsExpanded); // 主题/明暗切换后主题底色与不透明度同步刷新
     }
 
     /// <summary>展开卡片分区块的可见性随设置即时刷新。</summary>
@@ -355,33 +355,29 @@ public partial class IslandWindow
 
     }
 
-    /// <summary>右键菜单主题色（圆角毛玻璃）。</summary>
+    /// <summary>右键菜单主题色（圆角实色）。</summary>
     private void ApplyMenuTheme()
     {
         void Add(string key, Brush b) { b.Freeze(); Resources[key] = b; }
-        SolidColorBrush bg, border, text, hover, glassTint;
+        SolidColorBrush bg, border, text, hover;
         if (_theme.IsDark)
         {
-            bg = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x0A, 0x12, 0x14, 0x1A));
+            bg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1C, 0x1C, 0x22));
             border = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
             text = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF5, 0xFA));
             hover = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
-            glassTint = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x15, 0x16, 0x1C));
         }
         else
         {
-            bg = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x08, 0xF7, 0xF9, 0xFD));
+            bg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF7, 0xF8, 0xFC));
             border = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x28, 0x00, 0x00, 0x00));
             text = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1D, 0x1D, 0x24));
             hover = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x1C, 0x00, 0x00, 0x00));
-            glassTint = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF2, 0xF4, 0xF9));
         }
         Add("MenuBgBrush", bg);
         Add("MenuBorderBrush", border);
         Add("MenuTextBrush", text);
         Add("MenuHoverBrush", hover);
-        Add("MenuGlassTintBrush", glassTint);
-        Resources["MenuGlassIsDark"] = _theme.IsDark;
 
         // 直接设置菜单背景/前景，保证即使资源查找失败也不会出现白底
         if (IslandMenu is not null)

@@ -26,6 +26,9 @@ public static class AppLogger
     /// <summary>日志保留天数，超过则启动时自动清理。</summary>
     private const int MaxLogAgeDays = 30;
 
+    /// <summary>日志目录总量上限（50 MB），与单文件 5 MB 轮转配合使用。</summary>
+    public const long MaxTotalLogBytes = 50L * 1024 * 1024;
+
     /// <summary>当前序列号：0 表示 app-{day}.log，1+ 表示 app-{day}-{n}.log。</summary>
     private static int _currentSeq;
 
@@ -145,6 +148,8 @@ public static class AppLogger
         _currentFileSize = 0;
         _pendingLines = 0;
         _lastFlushUtc = DateTime.UtcNow;
+        // 轮转后立刻执行总量治理，避免长期运行堆积几百个 5 MB 分片。
+        PruneOldestFiles(AppPaths.LogsDir, MaxTotalLogBytes, newPath);
     }
 
     /// <summary>获取日志文件路径：序列 0 为 app-{day}.log，1+ 为 app-{day}-{n}.log。</summary>
@@ -178,10 +183,54 @@ public static class AppLogger
                     // 单个文件删除失败不影响其余清理。
                 }
             }
+            // 再按总字节数兜底：即便日志都在 30 天内，也保证日志目录不超过 50 MB。
+            PruneOldestFiles(dir, MaxTotalLogBytes);
         }
         catch
         {
             // 清理失败不影响日志写入主流程。
         }
     }
+    /// <summary>
+    /// 把目录内匹配 <paramref name="searchPattern"/> 的文件总量压到 <paramref name="maxTotalBytes"/> 以内，
+    /// 优先删除最旧的文件；<paramref name="keepPath"/> 指向的当前日志永不被删除。
+    /// 纯文件操作、永不抛出，返回实际删除的文件数，便于单元测试。
+    /// </summary>
+    internal static int PruneOldestFiles(string directory, long maxTotalBytes, string? keepPath = null, string searchPattern = "app-*.log")
+    {
+        var deleted = 0;
+        try
+        {
+            if (!Directory.Exists(directory) || maxTotalBytes <= 0) return 0;
+            var files = new List<FileInfo>();
+            long total = 0;
+            foreach (var path in Directory.EnumerateFiles(directory, searchPattern))
+            {
+                try
+                {
+                    var info = new FileInfo(path);
+                    total += info.Length;
+                    files.Add(info);
+                }
+                catch { }
+            }
+            if (total <= maxTotalBytes) return 0;
+            foreach (var info in files.OrderBy(f => f.LastWriteTimeUtc))
+            {
+                if (total <= maxTotalBytes) break;
+                if (keepPath is not null && string.Equals(info.FullName, Path.GetFullPath(keepPath), StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    var length = info.Length;
+                    info.Delete();
+                    total -= length;
+                    deleted++;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return deleted;
+    }
+
 }

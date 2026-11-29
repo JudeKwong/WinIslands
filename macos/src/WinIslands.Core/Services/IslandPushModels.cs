@@ -168,3 +168,31 @@ public sealed class IslandPush
         }
     }
 }
+
+
+/// <summary>Current island state returned by /v1/status and integrations.</summary>
+public sealed class IslandRuntimeStatus
+{
+    [JsonPropertyName("app")]
+    public string App { get; init; } = "WinIslands";
+    [JsonPropertyName("platform")]
+    public string Platform { get; init; } = "macos";
+    [JsonPropertyName("visible")]
+    public bool Visible { get; init; }
+    [JsonPropertyName("page")]
+    public string Page { get; init; } = "";
+    [JsonPropertyName("has_media")]
+    public bool HasMedia { get; init; }
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = "";
+    [JsonPropertyName("artist")]
+    public string Artist { get; init; } = "";
+    [JsonPropertyName("playing")]
+    public bool Playing { get; init; }
+    [JsonPropertyName("do_not_disturb")]
+    public bool DoNotDisturb { get; init; }
+    [JsonPropertyName("active_pushes")]
+    public int ActivePushes { get; init; }
+    [JsonPropertyName("updated_at")]
+    public DateTime UpdatedAt { get; init; } = DateTime.Now;
+}

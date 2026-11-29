@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using WinIslands.Services;
 
 namespace WinIslands.Mac.Services;
@@ -19,6 +19,7 @@ public sealed class MacMediaCoordinator : IDisposable
     private System.Timers.Timer? _timer;
     private int _tick;
     private int _started;
+    private int _foreground = 1;
     private int _disposed;
     private MediaSnapshot? _current;
 
@@ -39,9 +40,30 @@ public sealed class MacMediaCoordinator : IDisposable
     public void Start()
     {
         if (Interlocked.Exchange(ref _started, 1) == 1) return;
+        PruneArtworkCache();
         _timer = new System.Timers.Timer(500) { AutoReset = false };
         _timer.Elapsed += (_, _) => _ = TickAsync();
         _timer.Start();
+    }
+
+    /// <summary>
+    /// 岛窗口全部隐藏/最小化时通知协调器降频轮询（1s→5s，空闲 2.5s→10s）。
+    /// 用户重新显示时立即补一次刷新，避免等待下一个后台周期。
+    /// </summary>
+    public void SetForeground(bool foreground)
+    {
+        var next = foreground ? 1 : 0;
+        if (Interlocked.Exchange(ref _foreground, next) == next) return;
+        if (foreground) _ = RefreshNowAsync();
+    }
+
+
+    private void PruneArtworkCache()
+    {
+        var limitMb = Math.Clamp(_settings.Current.ArtworkCacheLimitMb, 0, 4096);
+        if (limitMb <= 0) return;
+        var removed = ArtworkCache.Prune(AppPaths.ThumbCacheDir, limitMb * 1024L * 1024L);
+        if (removed > 0) AppLogger.Info($"Artwork cache pruned: {removed / 1024 / 1024} MB");
     }
 
     private async Task TickAsync()
@@ -54,6 +76,7 @@ public sealed class MacMediaCoordinator : IDisposable
         try
         {
             _tick++;
+            if (_tick % 120 == 0) PruneArtworkCache();
 
             // 1) Cider API（可关闭；未连接时很快返回 null）
             await _cider.EnsureConnectedAsync().ConfigureAwait(false);
@@ -111,7 +134,7 @@ public sealed class MacMediaCoordinator : IDisposable
         try
         {
             if (_timer is null) return;
-            _timer.Interval = Current is not null ? 1000 : 2500;
+            _timer.Interval = MediaPollingPolicy.Resolve(Volatile.Read(ref _foreground) == 1, Current is not null).TotalMilliseconds;
             _timer.Start();
         }
         catch (ObjectDisposedException) { }
@@ -135,6 +158,7 @@ public sealed class MacMediaCoordinator : IDisposable
 
         var key = ArtworkCache.CacheKey("art", snapshot.Track.SourceAppId, snapshot.Track.Title, snapshot.Track.Artist, snapshot.Track.Album);
         var existing = Directory.EnumerateFiles(AppPaths.ThumbCacheDir, $"{key}.*").FirstOrDefault();
+        if (existing is not null) ArtworkCache.Touch(existing);
         var path = existing ?? await ArtworkCache.DownloadAsync(snapshot.Track.ArtworkUrl, key, _cts.Token).ConfigureAwait(false);
         if (string.IsNullOrEmpty(path)) return snapshot;
 

@@ -14,7 +14,11 @@ public sealed class AnimationFrameRateTests
 
     [Fact]
     public void Current_LowPowerAlwaysUsesSixty()
-        => Assert.Equal(60, AnimationFrameRate.Current(lowPowerMode: true));
+        => Assert.Equal(60, AnimationFrameRate.Current(lowPowerMode: true, remoteSession: false, savePower: false));
+
+    [Fact]
+    public void Current_BatterySavingDropsToThirty()
+        => Assert.Equal(30, AnimationFrameRate.Current(lowPowerMode: false, remoteSession: false, savePower: true));
 
     [Theory]
     [InlineData(120, 80, 60, 120)]
@@ -103,5 +107,15 @@ public sealed class AnimationFrameRateTests
         Assert.Equal(1.0 + interval, next, 9);
     }
 
+    [Theory]
+    [InlineData(120, false, false, false, 120)]
+    [InlineData(60, false, false, false, 60)]
+    [InlineData(120, true, false, false, 60)]
+    [InlineData(120, false, true, false, 30)]
+    [InlineData(120, true, true, false, 30)]
+    [InlineData(120, false, false, true, 30)]
+    [InlineData(120, true, false, true, 30)]
+    public void ChooseFrameRate_DegradesForLowPowerRemoteAndBattery(int hardware, bool lowPower, bool remote, bool savePower, int expected)
+        => Assert.Equal(expected, PerformanceProfile.ChooseFrameRate(hardware, lowPower, remote, savePower));
 }
 

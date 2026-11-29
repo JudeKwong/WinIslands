@@ -1,0 +1,152 @@
+<Window x:Class="WinIslands.UI.ThemeMarketWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:WinIslands.UI.Converters"
+        Title="WinIslands Theme Market" Width="760" Height="580"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Window.Resources>
+        <conv:EmptyStringToVisibilityConverter x:Key="NotEmptyToVis"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="9" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="RootBorder" CornerRadius="20" BorderThickness="1" Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="主题市场" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Text="官方索引中的主题包会先校验 SHA-256 与字段白名单，再应用到外观。" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button x:Name="RefreshButton" Content="刷新" Style="{StaticResource CardButton}"
+                            Click="Refresh_Click" Margin="0,0,8,0"/>
+                    <Button Content="关闭" Style="{StaticResource CardButton}" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+                <TextBox x:Name="SearchBox" Height="32" Padding="10,6" FontSize="12"
+                         Background="{DynamicResource ControlBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                         VerticalContentAlignment="Center" TextChanged="SearchBox_TextChanged"
+                         ToolTip="按名称、ID 或作者搜索主题"/>
+                <TextBlock x:Name="SearchHint" Text="搜索主题（名称 / ID / 作者）" FontSize="12" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"
+                           VerticalAlignment="Center"/>
+            </Grid>
+
+            <Grid Grid.Row="2">
+                <ListBox x:Name="MarketList" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,0,10"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="14" Padding="14" BorderThickness="1"
+                                    Background="{DynamicResource ControlBgBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="46" Height="46" CornerRadius="12"
+                                            Background="{Binding SwatchBrush}" VerticalAlignment="Top" Margin="0,2,14,0"
+                                            BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}">
+                                        <TextBlock Text="{Binding SwatchGlyph}" FontSize="19"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="#CCFFFFFF"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                        <TextBlock FontSize="15" FontWeight="SemiBold">
+                                            <Run Text="{Binding Name}"/>
+                                            <Run Text="  v"/>
+                                            <Run Text="{Binding Version}"/>
+                                        </TextBlock>
+                                        <TextBlock FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0">
+                                            <Run Text="{Binding Id}"/>
+                                            <Run Text="  ·  "/>
+                                            <Run Text="{Binding Author}"/>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <Button Content="{Binding ActionText}" Style="{StaticResource CardButton}"
+                                                Tag="{Binding}" Click="Install_Click" IsEnabled="{Binding CanApply}"/>
+                                        <Button Content="主页" Style="{StaticResource CardButton}" Tag="{Binding}"
+                                                Click="Homepage_Click" Margin="0,8,0,0"
+                                                Visibility="{Binding Homepage, Converter={StaticResource NotEmptyToVis}}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="EmptyText" Text="市场暂时没有主题。" FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="0,14,0,0">
+                <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560"/>
+                <TextBlock Text="验证失败时绝不改动当前外观。" FontSize="10"
+                           Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

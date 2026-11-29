@@ -65,35 +65,61 @@ public static class DownloadDetector
         ".crdownload", ".part", ".download", ".partial", ".opdownload",
     };
 
-    /// <summary>当前正在下载的文件个数（无法判断时返回 0）。</summary>
+    /// <summary>扫描结果缓存：UI 每秒调用一次，下载目录很大时避免每秒 stat 整个目录。</summary>
+    private const long CacheMs = 2_000;
+    private static readonly object CacheGate = new();
+    private static int _cachedCount;
+    private static long _cachedAtTick = long.MinValue / 2;
+
+    /// <summary>当前正在下载的文件个数（无法判断时返回 0）。结果缓存 2 秒。</summary>
     public static int ActiveDownloadCount()
+    {
+        var now = Environment.TickCount64;
+        lock (CacheGate)
+        {
+            if (now - _cachedAtTick < CacheMs) return _cachedCount;
+        }
+
+        var downloads = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var count = CountActiveDownloads(downloads, DateTime.Now);
+
+        lock (CacheGate)
+        {
+            _cachedCount = count;
+            _cachedAtTick = now;
+        }
+        return count;
+    }
+
+    /// <summary>纯目录扫描（可测试）：只统计最近 30 分钟内写入的下载临时文件。</summary>
+    internal static int CountActiveDownloads(string downloads, DateTime now)
     {
         try
         {
-            var downloads = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
             if (!Directory.Exists(downloads)) return 0;
-            var now = DateTime.Now;
             var count = 0;
-            foreach (var file in Directory.EnumerateFiles(downloads))
+            var dir = new DirectoryInfo(downloads);
+            foreach (var file in dir.EnumerateFiles("*", SearchOption.TopDirectoryOnly))
             {
-                var ext = Path.GetExtension(file);
-                if (string.IsNullOrEmpty(ext)) continue;
-                var active = false;
-                foreach (var t in TempExtensions)
-                {
-                    if (string.Equals(ext, t, StringComparison.OrdinalIgnoreCase)) { active = true; break; }
-                }
-                if (!active) continue;
+                if (!IsTempDownloadExtension(file.Extension)) continue;
                 try
                 {
-                    var lastWrite = File.GetLastWriteTime(file);
-                    if ((now - lastWrite).TotalMinutes <= 30) count++;
+                    if ((now - file.LastWriteTime).TotalMinutes <= 30) count++;
                 }
                 catch { /* 文件被占用等，跳过 */ }
             }
             return count;
         }
         catch { return 0; }
+    }
+
+    /// <summary>是否为浏览器下载中的临时扩展名（大小写不敏感）。</summary>
+    internal static bool IsTempDownloadExtension(string? extension)
+    {
+        if (string.IsNullOrEmpty(extension)) return false;
+        foreach (var temp in TempExtensions)
+            if (string.Equals(extension, temp, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 }

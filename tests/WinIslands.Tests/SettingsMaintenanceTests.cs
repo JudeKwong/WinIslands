@@ -46,7 +46,7 @@ public sealed class SettingsMaintenanceTests : IDisposable
         Assert.False(s.WaveVisualizerEnabled);
         Assert.True(s.LowPowerMode);
         Assert.True(s.OnboardingCompleted);
-        Assert.Equal(8, s.Version);
+        Assert.Equal(AppSettings.CurrentVersion, s.Version);
         Assert.True(s.Components.TimeWhenIdle);
         Assert.False(s.Components.DateWhenIdle);
     }

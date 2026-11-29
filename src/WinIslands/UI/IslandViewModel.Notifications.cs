@@ -114,6 +114,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         if (direction is int dir && oldPage is { } old && !ReferenceEquals(old, page))
             PageTransitionStarted?.Invoke(old, page, dir);
         OnPropertyChanged(nameof(IsMusicPage));
+        OnPropertyChanged(nameof(IsWeatherPage));
+        if (page.Key == "Weather")
+        {
+            _weatherPageRotateAt = DateTime.UtcNow.AddMinutes(1);
+            _ = RefreshWeatherPageAsync();
+        }
         OnPropertyChanged(nameof(ActivePage));
         OnPropertyChanged(nameof(ActivePageTitle));
         OnPropertyChanged(nameof(ActivePageAccentBrush));

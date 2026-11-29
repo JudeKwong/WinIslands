@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>WinIslands 更新日志</title>
+    <link>https://winislands.judekwong.com/#changelog</link>
+    <atom:link href="https://winislands.judekwong.com/releases.xml" rel="self" type="application/rss+xml" />
+    <description>WinIslands 正式版更新说明，与 GitHub Releases 同步。</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Sun, 29 Nov 2026 04:00:00 GMT</lastBuildDate>
+    <item>
+      <title>WinIslands 3.2.0 — 性能优化、macOS 11 与实色界面</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0</guid>
+      <pubDate>Sun, 29 Nov 2026 04:00:00 GMT</pubDate>
+      <category>stable</category>
+      <description>性能优化、macOS 11 支持与实色界面。 界面全面移除毛玻璃、液态玻璃与背景模糊，所有界面恢复实色清晰样式。 macOS 11 兼容包正式提供，Intel 与 Apple 芯片均可运行。 歌词、设置与通知导入导出全部异步化，UI 线程零磁盘 IO，下载、封面与日志缓存均有上限。 电池与省电模式自动降低动画帧率和后台轮询。 新增 macOS 逐字歌词编辑器、通知历史与主题包导入导出。 插件沙箱限制 512 MB 内存与 50% 单核 CPU，插件市场支持 ECDSA 发布者签名。</description>
+    </item>
+    <item>
+      <title>WinIslands 3.1.9 — 运行稳定性与展开布局重做</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.9</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.9</guid>
+      <pubDate>Fri, 27 Nov 2026 04:00:00 GMT</pubDate>
+      <category>stable</category>
+      <description>界面健康监测、通知队列、展开状态机与插件清单校验集中上线。 新增界面健康监测、卡顿与卡死检测、崩溃转储与异常退出保护。 统一展开尺寸：歌词更紧凑、控制区固定底部，顶部时间与设置按钮完整显示。 通知按队列展示并自动去抖，复制成功闪电反馈，过期通知彻底清理。 插件清单校验与权限提示，支持本地 zip 与 https 导入，附 Hello World 示例。 歌词请求加入本地缓存，进度条与封面、文字不再重叠。 发布生成 CycloneDX SBOM、SHA256SUMS 与 SLSA 来源证明。</description>
+    </item>
+    <item>
+      <title>WinIslands 3.1.8 — 插件安全体系与可访问性</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.8</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.8</guid>
+      <pubDate>Fri, 20 Nov 2026 04:00:00 GMT</pubDate>
+      <category>stable</category>
+      <description>插件 SHA-256 校验、作业对象沙箱、屏幕阅读器与高对比度支持。 插件入口必须通过 SHA-256 校验后才运行，导入前展示申请的权限。 插件进程纳入系统作业对象，单插件内存上限 1 GB，默认禁止派生子进程。 按钮、输入框与滑块自动补齐屏幕阅读器名称，通知可通过 UI Automation 播报。 高对比度模式关闭半透明光学层，改用系统颜色保证可读性。 更新包落盘后二次校验 SHA-256 与大小，失败立即删除临时文件。 升级到 .NET 10，新增 Windows x64 / ARM64 与 macOS 自动化构建。</description>
+    </item>
+    <item>
+      <title>WinIslands 3.1.7 — 毛玻璃质感与首次启动引导</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.7</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.7</guid>
+      <pubDate>Sat, 14 Nov 2026 04:00:00 GMT</pubDate>
+      <category>stable</category>
+      <description>真实桌面采样毛玻璃、三步引导、设置搜索与后台活动节流。 设置、右键菜单、托盘菜单与引导页统一为真实桌面采样的高斯毛玻璃。 新增 Windows 11 壁纸回退读取，注册表路径为空时仍能显示模糊背景。 三步首次启动引导：媒体来源、在线歌词与通知权限。 设置页新增搜索、恢复默认设置、示例插件与依赖提示。 同一应用连续通知合并显示并标注 ×N，免打扰不再残留图标。 锁屏、全屏、省电或隐藏灵动岛时自动暂停或降频后台轮询。</description>
+    </item>
+  </channel>
+</rss>

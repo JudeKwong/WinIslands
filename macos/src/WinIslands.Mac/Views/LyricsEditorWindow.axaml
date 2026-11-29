@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="WinIslands.Mac.Views.LyricsEditorWindow"
+        Title="逐字歌词编辑器" Width="1080" Height="700" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <!-- 顶部工具栏 -->
+    <Border DockPanel.Dock="Top" Padding="14,10" Background="#0D808080">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="逐字歌词编辑器" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+          <TextBlock Name="MediaInfoText" FontSize="12" Opacity="0.62" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Name="ImportButton" Content="导入…"/>
+          <Button Name="SaveLrcButton" Content="导出 LRC…"/>
+          <Button Name="SaveTtmlButton" Content="导出 TTML…"/>
+          <Button Name="SaveTextButton" Content="导出纯文本…"/>
+          <Button Name="SaveToFolderButton" Content="保存到歌词文件夹"/>
+          <Border Width="1" Background="#22808080" Margin="4,2"/>
+          <Button Name="SortButton" Content="按时间排序"/>
+          <Button Name="FixButton" Content="修正结束时间"/>
+          <Button Name="OpenFolderButton" Content="打开歌词文件夹"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="标题" FontSize="12" Opacity="0.62" VerticalAlignment="Center"/>
+          <TextBox Name="TitleBox" Width="180"/>
+          <TextBlock Text="艺术家" FontSize="12" Opacity="0.62" VerticalAlignment="Center"/>
+          <TextBox Name="ArtistBox" Width="180"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 底部播放控制 -->
+    <Border DockPanel.Dock="Bottom" Padding="14,8" Background="#0D808080">
+      <StackPanel Spacing="5">
+        <Grid ColumnDefinitions="64,*,64,Auto" VerticalAlignment="Center">
+          <TextBlock Name="PositionText" Grid.Column="0" Text="00:00.00" FontSize="12" VerticalAlignment="Center"/>
+          <Slider Name="PositionSlider" Grid.Column="1" Minimum="0" Maximum="1" Margin="8,0"/>
+          <TextBlock Name="DurationText" Grid.Column="2" Text="00:00.00" FontSize="12" Opacity="0.6"
+                     HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="10,0,0,0">
+            <Button Name="PrevButton" Content="上一首"/>
+            <Button Name="PlayPauseButton" Content="播放 / 暂停"/>
+            <Button Name="NextButton" Content="下一首"/>
+          </StackPanel>
+        </Grid>
+        <TextBlock Name="StatusText" FontSize="11" Opacity="0.62" TextWrapping="Wrap"
+                   Text="就绪。空格 播放/暂停 · S 行开始 · E 行结束 · D 当前字打轴；在输入框中时快捷键不生效。"/>
+      </StackPanel>
+    </Border>
+
+    <!-- 主体三栏 -->
+    <Grid Margin="14,12" ColumnDefinitions="320,12,*">
+      <!-- 左：歌词行列表 -->
+      <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="歌词行" FontSize="13" FontWeight="SemiBold"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,7,0,7">
+          <Button Name="AddLineButton" Content="+ 新增行"/>
+          <Button Name="RemoveLineButton" Content="删除行"/>
+        </StackPanel>
+        <Border Grid.Row="2" BorderBrush="#22808080" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+          <ListBox Name="LineList" Background="Transparent" BorderThickness="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="2,2">
+                  <TextBlock Grid.Column="0" Text="{Binding DisplayText}" FontSize="12"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Words.Count}" FontSize="10" Opacity="0.5"
+                             Margin="6,0,2,0" VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <TextBlock Grid.Row="3" Name="LineCountText" Text="0 行" FontSize="11" Opacity="0.55" Margin="0,6,0,0"/>
+      </Grid>
+
+      <!-- 右：预览 + 行编辑 + 逐字 -->
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
+        <!-- 实时预览 -->
+        <Border Grid.Row="0" Background="#0D808080" CornerRadius="10" Padding="16,12">
+          <StackPanel Spacing="6">
+            <TextBlock Text="实时预览" FontSize="11" Opacity="0.55"/>
+            <TextBlock Name="PreviewCurrent" Text="（导入歌词或新增一行开始）" FontSize="24"
+                       FontWeight="SemiBold" TextWrapping="Wrap" MinHeight="34"/>
+            <TextBlock Name="PreviewNext" Text="" FontSize="13" Opacity="0.48" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <!-- 当前行编辑 -->
+        <Border Grid.Row="1" BorderBrush="#22808080" BorderThickness="1" CornerRadius="10"
+                Padding="12,10" Margin="0,10,0,0">
+          <StackPanel Spacing="7">
+            <TextBlock Text="当前行" FontSize="12" FontWeight="SemiBold"/>
+            <Grid ColumnDefinitions="*,86,86">
+              <TextBox Name="LineTextBox" Grid.Column="0" FontSize="13"/>
+              <TextBox Name="LineStartBox" Grid.Column="1" Margin="6,0,0,0" FontSize="12"/>
+              <TextBox Name="LineEndBox" Grid.Column="2" Margin="6,0,0,0" FontSize="12"/>
+            </Grid>
+            <TextBlock Text="左：歌词文本　中：开始时间　右：结束时间（回车或失焦生效）" FontSize="10" Opacity="0.5"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Name="StampLineStartButton" Content="开始 = 当前位置"/>
+              <Button Name="StampLineEndButton" Content="结束 = 当前位置"/>
+              <Button Name="SplitWordsButton" Content="拆分逐字"/>
+              <Button Name="EvenWordsButton" Content="均分逐字"/>
+              <Button Name="ClearWordsButton" Content="清除逐字"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- 逐字时间片 -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,12,250" Margin="0,10,0,0">
+          <Grid Grid.Column="0" RowDefinitions="Auto,*">
+            <TextBlock Text="逐字时间片（可直接编辑文本与时间）" FontSize="12" FontWeight="SemiBold"/>
+            <Border Grid.Row="1" BorderBrush="#22808080" BorderThickness="1" CornerRadius="8"
+                    ClipToBounds="True" Margin="0,6,0,0">
+              <ListBox Name="WordList" Background="Transparent" BorderThickness="0">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,72,72" Margin="2,1">
+                      <TextBox Grid.Column="0" Text="{Binding Text}" FontSize="12"/>
+                      <TextBox Grid.Column="1" Text="{Binding StartText}" FontSize="11" Margin="5,0,0,0"/>
+                      <TextBox Grid.Column="2" Text="{Binding EndText}" FontSize="11" Margin="5,0,0,0"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Border>
+          </Grid>
+
+          <Border Grid.Column="2" Background="#0D808080" CornerRadius="10" Padding="12,10">
+            <StackPanel Spacing="7">
+              <TextBlock Text="逐字打轴" FontSize="12" FontWeight="SemiBold"/>
+              <Button Name="StampWordButton" Content="选中字开始 = 当前位置"/>
+              <Button Name="StampNextWordButton" Content="下一个字开始 = 当前位置"/>
+              <Button Name="SeekBackButton" Content="后退 1 秒"/>
+              <Button Name="SeekForwardButton" Content="前进 1 秒"/>
+              <TextBlock Text="先拆分逐字，再从第一个字开始，跟着音乐依次按 D 打轴。"
+                         FontSize="10" Opacity="0.55" TextWrapping="Wrap"/>
+              <TextBlock Name="WordHintText" Text="未选中行" FontSize="10" Opacity="0.55"
+                         TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

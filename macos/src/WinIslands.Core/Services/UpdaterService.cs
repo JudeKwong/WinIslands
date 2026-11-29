@@ -16,6 +16,9 @@ public sealed class UpdaterService
 
     /// <summary>最近一次成功解析到的仓库，用于拼接回退链接。</summary>
     public static string Repo { get; private set; } = RepoCandidates[0];
+
+    /// <summary>当前仓库的 Releases 页面（设置页“打开发布页”使用；离线也可打开）。</summary>
+    public static string ReleasesPage => $"https://github.com/{Repo}/releases";
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
 
     public event Action<string, string>? NewVersionAvailable; // version, url

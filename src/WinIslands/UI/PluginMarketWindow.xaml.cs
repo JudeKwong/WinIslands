@@ -49,6 +49,20 @@ public sealed class MarketEntryViewModel : ObservableObject
 
     public string ActionText => HasUpdate ? "更新" : IsInstalled ? "已安装" : "安装";
 
+    public string RatingText => Entry.Rating is { } rating ? $"★ {rating:0.0}" : "";
+
+    public string DownloadsText => Entry.Downloads is { } downloads ? $"{FormatCount(downloads)} 次下载" : "";
+
+    /// <summary>Signed marketplace entries carry a verified publisher key.</summary>
+    public string PublisherText => Entry.HasPublisherSignature ? "已验证发布者" : "";
+
+    private static string FormatCount(long value) => value switch
+    {
+        >= 1_000_000 => $"{value / 1_000_000.0:0.#}M",
+        >= 1_000 => $"{value / 1_000.0:0.#}k",
+        _ => value.ToString(CultureInfo.InvariantCulture),
+    };
+
     public Brush StatusBrush => new SolidColorBrush(HasUpdate
         ? Color.FromRgb(0xFF, 0xA7, 0x26)
         : IsInstalled
@@ -89,7 +103,7 @@ public partial class PluginMarketWindow : Window
             if (error is not null)
             {
                 _cards = new List<MarketEntryViewModel>();
-                MarketList.ItemsSource = _cards;
+                ApplyFilter();
                 EmptyText.Visibility = Visibility.Visible;
                 EmptyText.Text = "无法加载插件市场。";
                 ShowStatus(DescribeError(error));
@@ -102,9 +116,7 @@ public partial class PluginMarketWindow : Window
                 installed.TryGetValue(e.Id, out var manifest);
                 return new MarketEntryViewModel(e, manifest);
             }).ToList();
-            MarketList.ItemsSource = _cards;
-            EmptyText.Text = "市场暂时没有插件。";
-            EmptyText.Visibility = _cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ApplyFilter();
             ShowStatus(_cards.Count == 0 ? "插件索引为空。" : $"已加载 {_cards.Count} 个插件。");
         }
         finally
@@ -154,6 +166,35 @@ public partial class PluginMarketWindow : Window
         }
     }
 
+    private void SearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (SearchHint is not null)
+            SearchHint.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (MarketList is not null) ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        if (MarketList is null) return;
+        var query = SearchBox?.Text?.Trim() ?? "";
+        IEnumerable<MarketEntryViewModel> view = _cards;
+        if (query.Length > 0)
+        {
+            view = _cards.Where(c =>
+                c.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                c.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                c.Author.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                c.Description.Contains(query, StringComparison.OrdinalIgnoreCase));
+        }
+        var list = view.ToList();
+        MarketList.ItemsSource = list;
+        if (EmptyText is not null)
+        {
+            EmptyText.Text = _cards.Count == 0 ? "市场暂时没有插件。" : "没有匹配的插件。";
+            EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
     private void InstallButtonState(bool enabled)
     {
         RefreshButton.IsEnabled = enabled;
@@ -165,6 +206,7 @@ public partial class PluginMarketWindow : Window
         var prefix = result.Status switch
         {
             PluginMarketInstallStatus.HashMismatch => "SHA-256 校验失败，已拒绝安装。",
+            PluginMarketInstallStatus.SignatureInvalid => "发布者签名校验失败，已拒绝安装。",
             PluginMarketInstallStatus.TooLarge => "插件包超过 20 MB，已拒绝安装。",
             PluginMarketInstallStatus.DownloadFailed => "下载失败。",
             PluginMarketInstallStatus.InvalidEntry => "索引条目不合法。",

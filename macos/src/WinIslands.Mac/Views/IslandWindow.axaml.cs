@@ -6,6 +6,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -24,11 +25,12 @@ namespace WinIslands.Mac.Views;
 public partial class IslandWindow : Window
 {
     private const double CompactWidth = 300, CompactHeight = 42;
-    private const double ExpandedWidth = 380, ExpandedMediaHeight = 238;
+    private const double ExpandedWidth = 380, ExpandedMediaHeight = 238, ExpandedWeatherHeight = 368;
     private const int DragThreshold = 4;
 
     private readonly IslandViewModel _vm;
     private readonly SettingsService _settings;
+    private readonly Screen? _fixedScreen;
 
     private Border? _border;
     private Grid? _compactPanel;
@@ -52,9 +54,16 @@ public partial class IslandWindow : Window
     private bool _appliedOnce;
 
     public IslandWindow(IslandViewModel vm, SettingsService settings)
+        : this(vm, settings, null)
+    {
+    }
+
+    /// <summary>多屏模式：每个窗口固定到一块屏幕；单屏模式传 null 时跟随设置。</summary>
+    public IslandWindow(IslandViewModel vm, SettingsService settings, Screen? fixedScreen)
     {
         _vm = vm;
         _settings = settings;
+        _fixedScreen = fixedScreen;
         DataContext = vm;
         InitializeComponent();
 
@@ -113,10 +122,21 @@ public partial class IslandWindow : Window
         };
 
         _vm.PropertyChanged += OnVmPropertyChanged;
+        _settings.Changed += OnSettingsChanged;
         Opened += (_, _) =>
         {
             ApplyMode(initial: true);
             if (!_vm.IslandVisible) Hide(); // 无媒体且“无媒体时隐藏”开启：启动即隐藏
+        };
+        Closed += (_, _) =>
+        {
+            _vm.PropertyChanged -= OnVmPropertyChanged;
+            _settings.Changed -= OnSettingsChanged;
+            _animCts?.Cancel();
+            _animCts?.Dispose();
+            _recenterTimer?.Stop();
+            _hoverExpandTimer?.Stop();
+            _hoverCollapseTimer?.Stop();
         };
         Closing += (_, e) =>
         {
@@ -162,6 +182,9 @@ public partial class IslandWindow : Window
         {
             case nameof(IslandViewModel.IsExpanded):
             case nameof(IslandViewModel.Mode):
+            case nameof(IslandViewModel.ShowPluginChips):
+            case nameof(IslandViewModel.ShowCompactSystemChips):
+            case nameof(IslandViewModel.ShowExpandedSystemChips):
                 ApplyMode(initial: false);
                 break;
             case nameof(IslandViewModel.IslandVisible):
@@ -172,6 +195,45 @@ public partial class IslandWindow : Window
     }
 
     // ── 布局/尺寸动画 ─────────────────────────────────────────
+
+    private void OnSettingsChanged(object? sender, AppSettings s)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnSettingsChanged(sender, s));
+            return;
+        }
+
+        ApplyTheme();
+        // 位置/显示器/偏移变化后重算；拖动中不打断。
+        if (!_dragging) PositionWindow();
+
+        var (targetW, targetH) = ResolveTargetSize(_vm.Mode, _vm.IsExpanded);
+        if (_appliedOnce && (Math.Abs(targetW - Width) > 0.5 || Math.Abs(targetH - Height) > 0.5))
+            ApplyMode(initial: false);
+    }
+
+    /// <summary>应用主题皮肤：底色、强调色、圆角与可选字体；圆角不超过当前高度的一半。</summary>
+    private void ApplyTheme(double? targetHeight = null)
+    {
+        if (_border is null) return;
+        var s = _settings.Current;
+
+        _border.Background = IslandTheme.BackgroundBrush(s);
+        var height = targetHeight ?? (Height > 0 ? Height : CompactHeight);
+        var radius = Math.Min(IslandTheme.Radius(s).TopLeft, height / 2);
+        _border.CornerRadius = new CornerRadius(radius);
+
+        // 默认的 Windows 字体在 macOS 上不存在；只有主题明确指定了非默认字体时才切换。
+        var family = (s.FontFamily ?? "").Trim();
+        if (family.Length > 0 &&
+            !family.Equals("Segoe UI", StringComparison.OrdinalIgnoreCase) &&
+            !family.Equals("Microsoft YaHei UI", StringComparison.OrdinalIgnoreCase))
+        {
+            try { FontFamily = new FontFamily(family); }
+            catch (Exception ex) { AppLogger.Warn("theme font ignored: " + ex.Message); }
+        }
+    }
 
     private void ApplyMode(bool initial)
     {
@@ -185,6 +247,7 @@ public partial class IslandWindow : Window
         if (_expandedPush is not null) _expandedPush.IsVisible = expanded && mode == IslandMode.Push;
 
         var (targetW, targetH) = ResolveTargetSize(mode, expanded);
+        ApplyTheme(targetH);
 
         if (initial || !_appliedOnce)
         {
@@ -202,16 +265,39 @@ public partial class IslandWindow : Window
 
     private (double W, double H) ResolveTargetSize(IslandMode mode, bool expanded)
     {
-        if (!expanded) return (CompactWidth, CompactHeight);
-        if (mode == IslandMode.Media) return (ExpandedWidth, ExpandedMediaHeight);
-        // 推送卡片：按内容行数估算高度
-        var h = 74.0;
-        if (_vm.PushBodyVisible) h += 36;
-        if (_vm.PushImageVisible) h += 106;
-        if (_vm.PushProgressVisible) h += 18;
-        if (_vm.PushButtonsVisible) h += 42;
-        if (_vm.PushInputVisible) h += 44;
-        return (ExpandedWidth, Math.Max(96, h));
+        var s = _settings.Current;
+        if (!expanded)
+        {
+            var width = s.CompactWidthAuto ? CompactWidth : Math.Clamp(s.CompactWidth, 240, 640);
+            var height = s.CompactHeightAuto ? CompactHeight : Math.Clamp(s.CompactHeight, 34, 140);
+            return (width, height);
+        }
+
+        var expandedWidth = s.ExpandedWidthAuto ? ExpandedWidth : Math.Clamp(s.ExpandedWidth, 300, 760);
+        double expandedHeight;
+        if (mode == IslandMode.Media)
+        {
+            expandedHeight = _vm.ShowWeather ? ExpandedWeatherHeight : ExpandedMediaHeight;
+            // 展开态系统状态胶囊：每行约 30px，6 枚指标在 380px 宽度下通常占两行。
+            var systemChipCount = _vm.ExpandedSystemChips.Count;
+            if (systemChipCount > 0)
+                expandedHeight += 8 + (systemChipCount <= 4 ? 30 : 60);
+            if (_vm.ShowPluginChips) expandedHeight += 8 + 30 * Math.Max(1, _vm.PluginChipRows); // 展开态插件条（两列换行）
+        }
+        else
+        {
+            // 推送卡片：按内容行数估算高度
+            expandedHeight = 74.0;
+            if (_vm.PushBodyVisible) expandedHeight += 36;
+            if (_vm.PushImageVisible) expandedHeight += 106;
+            if (_vm.PushProgressVisible) expandedHeight += 18;
+            if (_vm.PushButtonsVisible) expandedHeight += 42;
+            if (_vm.PushInputVisible) expandedHeight += 44;
+        }
+
+        if (!s.MaxExpandedHeightAuto)
+            expandedHeight = Math.Min(expandedHeight, Math.Clamp(s.MaxExpandedHeight, 120, 900));
+        return (expandedWidth, Math.Max(96, expandedHeight));
     }
 
     private async Task AnimateToAsync(double toW, double toH, bool expanded)
@@ -299,7 +385,7 @@ public partial class IslandWindow : Window
     private void PositionWindow()
     {
         if (_dragging) return;
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var screen = _fixedScreen ?? ResolveScreen() ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen is null) return;
         var wa = screen.WorkingArea;
         var scaling = screen.Scaling <= 0 ? 1 : screen.Scaling;
@@ -315,6 +401,18 @@ public partial class IslandWindow : Window
         Position = new PixelPoint(left, top);
     }
 
+    /// <summary>按设置选择屏幕：主屏 / 指定索引；"全部"由 App 为每块屏幕各开一个窗口。</summary>
+    private Screen? ResolveScreen()
+    {
+        var s = _settings.Current;
+        if (s.Monitor == MonitorSelection.Index)
+        {
+            var all = Screens.All;
+            if (all.Count > 0) return all[Math.Clamp(s.MonitorIndex, 0, all.Count - 1)];
+        }
+        return Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null);
+    }
+
     private void StartRecenter()
     {
         _recenterTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render,
@@ -326,7 +424,7 @@ public partial class IslandWindow : Window
 
     private void SavePositionFromDrag()
     {
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var screen = _fixedScreen ?? ResolveScreen() ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen is null) return;
         var wa = screen.WorkingArea;
         var scaling = screen.Scaling <= 0 ? 1 : screen.Scaling;

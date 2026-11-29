@@ -287,9 +287,9 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
     private Storyboard? _coverTransitionStoryboard;
     private Storyboard? _pushCardStoryboard;
     private Storyboard? _copyToastStoryboard;
-    private Storyboard? _glassAnimSb;               // 玻璃分层不透明度动画（可随时重开/停止）
-    /// <summary>展开态玻璃叠加目标不透明度：从基础 88% 叠加到 ≈97%（随用户 Opacity 缩放）。</summary>
-    private double GlassTargetOpacity
+    private Storyboard? _expandTintAnimSb;               // 展开色层不透明度动画（可随时重开/停止）
+    /// <summary>展开态展开色层叠加目标不透明度：从基础 88% 叠加到 ≈97%（随用户 Opacity 缩放）。</summary>
+    private double ExpandTintTargetOpacity
     {
         get
         {

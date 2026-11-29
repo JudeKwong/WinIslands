@@ -45,6 +45,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -62,7 +63,18 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+                <TextBox x:Name="SearchBox" Height="32" Padding="10,6" FontSize="12"
+                         Background="{DynamicResource ControlBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                         VerticalContentAlignment="Center" TextChanged="SearchBox_TextChanged"
+                         ToolTip="按名称、ID 或作者搜索插件"/>
+                <TextBlock x:Name="SearchHint" Text="搜索插件（名称 / ID / 作者）" FontSize="12" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"
+                           VerticalAlignment="Center"/>
+            </Grid>
+
+            <Grid Grid.Row="2">
                 <ListBox x:Name="MarketList" Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -101,6 +113,15 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                             <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                             <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding RatingText}" FontSize="10" Margin="10,0,0,0"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Visibility="{Binding RatingText, Converter={StaticResource NotEmptyToVis}}"/>
+                                            <TextBlock Text="{Binding DownloadsText}" FontSize="10" Margin="10,0,0,0"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Visibility="{Binding DownloadsText, Converter={StaticResource NotEmptyToVis}}"/>
+                                            <TextBlock Text="{Binding PublisherText}" FontSize="10" Margin="10,0,0,0"
+                                                       Foreground="#34C759"
+                                                       Visibility="{Binding PublisherText, Converter={StaticResource NotEmptyToVis}}"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -121,7 +142,7 @@
                            Visibility="Collapsed"/>
             </Grid>
 
-            <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid Grid.Row="3" Margin="0,14,0,0">
                 <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560"/>
                 <TextBlock Text="下载失败时不会改动已安装插件。" FontSize="10"

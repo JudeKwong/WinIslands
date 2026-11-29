@@ -10,7 +10,7 @@
 | `assets/favicon.svg` | 站点图标 |
 | `assets/screenshot-*.png` | 产品真实截图 |
 
-> 纯静态站点，无任何构建步骤、无后端、无第三方统计。下载链接直连 GitHub Releases。
+> 纯静态站点，无任何构建步骤、无后端、无第三方统计。下载按钮统一跳转到 GitHub Releases 页面（不直连安装包）。
 
 ## 部署到 Cloudflare Pages
 

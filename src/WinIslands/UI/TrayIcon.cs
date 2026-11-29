@@ -20,6 +20,7 @@ public sealed class TrayIcon : IDisposable
     private readonly System.Windows.Forms.NotifyIcon _icon;
     private readonly MenuItem _showHideItem;
     private readonly MenuItem _lyricsItem;
+    private readonly MenuItem _lyricsEditorItem;
     private readonly MenuItem _autoStartItem;
     private readonly MenuItem _dndItem;
     private readonly MenuItem _updateItem;
@@ -48,7 +49,7 @@ public sealed class TrayIcon : IDisposable
         };
         _menuHost.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("pack://application:,,,/UI/MenuGlass.xaml"),
+            Source = new Uri("pack://application:,,,/UI/MenuStyle.xaml"),
         });
 
         _menu = new ContextMenu
@@ -59,7 +60,7 @@ public sealed class TrayIcon : IDisposable
 
         _menu.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("pack://application:,,,/UI/MenuGlass.xaml"),
+            Source = new Uri("pack://application:,,,/UI/MenuStyle.xaml"),
         });
 
         ApplyMenuTheme(_menuHost);
@@ -70,6 +71,9 @@ public sealed class TrayIcon : IDisposable
 
         _lyricsItem = new MenuItem { Header = Localization.Get("LyricsWindow") };
         _lyricsItem.Click += (_, _) => ToggleLyricsRequested?.Invoke(this, EventArgs.Empty);
+
+        _lyricsEditorItem = new MenuItem { Header = Localization.Get("Tray_LyricsEditor") };
+        _lyricsEditorItem.Click += (_, _) => LyricsEditorRequested?.Invoke(this, EventArgs.Empty);
 
         _autoStartItem = new MenuItem
         {
@@ -107,6 +111,7 @@ public sealed class TrayIcon : IDisposable
 
         _menu.Items.Add(_showHideItem);
         _menu.Items.Add(_lyricsItem);
+        _menu.Items.Add(_lyricsEditorItem);
         _menu.Items.Add(_autoStartItem);
         _menu.Items.Add(_dndItem);
         _menu.Items.Add(new Separator());
@@ -147,6 +152,7 @@ public sealed class TrayIcon : IDisposable
     public event EventHandler? ShowHideRequested;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ToggleLyricsRequested;
+    public event EventHandler? LyricsEditorRequested;
     public event EventHandler? AutoStartRequested;
     public event EventHandler? DoNotDisturbRequested;
     public event EventHandler? UpdateRequested;
@@ -187,6 +193,7 @@ public sealed class TrayIcon : IDisposable
     {
         _showHideItem.Header = Localization.Get("ShowHide");
         _lyricsItem.Header = Localization.Get("LyricsWindow");
+        _lyricsEditorItem.Header = Localization.Get("Tray_LyricsEditor");
         _autoStartItem.Header = Localization.Get("AutoStart");
         _dndItem.Header = Localization.Get("Tray_Dnd");
         _updateItem.Header = Localization.Get("Tray_CheckUpdates");
@@ -198,7 +205,7 @@ public sealed class TrayIcon : IDisposable
         _dndItem.IsChecked = DoNotDisturb.IsActive(_settings.Current);
     }
 
-    /// <summary>按当前主题给托盘菜单设置毛玻璃配色（与灵动岛菜单一致）。</summary>
+    /// <summary>按当前主题给托盘菜单设置实色配色（与灵动岛菜单一致）。</summary>
     private void ApplyMenuTheme(Window host)
     {
         var dark = _settings.Current.Theme switch
@@ -207,24 +214,22 @@ public sealed class TrayIcon : IDisposable
             ThemeMode.Dark => true,
             _ => ThemeHelper.IsSystemDark(),
         };
-        SolidColorBrush bg, border, text, hover, glassTint;
+        SolidColorBrush bg, border, text, hover;
         if (dark)
         {
-            bg = new SolidColorBrush(Color.FromArgb(0x0A, 0x12, 0x14, 0x1A));
+            bg = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x22));
             border = new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
             text = new SolidColorBrush(Color.FromRgb(0xF4, 0xF5, 0xFA));
             hover = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
-            glassTint = new SolidColorBrush(Color.FromRgb(0x15, 0x16, 0x1C));
         }
         else
         {
-            bg = new SolidColorBrush(Color.FromArgb(0x08, 0xF7, 0xF9, 0xFD));
+            bg = new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFC));
             border = new SolidColorBrush(Color.FromArgb(0x28, 0x00, 0x00, 0x00));
             text = new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x24));
             hover = new SolidColorBrush(Color.FromArgb(0x1C, 0x00, 0x00, 0x00));
-            glassTint = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF9));
         }
-        bg.Freeze(); border.Freeze(); text.Freeze(); hover.Freeze(); glassTint.Freeze();
+        bg.Freeze(); border.Freeze(); text.Freeze(); hover.Freeze();
 
         void Set(string key, object value)
         {
@@ -236,8 +241,6 @@ public sealed class TrayIcon : IDisposable
         Set("MenuBorderBrush", border);
         Set("MenuTextBrush", text);
         Set("MenuHoverBrush", hover);
-        Set("MenuGlassTintBrush", glassTint);
-        Set("MenuGlassIsDark", dark);
 
         _menu.Background = bg;
         _menu.Foreground = text;

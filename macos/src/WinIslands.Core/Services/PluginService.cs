@@ -38,6 +38,13 @@ public sealed class PluginManifest
     [JsonPropertyName("arguments")]
     public List<string> Arguments { get; set; } = new();
 
+    /// <summary>
+    /// 可选解释器命令（如 python3、/bin/zsh、node）。设置后入口文件会作为该解释器的第一个参数执行，
+    /// 不再依赖入口扩展名。macOS 插件用它运行 Python / Node / Ruby 等脚本。
+    /// </summary>
+    [JsonPropertyName("interpreter")]
+    public string Interpreter { get; set; } = "";
+
     [JsonPropertyName("permissions")]
     public List<string> Permissions { get; set; } = new();
 
@@ -146,6 +153,8 @@ public sealed class PluginHealthSnapshot
     public DateTime? LastSuccessTime { get; init; }
     public long LastDurationMs { get; init; }
     public int FailureCount { get; init; }
+    public int ConsecutiveFailures { get; init; }
+    public bool AutoPaused { get; init; }
     public string? LastError { get; init; }
 }
 
@@ -169,6 +178,7 @@ public sealed class PluginService : IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private bool _started;
     private bool _disposed;
+    private volatile bool _suspended;
 
     public event EventHandler<PluginComponentsChangedEventArgs>? ComponentsChanged;
 
@@ -214,7 +224,9 @@ public sealed class PluginService : IDisposable
             _runtimes.AddRange(runtimes);
         }
 
-        foreach (var runtime in runtimes) StartRuntime(runtime);
+        // 启动错峰：每个插件最多延后 2 秒，避免首帧同时拉起大量子进程。
+        for (var i = 0; i < runtimes.Count; i++)
+            StartRuntime(runtimes[i], Math.Min(2000, i * 100));
         AppLogger.Info($"Plugin scan complete: {discovered.Count} manifest(s), {runtimes.Count} enabled");
         PluginsReloaded?.Invoke(this, EventArgs.Empty);
     }
@@ -287,42 +299,72 @@ public sealed class PluginService : IDisposable
         }
     }
 
-    /// <summary>从 zip 导入插件到用户插件目录；同名插件已存在 / 压缩包无有效 plugin.json / 路径越界时返回 false。</summary>
+    /// <summary>从 zip 导入插件到用户插件目录（不覆盖已存在插件）。</summary>
     public bool ImportPlugin(string zipPath)
+        => ImportPlugin(zipPath, replaceExisting: false, out _);
+
+    /// <summary>
+    /// 从 zip 导入插件。先在 staging 目录完整解压、校验入口与 sha256，再原子替换目标目录，
+    /// 避免升级失败时留下半个插件。replaceExisting 为 true 时保留已导入的 enabled / config。
+    /// </summary>
+    public bool ImportPlugin(string zipPath, bool replaceExisting, out string? error)
     {
-        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
-        var targetRoot = AppPaths.PluginsDir;
+        error = null;
+        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
+        {
+            error = "插件包不存在";
+            return false;
+        }
+
+        var targetRoot = Path.GetFullPath(AppPaths.PluginsDir);
+        string? staging = null;
+        string? backup = null;
         try
         {
+            Directory.CreateDirectory(targetRoot);
+            staging = Path.Combine(targetRoot, ".staging-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(staging);
+
+            PluginManifest manifest;
             using (var archive = ZipFile.OpenRead(zipPath))
             {
                 var manifestEntry = archive.Entries.FirstOrDefault(e => e.FullName.Equals("plugin.json", StringComparison.OrdinalIgnoreCase));
                 if (manifestEntry is null)
                     manifestEntry = archive.Entries.FirstOrDefault(e =>
                         e.FullName.EndsWith("/plugin.json", StringComparison.OrdinalIgnoreCase));
-                if (manifestEntry is null) return false;
+                if (manifestEntry is null)
+                {
+                    error = "压缩包中没有 plugin.json";
+                    return false;
+                }
 
-                PluginManifest? manifest;
                 using (var stream = manifestEntry.Open())
                 using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8))
+                    manifest = JsonSerializer.Deserialize<PluginManifest>(reader.ReadToEnd(), JsonOptions) ?? new PluginManifest();
+
+                manifest.Id = (manifest.Id ?? "").Trim();
+                manifest.Entry = (manifest.Entry ?? "").Trim();
+                if (!Regex.IsMatch(manifest.Id, "^[A-Za-z0-9._-]{1,80}$"))
                 {
-                    manifest = JsonSerializer.Deserialize<PluginManifest>(reader.ReadToEnd(), JsonOptions);
+                    error = "plugin.json 中的 id 不合法";
+                    return false;
                 }
-                if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id)
-                    || !Regex.IsMatch(manifest.Id, "^[A-Za-z0-9._-]{1,80}$"))
+                if (string.IsNullOrWhiteSpace(manifest.Entry))
+                {
+                    error = "plugin.json 缺少 entry";
                     return false;
-
-                if (Plugins.Any(p => string.Equals(p.Id, manifest.Id, StringComparison.OrdinalIgnoreCase)))
+                }
+                if (!IsSupportedEntry(manifest.Entry, HostPlatform, manifest.Interpreter))
+                {
+                    error = HostPlatform == PluginHostPlatform.MacOS
+                        ? $"入口 {manifest.Entry} 不适用于 macOS（可用 .sh/.command/.py 或设置 interpreter）"
+                        : $"入口 {manifest.Entry} 不适用于 Windows";
                     return false;
+                }
 
-                Directory.CreateDirectory(targetRoot);
-                var targetDir = Path.GetFullPath(Path.Combine(targetRoot, manifest.Id));
-                if (Directory.Exists(targetDir)) return false;
-                Directory.CreateDirectory(targetDir);
-
-                var prefix = targetDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 // 兼容“导出时带基目录”的压缩包：压缩包内文件统一位于 manifestEntry 所在子文件夹下时，剥掉第一层
                 var baseFolder = Path.GetDirectoryName(manifestEntry.FullName.Replace('/', Path.DirectorySeparatorChar)) ?? "";
+                var stagingPrefix = staging.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 foreach (var entry in archive.Entries)
                 {
                     if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
@@ -330,27 +372,127 @@ public sealed class PluginService : IDisposable
                     if (!string.IsNullOrEmpty(baseFolder)
                         && relative.StartsWith(baseFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         relative = relative[(baseFolder.Length + 1)..];
-                    var dest = Path.GetFullPath(Path.Combine(targetDir, relative));
-                    if (!dest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false; // 路径穿越防护
+                    var dest = Path.GetFullPath(Path.Combine(staging, relative));
+                    if (!dest.StartsWith(stagingPrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        error = "压缩包包含越界路径";
+                        return false;
+                    }
 
                     var destDir = Path.GetDirectoryName(dest);
                     if (!string.IsNullOrEmpty(destDir)) Directory.CreateDirectory(destDir);
                     using (var src = entry.Open())
                     using (var dst = File.Create(dest))
                         src.CopyTo(dst);
+
+                    // zip 未保留执行位时，macOS 原生无扩展名入口会无法启动；能读到 Unix mode 就恢复它。
+                    var unixMode = (entry.ExternalAttributes >> 16) & 0xFFF;
+                    if (!OperatingSystem.IsWindows() && (unixMode & 0x49) != 0)
+                    {
+                        try { File.SetUnixFileMode(dest, (UnixFileMode)unixMode); } catch { }
+                    }
                 }
             }
+
+            var extractedEntry = Path.GetFullPath(Path.Combine(staging, manifest.Entry));
+            var stagingRoot = staging.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!extractedEntry.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(extractedEntry))
+            {
+                error = "压缩包中缺少入口文件 " + manifest.Entry;
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(manifest.Sha256))
+            {
+                var actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(extractedEntry)));
+                if (!string.Equals(actual, manifest.Sha256.Replace("-", ""), StringComparison.OrdinalIgnoreCase))
+                {
+                    error = "入口文件 SHA-256 与 plugin.json 不一致";
+                    return false;
+                }
+            }
+
+            var targetDir = Path.GetFullPath(Path.Combine(targetRoot, manifest.Id));
+            var rootPrefix = targetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!targetDir.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                error = "非法插件 ID";
+                return false;
+            }
+
+            if (Directory.Exists(targetDir))
+            {
+                if (!replaceExisting)
+                {
+                    error = "同名插件已存在";
+                    return false;
+                }
+
+                // 升级时保留用户改过的启用状态与配置。
+                TryMergeUserState(Path.Combine(targetDir, "plugin.json"), Path.Combine(staging, "plugin.json"));
+
+                backup = targetDir + ".backup-" + Guid.NewGuid().ToString("N");
+                Directory.Move(targetDir, backup);
+            }
+
+            Directory.Move(staging, targetDir);
+            staging = null;
+            if (backup is not null)
+            {
+                try { Directory.Delete(backup, recursive: true); } catch { }
+                backup = null;
+            }
+
             Reload();
             return true;
         }
         catch (Exception ex)
         {
+            error = ex.Message;
             AppLogger.Warn($"Plugin import failed: {ex.Message}");
             return false;
         }
+        finally
+        {
+            if (staging is not null)
+            {
+                try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
+            }
+            if (backup is not null)
+            {
+                try { if (Directory.Exists(backup)) Directory.Delete(backup, recursive: true); } catch { }
+            }
+        }
     }
 
-    /// <summary>新建最小插件模板（plugin.json + run.ps1）到用户插件目录；成功返回 true，失败返回错误信息。</summary>
+    /// <summary>升级时把旧插件的 enabled / config 合并进新 manifest，避免用户设置被覆盖。</summary>
+    private static void TryMergeUserState(string existingManifestPath, string incomingManifestPath)
+    {
+        try
+        {
+            if (!File.Exists(existingManifestPath) || !File.Exists(incomingManifestPath)) return;
+            var oldNode = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(existingManifestPath)) as System.Text.Json.Nodes.JsonObject;
+            var newNode = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(incomingManifestPath)) as System.Text.Json.Nodes.JsonObject;
+            if (oldNode is null || newNode is null) return;
+
+            if (oldNode.TryGetPropertyValue("enabled", out var enabled) && enabled is not null)
+                newNode["enabled"] = CloneJsonNode(enabled);
+            if (oldNode.TryGetPropertyValue("config", out var config) && config is not null)
+                newNode["config"] = CloneJsonNode(config);
+
+            File.WriteAllText(incomingManifestPath, newNode.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Plugin user state merge failed: {ex.Message}");
+        }
+    }
+
+    // JsonNode.DeepClone() is unavailable on net7.0 (our macOS 11 channel), so round-trip the node.
+    private static System.Text.Json.Nodes.JsonNode? CloneJsonNode(System.Text.Json.Nodes.JsonNode node)
+        => System.Text.Json.Nodes.JsonNode.Parse(node.ToJsonString());
+
+    /// <summary>新建最小插件模板（plugin.json + 平台入口脚本）到用户插件目录；成功返回 null，失败返回错误信息。</summary>
     public string? CreateTemplatePlugin(string pluginId, string name)
     {
         pluginId = (pluginId ?? "").Trim();
@@ -367,6 +509,8 @@ public sealed class PluginService : IDisposable
                 return "非法插件 ID";
             Directory.CreateDirectory(targetDir);
 
+            var isMac = OperatingSystem.IsMacOS();
+            var entryName = isMac ? "run.sh" : "run.ps1";
             var manifest = new System.Text.Json.Nodes.JsonObject
             {
                 ["id"] = pluginId,
@@ -374,7 +518,7 @@ public sealed class PluginService : IDisposable
                 ["version"] = "1.0.0",
                 ["description"] = "A WinIslands plugin component.",
                 ["author"] = "user",
-                ["entry"] = "run.ps1",
+                ["entry"] = entryName,
                 ["arguments"] = new System.Text.Json.Nodes.JsonArray(),
                 ["permissions"] = new System.Text.Json.Nodes.JsonArray(),
                 ["config"] = new System.Text.Json.Nodes.JsonObject(),
@@ -388,7 +532,27 @@ public sealed class PluginService : IDisposable
             File.WriteAllText(Path.Combine(targetDir, "plugin.json"),
                 manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
-            const string templatePs1 = @"[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+            if (isMac)
+            {
+                const string templateSh = "#!/bin/sh\n" +
+                    "# WinIslands 插件最小模板：只向 stdout 输出一个 JSON 对象。\n" +
+                    "# 组件字段：id / text / icon / progress / color / tooltip / click_action / click_value / order\n" +
+                    "#          / show_when_playing / show_when_idle\n" +
+                    "printf '%s\\n' '{\"components\":[{\"id\":\"sample\",\"text\":\"你好，WinIslands！\",\"icon\":\"✨\",\"tooltip\":\"修改 run.sh 即可自定义\",\"order\":100,\"show_when_playing\":true,\"show_when_idle\":true}]}'\n";
+                var shPath = Path.Combine(targetDir, entryName);
+                File.WriteAllText(shPath, templateSh, new System.Text.UTF8Encoding(false));
+                try
+                {
+                    File.SetUnixFileMode(shPath,
+                        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                        UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                        UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                }
+                catch { }
+            }
+            else
+            {
+                const string templatePs1 = @"[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'SilentlyContinue'
 
 # WinIslands 插件最小模板：向 stdout 输出 JSON 组件即可。
@@ -406,7 +570,8 @@ $component = @{
 
 @{ components = @($component) } | ConvertTo-Json -Compress -Depth 6
 ";
-            File.WriteAllText(Path.Combine(targetDir, "run.ps1"), templatePs1, new System.Text.UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(targetDir, "run.ps1"), templatePs1, new System.Text.UTF8Encoding(false));
+            }
 
             Reload();
             return null;
@@ -432,6 +597,8 @@ $component = @{
                 LastSuccessTime = runtime.LastSuccessTime,
                 LastDurationMs = runtime.LastDurationMs,
                 FailureCount = runtime.FailureCount,
+                ConsecutiveFailures = runtime.ConsecutiveFailures,
+                AutoPaused = runtime.AutoPaused,
                 LastError = runtime.LastError,
             };
         }
@@ -524,7 +691,7 @@ $component = @{
             }
 
             var entry = ResolveEntryPath(manifest);
-            if (entry is null || !File.Exists(entry) || !IsSupportedEntry(entry))
+            if (entry is null || !File.Exists(entry) || !IsSupportedEntry(entry, HostPlatform, manifest.Interpreter))
             {
                 AppLogger.Warn($"Plugin entry invalid: {manifestPath} -> {manifest.Entry}");
                 return null;
@@ -549,8 +716,49 @@ $component = @{
         }
     }
 
+    /// <summary>
+    /// 插件宿主平台。显式传入是为了让 Windows 上的交叉构建也能测试 macOS 入口规则。
+    /// </summary>
+    internal enum PluginHostPlatform
+    {
+        Auto,
+        Windows,
+        MacOS,
+    }
+
+    internal static PluginHostPlatform HostPlatform
+        => OperatingSystem.IsMacOS() ? PluginHostPlatform.MacOS : PluginHostPlatform.Windows;
+
     internal static bool IsSupportedEntry(string path)
-        => Path.GetExtension(path).ToLowerInvariant() is ".exe" or ".cmd" or ".bat" or ".ps1" or ".com";
+        => IsSupportedEntry(path, HostPlatform, null);
+
+    internal static bool IsSupportedEntry(string path, PluginHostPlatform platform, string? interpreter)
+    {
+        if (platform == PluginHostPlatform.Auto)
+            platform = HostPlatform;
+
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (platform == PluginHostPlatform.Windows)
+        {
+            // Windows 插件入口保持原有模型：可执行文件或系统脚本宿主。
+            return extension is ".exe" or ".cmd" or ".bat" or ".ps1" or ".com";
+        }
+
+        // macOS：显式解释器可以运行任意文本入口（如 main.py + python3）。
+        if (!string.IsNullOrWhiteSpace(interpreter))
+            return true;
+
+        // macOS 原生脚本入口：由 /bin/sh、/bin/zsh、/bin/bash 执行。
+        if (extension is ".sh" or ".command" or ".zsh" or ".bash")
+            return true;
+
+        // 常见解释型脚本：使用系统自带或 Homebrew 的解释器。
+        if (extension is ".py" or ".rb" or ".pl" or ".js" or ".mjs")
+            return true;
+
+        // 无扩展名的 Unix 可执行文件；运行前会检查执行位。
+        return extension.Length == 0;
+    }
 
     private static string? ResolveEntryPath(PluginManifest manifest)
     {
@@ -564,20 +772,126 @@ $component = @{
         catch { return null; }
     }
 
-    private void StartRuntime(PluginRuntime runtime)
+    private void StartRuntime(PluginRuntime runtime, int startupDelayMs = 0)
     {
-        if (runtime.Manifest.RunAtStartup)
-            _ = RunAsync(runtime, runtime.Cancellation.Token);
-
-        if (runtime.Manifest.IntervalSeconds > 0)
+        if (runtime.Manifest.RunAtStartup && !_suspended)
         {
-            var interval = TimeSpan.FromSeconds(runtime.Manifest.IntervalSeconds);
-            runtime.Timer = new System.Threading.Timer(_ => _ = RunAsync(runtime, runtime.Cancellation.Token), null, interval, interval);
+            if (startupDelayMs <= 0)
+                _ = RunAsync(runtime, runtime.Cancellation.Token);
+            else
+                _ = RunAfterDelayAsync(runtime, startupDelayMs);
+        }
+
+        if (runtime.Manifest.IntervalSeconds > 0 && !_suspended)
+            ScheduleRuntimeTimer(runtime, startupDelayMs);
+    }
+
+    private async Task RunAfterDelayAsync(PluginRuntime runtime, int delayMs)
+    {
+        try
+        {
+            await Task.Delay(delayMs, runtime.Cancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (runtime.AutoPaused) return;
+        await RunAsync(runtime, runtime.Cancellation.Token).ConfigureAwait(false);
+    }
+
+    private void ScheduleRuntimeTimer(PluginRuntime runtime, int initialDelayMs = 0)
+    {
+        if (runtime.AutoPaused) return;
+        var interval = TimeSpan.FromSeconds(runtime.Manifest.IntervalSeconds);
+        var due = interval + TimeSpan.FromMilliseconds(Math.Max(0, initialDelayMs));
+        var period = interval;
+        runtime.Timer = new System.Threading.Timer(_ =>
+        {
+            if (!_suspended) _ = RunAsync(runtime, runtime.Cancellation.Token);
+        }, null, due, period);
+    }
+
+    /// <summary>
+    /// 连续失败时按 2x/4x/8x 退避，最多 8 倍间隔；连续失败达到
+    /// <see cref="AutoPauseAfterFailures"/> 次后暂停自动运行，等待用户重启。
+    /// </summary>
+    private const int AutoPauseAfterFailures = 8;
+
+    private void RecordFailure(PluginRuntime runtime, string message)
+    {
+        if (_disposed) return;
+        runtime.FailureCount++;
+        runtime.ConsecutiveFailures++;
+        runtime.LastError = message;
+        if (runtime.ConsecutiveFailures >= AutoPauseAfterFailures)
+        {
+            runtime.AutoPaused = true;
+            runtime.LastError = message + $"（连续失败 {runtime.ConsecutiveFailures} 次，已自动暂停）";
+            lock (_gate)
+            {
+                runtime.Timer?.Dispose();
+                runtime.Timer = null;
+            }
+            AppLogger.Warn($"Plugin auto-paused after {runtime.ConsecutiveFailures} consecutive failures: {runtime.Manifest.Id}");
+            return;
+        }
+
+        BackoffRuntimeTimer(runtime);
+    }
+
+    private void BackoffRuntimeTimer(PluginRuntime runtime)
+    {
+        if (_disposed || runtime.Manifest.IntervalSeconds <= 0 || _suspended) return;
+        var factor = Math.Min(8, 1 << Math.Min(runtime.ConsecutiveFailures, 3));
+        lock (_gate)
+        {
+            runtime.Timer?.Dispose();
+            runtime.Timer = null;
+        }
+        var interval = TimeSpan.FromSeconds(runtime.Manifest.IntervalSeconds * factor);
+        runtime.Timer = new System.Threading.Timer(_ =>
+        {
+            if (!_suspended) _ = RunAsync(runtime, runtime.Cancellation.Token);
+        }, null, interval, interval);
+    }
+
+    private void ResetFailureBackoff(PluginRuntime runtime)
+    {
+        if (runtime.ConsecutiveFailures == 0) return;
+        runtime.ConsecutiveFailures = 0;
+        if (runtime.Manifest.IntervalSeconds <= 0 || _suspended) return;
+        lock (_gate)
+        {
+            runtime.Timer?.Dispose();
+            runtime.Timer = null;
+        }
+        ScheduleRuntimeTimer(runtime);
+    }
+
+    /// <summary>
+    /// 岛不可见时暂停插件的周期运行，避免后台空跑占 CPU / 唤醒磁盘；
+    /// 恢复时按原间隔重新排程（不补跑错过的轮次）。
+    /// </summary>
+    public void SetSuspended(bool suspended)
+    {
+        if (_disposed || _suspended == suspended) return;
+        _suspended = suspended;
+        lock (_gate)
+        {
+            foreach (var runtime in _runtimes)
+            {
+                runtime.Timer?.Dispose();
+                runtime.Timer = null;
+                if (!suspended && runtime.Manifest.IntervalSeconds > 0)
+                    ScheduleRuntimeTimer(runtime);
+            }
         }
     }
 
     private async Task RunAsync(PluginRuntime runtime, CancellationToken cancellationToken)
     {
+        if (runtime.AutoPaused) return;
         if (Interlocked.CompareExchange(ref runtime.Running, 1, 0) != 0) return;
         var startedAt = DateTime.UtcNow;
         runtime.LastError = null; // 新一轮运行开始，清空上次错误（失败次数保留，便于观察稳定性）
@@ -589,8 +903,7 @@ $component = @{
             using var process = new Process { StartInfo = startInfo };
             if (!process.Start())
             {
-                runtime.FailureCount++;
-                runtime.LastError = "启动失败";
+                RecordFailure(runtime, "启动失败");
                 AppLogger.Warn($"Plugin failed to start: {manifest.Id}");
                 return;
             }
@@ -607,8 +920,10 @@ $component = @{
             catch (OperationCanceledException)
             {
                 TryKill(process);
-                runtime.FailureCount++;
-                runtime.LastError = "运行超时";
+                // 宿主退出 / 插件被停用导致的取消不算失败，也不能复活定时器。
+                if (_disposed || cancellationToken.IsCancellationRequested || _lifetime.IsCancellationRequested)
+                    return;
+                RecordFailure(runtime, "运行超时");
                 AppLogger.Warn($"Plugin timed out: {manifest.Id} ({manifest.TimeoutSeconds}s)");
                 return;
             }
@@ -620,8 +935,7 @@ $component = @{
                 AppLogger.Warn($"Plugin stderr [{manifest.Id}]: {Limit(stderr, 1000)}");
             if (process.ExitCode != 0)
             {
-                runtime.FailureCount++;
-                runtime.LastError = $"退出码 {process.ExitCode}";
+                RecordFailure(runtime, $"退出码 {process.ExitCode}");
                 AppLogger.Warn($"Plugin exited with code {process.ExitCode}: {manifest.Id}");
             }
 
@@ -636,11 +950,11 @@ $component = @{
             // 无论是否输出组件，只要正常退出就记为一次成功，方便观察“最后运行时间/耗时”
             runtime.LastSuccessTime = DateTime.UtcNow;
             runtime.LastDurationMs = (long)(DateTime.UtcNow - startedAt).TotalMilliseconds;
+            ResetFailureBackoff(runtime);
         }
         catch (Exception ex)
         {
-            runtime.FailureCount++;
-            runtime.LastError = Limit(ex.Message, 300);
+            RecordFailure(runtime, Limit(ex.Message, 300));
             AppLogger.Warn($"Plugin run failed [{(runtime.Manifest.Id)}]: {ex.Message}");
         }
         finally
@@ -651,9 +965,16 @@ $component = @{
 
 
     private ProcessStartInfo BuildStartInfo(PluginManifest manifest)
+        => BuildStartInfo(manifest, HostPlatform);
+
+    internal static ProcessStartInfo BuildStartInfo(PluginManifest manifest, PluginHostPlatform platform)
     {
-        var entry = ResolveEntryPath(manifest)!;
-        var extension = Path.GetExtension(entry).ToLowerInvariant();
+        if (platform == PluginHostPlatform.Auto)
+            platform = HostPlatform;
+
+        var entry = ResolveEntryPath(manifest)
+            ?? throw new InvalidOperationException("插件入口不在插件目录内：" + manifest.Entry);
+
         var startInfo = new ProcessStartInfo
         {
             UseShellExecute = false,
@@ -663,11 +984,34 @@ $component = @{
             StandardOutputEncoding = new System.Text.UTF8Encoding(false),
             StandardErrorEncoding = new System.Text.UTF8Encoding(false),
             WindowStyle = ProcessWindowStyle.Hidden,
-            WorkingDirectory = string.IsNullOrWhiteSpace(manifest.WorkingDirectory)
-                ? manifest.DirectoryPath
-                : Path.GetFullPath(Path.Combine(manifest.DirectoryPath, manifest.WorkingDirectory)),
+            WorkingDirectory = ResolveWorkingDirectory(manifest),
         };
 
+        if (platform == PluginHostPlatform.MacOS)
+            ConfigureMacEntry(startInfo, manifest, entry);
+        else
+            ConfigureWindowsEntry(startInfo, manifest, entry);
+
+        startInfo.Environment["WINISLANDS_PLUGIN_ID"] = manifest.Id;
+        startInfo.Environment["WINISLANDS_PLUGIN_DIR"] = manifest.DirectoryPath;
+        startInfo.Environment["WINISLANDS_PLUGIN_OS"] = platform == PluginHostPlatform.MacOS ? "macos" : "windows";
+        if (!string.IsNullOrWhiteSpace(AppPaths.AppDataDir))
+            startInfo.Environment["WINISLANDS_DATA_DIR"] = AppPaths.AppDataDir;
+
+        foreach (var pair in manifest.Config)
+        {
+            var key = "WINISLANDS_PLUGIN_CONFIG_" + new string(pair.Key.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            if (!string.IsNullOrWhiteSpace(key)) startInfo.Environment[key] = pair.Value ?? string.Empty;
+        }
+        foreach (var argument in manifest.Arguments)
+            startInfo.ArgumentList.Add(ExpandArgument(argument, manifest));
+        return startInfo;
+    }
+
+    /// <summary>Windows 入口：保持 exe / cmd / bat / ps1 的原有宿主映射。</summary>
+    private static void ConfigureWindowsEntry(ProcessStartInfo startInfo, PluginManifest manifest, string entry)
+    {
+        var extension = Path.GetExtension(entry).ToLowerInvariant();
         if (extension == ".ps1")
         {
             startInfo.FileName = "powershell.exe";
@@ -689,16 +1033,97 @@ $component = @{
         {
             startInfo.FileName = entry;
         }
+    }
 
+    /// <summary>
+    /// macOS 入口：不依赖 Windows 的 exe/cmd/ps1。
+    /// 支持 .sh/.command/.zsh/.bash、Python/Node/Ruby/Perl 脚本、显式 interpreter，
+    /// 以及带执行位的无扩展名原生可执行文件。
+    /// </summary>
+    private static void ConfigureMacEntry(ProcessStartInfo startInfo, PluginManifest manifest, string entry)
+    {
+        var extension = Path.GetExtension(entry).ToLowerInvariant();
 
-        foreach (var pair in manifest.Config)
+        if (!string.IsNullOrWhiteSpace(manifest.Interpreter))
         {
-            var key = "WINISLANDS_PLUGIN_CONFIG_" + new string(pair.Key.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-            if (!string.IsNullOrWhiteSpace(key)) startInfo.Environment[key] = pair.Value ?? string.Empty;
+            startInfo.FileName = manifest.Interpreter.Trim();
+            startInfo.ArgumentList.Add(entry);
+            return;
         }
-        foreach (var argument in manifest.Arguments)
-            startInfo.ArgumentList.Add(ExpandArgument(argument, manifest));
-        return startInfo;
+
+        switch (extension)
+        {
+            case ".zsh":
+                startInfo.FileName = File.Exists("/bin/zsh") ? "/bin/zsh" : "/bin/sh";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".bash":
+                startInfo.FileName = File.Exists("/bin/bash") ? "/bin/bash" : "/bin/sh";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".sh":
+            case ".command":
+                startInfo.FileName = "/bin/sh";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".py":
+                startInfo.FileName = "python3";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".rb":
+                startInfo.FileName = "ruby";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".pl":
+                startInfo.FileName = "perl";
+                startInfo.ArgumentList.Add(entry);
+                return;
+            case ".js":
+            case ".mjs":
+                startInfo.FileName = "node";
+                startInfo.ArgumentList.Add(entry);
+                return;
+        }
+
+        EnsureExecutable(entry);
+        startInfo.FileName = entry;
+    }
+
+    /// <summary>
+    /// 无扩展名入口必须是可执行文件。缺失执行位时给出可操作的错误，而不是让内核返回模糊的 EACCES。
+    /// </summary>
+    private static void EnsureExecutable(string entry)
+    {
+        if (OperatingSystem.IsWindows())
+            return; // 交叉构建 / 单元测试环境无法读取 Unix 权限位
+
+        var mode = File.GetUnixFileMode(entry);
+        const UnixFileMode anyExecute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        if ((mode & anyExecute) == 0)
+            throw new InvalidOperationException(
+                $"插件入口没有执行权限：{Path.GetFileName(entry)}（请执行 chmod +x {entry}，或在 plugin.json 中设置 interpreter）");
+    }
+
+    /// <summary>工作目录限制在插件目录内，避免 manifest 用 ../ 跳出插件目录。</summary>
+    private static string ResolveWorkingDirectory(PluginManifest manifest)
+    {
+        var root = manifest.DirectoryPath;
+        if (string.IsNullOrWhiteSpace(manifest.WorkingDirectory))
+            return root;
+
+        try
+        {
+            var rootFull = Path.GetFullPath(root);
+            var candidate = Path.GetFullPath(Path.Combine(rootFull, manifest.WorkingDirectory));
+            if (string.Equals(candidate, rootFull, StringComparison.OrdinalIgnoreCase))
+                return candidate;
+            var prefix = rootFull.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? candidate : rootFull;
+        }
+        catch
+        {
+            return root;
+        }
     }
 
     private static string ExpandArgument(string value, PluginManifest manifest)
@@ -798,6 +1223,8 @@ $component = @{
         public DateTime? LastSuccessTime;
         public long LastDurationMs;
         public int FailureCount;
+        public int ConsecutiveFailures;
+        public bool AutoPaused;
         public string? LastError;
 
         public PluginRuntime(PluginManifest manifest) => Manifest = manifest;

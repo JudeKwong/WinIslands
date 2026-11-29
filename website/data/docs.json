@@ -1,0 +1,166 @@
+﻿{
+  "updated": "2026-11-29",
+  "docs": [
+    {
+      "t": "快速开始：安装与首次运行",
+      "s": "README",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#快速开始",
+      "k": "安装 下载 解压 便携版 安装包 首次运行 托盘 开机自启",
+      "x": "下载 Windows x64 / ARM64 便携版或通用安装包，解压运行 WinIslands.exe，首次启动会引导选择媒体来源与歌词权限。"
+    },
+    {
+      "t": "系统要求",
+      "s": "README",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#系统要求",
+      "k": "windows 10 11 2004 运行库 webview2 要求",
+      "x": "Windows 11 或 Windows 10 2004 及以上；自包含单文件版本无需预装 .NET 运行时。"
+    },
+    {
+      "t": "媒体来源与播放器支持",
+      "s": "README",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#媒体来源",
+      "k": "spotify 网易云 qq音乐 酷狗 酷我 播放器 smtc 封面",
+      "x": "通过系统 SMTC 与本地播放器适配读取曲目、封面与播放状态，可在设置中检查当前媒体源连接。"
+    },
+    {
+      "t": "歌词来源与逐字歌词",
+      "s": "README",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#歌词",
+      "k": "歌词 lrc ttml 逐字 卡拉ok 翻译 缓存 偏移",
+      "x": "支持 LRC 与 TTML 逐字歌词、翻译行与手动偏移，歌词请求带本地缓存，多来源切换更稳定。"
+    },
+    {
+      "t": "上岛 API 总览",
+      "s": "IslandAPI",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "api http websocket token 端口 9840 推送",
+      "x": "内置本地 HTTP / WebSocket 服务，默认端口 9840，通过 X-WinIslands-Token 鉴权后可推送卡片、更新进度与接收按钮事件。"
+    },
+    {
+      "t": "推送一张卡片",
+      "s": "IslandAPI",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "post v1 island push title message icon seconds action",
+      "x": "POST /v1/island/push，提交 title、message、icon、seconds 与 action，即可在灵动岛展示一张卡片。"
+    },
+    {
+      "t": "部分更新与删除",
+      "s": "IslandAPI",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "patch delete v3 push id 进度 更新",
+      "x": "PATCH /v3/island/push/{id} 部分更新字段，DELETE /v1/island/push/{id} 立即移除卡片。"
+    },
+    {
+      "t": "WebSocket 双向通道",
+      "s": "IslandAPI",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "ws v3 websocket 事件 心跳",
+      "x": "GET /v3/ws 建立双向通道，接收推送事件与按钮回调，适合常驻脚本与桌面小工具。"
+    },
+    {
+      "t": "常见问题 FAQ",
+      "s": "FAQ",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/FAQ.md",
+      "k": "faq 不显示 没反应 闪退 权限 开机自启 更新",
+      "x": "覆盖灵动岛不显示、媒体信息为空、开机自启失效、更新失败等常见问题的排查步骤。"
+    },
+    {
+      "t": "故障排查",
+      "s": "Troubleshooting",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/TROUBLESHOOTING.md",
+      "k": "日志 崩溃 卡顿 诊断 排查 转储",
+      "x": "如何打开日志、定位崩溃转储、检查媒体源与 API 端口占用，以及提交问题所需的信息。"
+    },
+    {
+      "t": "插件开发指南",
+      "s": "Plugin",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md",
+      "k": "插件 开发 manifest 权限 入口 api",
+      "x": "插件清单字段、入口文件、权限声明与调试方式；插件通过上岛 API 与主程序通信。"
+    },
+    {
+      "t": "插件安全模型",
+      "s": "Plugin",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_SECURITY.md",
+      "k": "安全 sha256 沙箱 作业对象 权限 内存 子进程",
+      "x": "入口文件 SHA-256 校验、权限白名单、作业对象沙箱、1 GB 内存上限与子进程限制。"
+    },
+    {
+      "t": "插件模板",
+      "s": "Plugin",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_TEMPLATE.md",
+      "k": "模板 hello world 示例 脚手架",
+      "x": "从 Hello World 模板开始编写插件，包含清单、入口脚本与最小权限示例。"
+    },
+    {
+      "t": "性能预算",
+      "s": "Performance",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/PERFORMANCE_BUDGET.md",
+      "k": "性能 cpu 内存 冷启动 帧率 60fps 预算",
+      "x": "冷启动、空闲 CPU、常驻内存与动画帧率的预算阈值，以及 CI 中的性能门禁说明。"
+    },
+    {
+      "t": "主题包导入与导出",
+      "s": "Theme",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/CHANGELOG.md",
+      "k": "主题 颜色 字体 圆角 布局 json 导入 导出",
+      "x": "外观页可将颜色、字体、圆角与布局导出为 JSON，导入采用严格字段白名单与 64 KB 上限。"
+    },
+    {
+      "t": "隐私与遥测",
+      "s": "Privacy",
+      "u": "privacy.html",
+      "k": "隐私 遥测 数据 上传 收集",
+      "x": "WinIslands 不含广告与遥测；歌词、天气等网络请求仅用于对应功能，不会上传使用数据。"
+    },
+    {
+      "t": "macOS 11 兼容与双通道",
+      "s": "macOS",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#macos",
+      "k": "macos 11 big sur macos11 兼容 双通道 net7 avalonia11 intel apple silicon",
+      "x": "macOS 12+ 使用 osx 现代包；macOS 11 用户选择 macos11-x64.zip 或 macos11-arm64.zip 兼容包。后续所有 macOS 功能都必须兼容 macOS 11。"
+    },
+    {
+      "t": "Windows / macOS 功能矩阵",
+      "s": "Parity",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/FEATURE_PARITY.md",
+      "k": "功能 对比 矩阵 windows macos 差异 待补齐",
+      "x": "逐项列出媒体、歌词、通知、天气、上岛 API、插件、主题市场等能力在 Windows 与 macOS 上的状态与差异。"
+    },
+    {
+      "t": "插件市场：评分、更新与发布者签名",
+      "s": "Plugin",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md",
+      "k": "插件 市场 评分 下载量 更新 发布者 签名 ecdsa 一键安装",
+      "x": "市场索引支持评分、下载量与可选 ECDSA P-256 发布者签名；安装前校验 SHA-256 与签名，失败不会改动已安装插件。"
+    },
+    {
+      "t": "手机联动与局域网配对",
+      "s": "Mobile",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "手机 android ios 局域网 配对 6位 设备 token 手机 web",
+      "x": "在局域网内用 6 位配对码连接手机 Web App，按设备签发 Token，可查看媒体与推送通知，最多 16 台设备。"
+    },
+    {
+      "t": "MQTT / Webhook / Home Assistant",
+      "s": "Integration",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/docs/IslandAPI.md",
+      "k": "mqtt webhook home assistant 智能家居 自动化 状态",
+      "x": "可将媒体状态与推送卡片发布到 MQTT，支持 Home Assistant 自动发现，并可向 Webhook 发送签名事件。"
+    },
+    {
+      "t": "主题市场",
+      "s": "Theme",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/CHANGELOG.md",
+      "k": "主题 市场 在线 浏览 分享 下载 sha256",
+      "x": "在线浏览主题市场，下载前校验 HTTPS、SHA-256、文件大小与主题 Schema，再导入本地主题。"
+    },
+    {
+      "t": "逐字歌词编辑器",
+      "s": "Lyrics",
+      "u": "https://github.com/JudeKwong/WinIslands/blob/main/CHANGELOG.md",
+      "k": "歌词 编辑器 打轴 逐字 lrc ttml 导入 导出",
+      "x": "可视化逐字歌词编辑器，支持导入 LRC/TTML、逐句打轴对齐并导出。"
+    }
+  ]
+}

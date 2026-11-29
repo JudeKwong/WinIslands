@@ -63,10 +63,16 @@ public partial class OnboardingWindow : Window
         Resources["OnbCardBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x28 : 0x18));
         Resources["OnbControlBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x1E : 0x0C));
         Resources["OnbControlBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x30 : 0x1C));
+        Resources["OnbBgBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC));
 
-        Frosted.TintBrush = theme.CardBackground;
-        Frosted.IsDark = theme.IsDark;
         Foreground = theme.TextPrimary;
+    }
+
+    private static SolidColorBrush Solid(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     private static SolidColorBrush Tint(Color color, byte alpha)

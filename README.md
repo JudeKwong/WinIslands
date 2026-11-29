@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/winislands-logo.png" width="104" alt="WinIslands" />
 
@@ -110,6 +110,19 @@ WinIslands 支持本地组件插件。插件以独立进程运行，读取标准
 
 **系统要求**：Windows 10 2004+ / Windows 11，x64 或 ARM64。发布包已包含 .NET 10 运行时，无需另外安装。
 
+### macOS
+
+macOS 版与 Windows 版共用同一套灵动岛交互和媒体/歌词能力，同样从 [GitHub Releases](https://github.com/JudeKwong/WinIslands/releases/latest) 下载：
+
+| 下载文件 | 适用系统 | 说明 |
+| --- | --- | --- |
+| `WinIslands-版本号-osx-x64.zip` / `-osx-arm64.zip` | **macOS 12+** | 现代通道（.NET 10 + Avalonia 12），Intel 与 Apple Silicon 分开打包 |
+| `WinIslands-版本号-macos11-x64.zip` / `-macos11-arm64.zip` | **macOS 11 Big Sur+** | 兼容通道（.NET 7 + Avalonia 11），覆盖 Big Sur 及更新的系统 |
+
+**系统要求**：macOS 11 (Big Sur) 及以上；现代包要求 macOS 12+，macOS 11 用户请选择 `macos11-*` 兼容包。两种通道都会长期保留，后续新功能同样必须兼容 macOS 11。
+
+macOS 版使用系统媒体控制（Music.app / Spotify / Cider）与 `osascript` 通知，不需要额外安装运行时。
+
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
 当前程序未做商业代码签名，Windows 可能提示“未知发布者”。请从本仓库 Releases 下载，并用 Release 页面提供的 SHA256 校验文件。
@@ -217,6 +230,15 @@ Invoke-RestMethod -Method Post `
 
 需要 Windows 10 2004+ / Windows 11 和 .NET 10 SDK。
 
+macOS 部分需要 macOS 11+、.NET 10 SDK 与 Xcode Command Line Tools，并且必须同时构建现代通道和 macOS 11 兼容通道：
+
+```bash
+cd macos
+AVALONIA_TELEMETRY_OPTOUT=1 dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net10.0
+AVALONIA_TELEMETRY_OPTOUT=1 dotnet build src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0
+dotnet test tests/WinIslands.Core.Tests/WinIslands.Core.Tests.csproj -c Release
+```
+
 ```powershell
 dotnet build src\WinIslands\WinIslands.csproj -c Release
 dotnet test tests\WinIslands.Tests\WinIslands.Tests.csproj -c Release
@@ -244,6 +266,8 @@ iscc.exe build\release-<版本>.iss
 
 ```text
 src\WinIslands\             应用主体
+macos\src\WinIslands.Mac\   macOS 版（net10.0 现代通道 / net7.0 macOS 11 兼容通道）
+macos\src\WinIslands.Core\  macOS 与兼容通道共享的核心逻辑
 tests\WinIslands.Tests\     测试
 docs\IslandAPI.md           上岛 API 文档
 docs\PLUGIN_DEVELOPMENT.md  插件开发指南

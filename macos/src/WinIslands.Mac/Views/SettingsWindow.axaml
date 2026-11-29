@@ -13,6 +13,10 @@
           <ListBoxItem Content="媒体"/>
           <ListBoxItem Content="上岛 API"/>
           <ListBoxItem Content="歌词"/>
+          <ListBoxItem Content="通知"/>
+          <ListBoxItem Content="组件"/>
+          <ListBoxItem Content="插件"/>
+          <ListBoxItem Content="快捷键"/>
           <ListBoxItem Content="关于"/>
         </ListBox>
       </StackPanel>
@@ -40,11 +44,54 @@
             </ComboBox>
           </StackPanel>
           <StackPanel Spacing="6">
+            <TextBlock Text="主题皮肤" FontSize="12" Opacity="0.7"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ComboBox Name="ThemePresetBox" Width="168"/>
+              <Button Name="ThemeMarketButton" Content="主题市场…" Padding="12,5"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="强调色（#RRGGBB）" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="AccentColorBox" Width="140"/>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Name="CornerRadiusLabel" Text="岛体圆角：28" FontSize="12" Opacity="0.7"/>
+            <Slider Name="CornerRadiusSlider" Minimum="16" Maximum="40" Width="240"/>
+          </StackPanel>
+          <StackPanel Spacing="6">
             <TextBlock Text="灵动岛位置" FontSize="12" Opacity="0.7"/>
             <ComboBox Name="PosBox" Width="240">
               <ComboBoxItem Content="顶部居中"/>
               <ComboBoxItem Content="右上角"/>
             </ComboBox>
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="显示器" FontSize="12" Opacity="0.7"/>
+            <ComboBox Name="MonitorBox" Width="240">
+              <ComboBoxItem Content="主显示器"/>
+              <ComboBoxItem Content="所有显示器"/>
+              <ComboBoxItem Content="指定显示器索引"/>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="显示器索引（0 开始，仅在“指定”时生效）" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="MonitorIndexBox" Width="120"/>
+          </StackPanel>
+          <CheckBox Name="LowPowerBox" Content="低功耗模式（降低进度与时钟刷新频率）"/>
+          <CheckBox Name="AutoLowPowerBox" Content="使用电池时自动进入低功耗（pmset 检测，兼容 macOS 11）"/>
+          <StackPanel Spacing="6">
+            <TextBlock Text="专辑封面磁盘缓存上限（MB，0 = 不限制）" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="ArtworkCacheLimitBox" Width="120"/>
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="设置备份" FontSize="12" Opacity="0.7"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Name="ExportSettingsButton" Content="导出设置…"/>
+              <Button Name="ImportSettingsButton" Content="导入设置…"/>
+            </StackPanel>
+            <TextBlock Name="ImportStatusText" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
           </StackPanel>
           <StackPanel Spacing="6">
             <TextBlock Text="展开动画" FontSize="12" Opacity="0.7"/>
@@ -99,22 +146,104 @@
         <!-- 上岛 API -->
         <StackPanel Name="PageApi" Spacing="12" IsVisible="False">
           <TextBlock Text="上岛 API" FontSize="17" FontWeight="Bold"/>
-          <TextBlock Text="本机回环 HTTP 接口（默认仅 127.0.0.1），第三方程序可推送灵动岛卡片。修改端口/开关后立即生效；Token 用于防误连。"
+          <TextBlock Text="本机回环 HTTP 接口（默认仅 127.0.0.1），第三方程序可推送灵动岛卡片。修改端口 / 开关后立即生效；Token 用于防误连。"
                      TextWrapping="Wrap" FontSize="12" Opacity="0.7"/>
           <CheckBox Name="ApiEnabledBox" Content="启用上岛 API"/>
-          <StackPanel Spacing="6">
-            <TextBlock Text="监听端口" FontSize="12" Opacity="0.7"/>
-            <TextBox Name="ApiPortBox" Width="140"/>
-          </StackPanel>
+          <Grid ColumnDefinitions="Auto,Auto" HorizontalAlignment="Left">
+            <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,18,0">
+              <TextBlock Text="监听端口" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="ApiPortBox" Width="120"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock Text="默认显示时长（秒）" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="ApiDurationBox" Width="120"/>
+            </StackPanel>
+          </Grid>
           <StackPanel Spacing="6">
             <TextBlock Text="访问 Token（可选）" FontSize="12" Opacity="0.7"/>
             <TextBox Name="ApiTokenBox" Width="360"/>
           </StackPanel>
-          <StackPanel Spacing="6">
-            <TextBlock Text="默认显示时长（秒）" FontSize="12" Opacity="0.7"/>
-            <TextBox Name="ApiDurationBox" Width="140"/>
-          </StackPanel>
           <TextBlock Name="ApiStatusText" FontSize="12" Opacity="0.7"/>
+
+          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <TextBlock Text="局域网与手机" FontSize="13" FontWeight="SemiBold"/>
+          <CheckBox Name="ApiLanBox" Content="允许局域网访问（手机 / 平板，需配对）"/>
+          <StackPanel Spacing="6">
+            <TextBlock Text="局域网主令牌（用于管理配对与已配对设备）" FontSize="12" Opacity="0.7"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Name="ApiLanTokenBox" Grid.Column="0" Margin="0,0,8,0"/>
+              <Button Name="ButtonApiLanToken" Grid.Column="1" Content="生成" HorizontalAlignment="Left"/>
+            </Grid>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Name="ButtonPairCode" Content="生成 6 位配对码"/>
+            <TextBlock Name="PairCodeText" Text="· · · · · ·" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock Name="PairStatusText" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock Text="已配对设备（选中后可移除）" FontSize="12" Opacity="0.7"/>
+          <Grid ColumnDefinitions="*,Auto">
+            <ListBox Name="PairedDevicesList" Grid.Column="0" Height="112" Background="#0A000000" BorderThickness="0" Margin="0,0,8,0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="1" Margin="2,3">
+                    <TextBlock Text="{Binding Name}" FontSize="12"/>
+                    <TextBlock Text="{Binding Detail}" FontSize="10" Opacity="0.6"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Name="ButtonRemoveDevice" Grid.Column="1" Content="移除" VerticalAlignment="Top"/>
+          </Grid>
+
+          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <TextBlock Text="Webhook" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock Text="推送 / 状态变化时向指定 URL 发送 JSON（可选 HMAC-SHA256 签名）。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <CheckBox Name="WebhookEnabledBox" Content="启用 Webhook"/>
+          <StackPanel Spacing="6">
+            <TextBlock Text="URL" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="WebhookUrlBox" Width="420"/>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="签名 Secret（可选）" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="WebhookSecretBox" Width="360"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="ButtonTestWebhook" Content="测试 Webhook"/>
+            <TextBlock Name="WebhookStatusText" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <TextBlock Text="MQTT / Home Assistant" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock Text="通过 MQTT 发布状态并接收命令；可自动发布 Home Assistant MQTT Discovery。纯托管实现，兼容 macOS 11+。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <CheckBox Name="MqttEnabledBox" Content="启用 MQTT"/>
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
+            <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,14,0">
+              <TextBlock Text="Host" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="MqttHostBox" Width="180"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,14,0">
+              <TextBlock Text="Port" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="MqttPortBox" Width="90"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6" Margin="0,0,14,0">
+              <TextBlock Text="User" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="MqttUserBox" Width="130"/>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Spacing="6">
+              <TextBlock Text="Password" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="MqttPasswordBox" Width="150" PasswordChar="•"/>
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Base Topic" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="MqttBaseTopicBox" Width="240"/>
+          </StackPanel>
+          <CheckBox Name="HaDiscoveryBox" Content="发布 Home Assistant 自动发现（MQTT Discovery）"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="ButtonTestMqtt" Content="测试 MQTT"/>
+            <TextBlock Name="MqttStatusText" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </StackPanel>
         </StackPanel>
 
         <!-- 歌词 -->
@@ -136,6 +265,186 @@
             <TextBlock Text="本地歌词文件夹（.lrc；留空使用默认位置）" FontSize="12" Opacity="0.7"/>
             <TextBox Name="LyricsFolderBox" Width="360"/>
           </StackPanel>
+          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <TextBlock Text="逐字歌词编辑器" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock Text="导入 LRC / TTML 或纯文本，逐行、逐字打轴，导出增强 LRC / TTML。兼容 macOS 11+。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <Button Name="OpenLyricsEditorButton" Content="打开逐字歌词编辑器…" HorizontalAlignment="Left"/>
+        </StackPanel>
+
+        <!-- 通知 / 勿扰 -->
+        <StackPanel Name="PageNotify" Spacing="12" IsVisible="False">
+          <TextBlock Text="通知与勿扰" FontSize="17" FontWeight="Bold"/>
+          <CheckBox Name="DndEnabledBox" Content="按时间段自动开启勿扰"/>
+          <CheckBox Name="DndManualBox" Content="手动开启勿扰（立即生效）"/>
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
+            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,14,0">
+              <TextBlock Text="开始（时）" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="DndStartHourBox" Width="70"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,14,0">
+              <TextBlock Text="开始（分）" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="DndStartMinuteBox" Width="70"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4" Margin="0,0,14,0">
+              <TextBlock Text="结束（时）" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="DndEndHourBox" Width="70"/>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Spacing="4">
+              <TextBlock Text="结束（分）" FontSize="12" Opacity="0.7"/>
+              <TextBox Name="DndEndMinuteBox" Width="70"/>
+            </StackPanel>
+          </Grid>
+          <CheckBox Name="MacNotifyBox" Content="上岛推送同时发送 macOS 系统通知"/>
+          <TextBlock Text="系统通知使用 macOS 自带 osascript（兼容 macOS 11+），首次使用请在系统“通知”中允许。"/>
+          <TextBlock Text="勿扰期间新的推送卡片会暂缓显示，勿扰结束后自动补上；媒体控制不受影响。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+
+          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <TextBlock Text="通知历史（仅本次运行，最多 50 条；相同 Id 只更新不重复）" FontSize="13" FontWeight="SemiBold"/>
+          <ListBox Name="HistoryList" Height="170" Background="#0A000000" BorderThickness="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="52,*" Margin="2,3">
+                  <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="11" Opacity="0.6" Margin="0,2,0,0"/>
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.7" IsVisible="{Binding HasSubtitle}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Body}" FontSize="11" Opacity="0.6" IsVisible="{Binding HasBody}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Name="HistoryEmptyText" Text="暂无通知历史。上岛 API 推送后会出现在这里。" FontSize="12" Opacity="0.6"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="HistoryMarkReadButton" Content="全部已读"/>
+            <Button Name="HistoryClearButton" Content="清空历史"/>
+            <TextBlock Name="HistoryCountText" FontSize="12" Opacity="0.6" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- 组件 / 天气 -->
+        <StackPanel Name="PageWidgets" Spacing="12" IsVisible="False">
+          <TextBlock Text="组件" FontSize="17" FontWeight="Bold"/>
+          <TextBlock Text="天气数据来自 Open-Meteo（免费、无需 API Key）。仅在填写城市并勾选下方开关时联网。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <TextBlock Text="系统状态" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"/>
+          <TextBlock Text="默认全部关闭，勾选后才会采样对应指标。电量与 GPU 会低频调用系统命令；低功耗模式下采样间隔翻倍。"
+                     FontSize="11.5" Opacity="0.65" TextWrapping="Wrap"/>
+          <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,0,4,0">
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="空闲" FontSize="14" Opacity="0.6" Margin="10,0,6,4" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="播放" FontSize="14" Opacity="0.6" Margin="6,0,10,4" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="CPU 使用率" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="1" Grid.Column="1" Name="CpuIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="1" Grid.Column="2" Name="CpuPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="内存占用" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="2" Grid.Column="1" Name="RamIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="2" Grid.Column="2" Name="RamPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="GPU 使用率" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="3" Grid.Column="1" Name="GpuIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="3" Grid.Column="2" Name="GpuPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="网络速度" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="4" Grid.Column="1" Name="NetIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="4" Grid.Column="2" Name="NetPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="磁盘剩余空间" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="5" Grid.Column="1" Name="DiskIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="5" Grid.Column="2" Name="DiskPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="电池电量" FontSize="14" VerticalAlignment="Center" Margin="0,3,0,3"/>
+            <CheckBox Grid.Row="6" Grid.Column="1" Name="BatteryIdleBox" HorizontalAlignment="Center" Margin="10,0,6,0"/>
+            <CheckBox Grid.Row="6" Grid.Column="2" Name="BatteryPlayingBox" HorizontalAlignment="Center" Margin="6,0,10,0"/>
+          </Grid>
+          <TextBlock Text="天气" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"/>
+          <StackPanel Spacing="6">
+            <TextBlock Text="城市（中文或英文；逗号 / 顿号 / 分号分隔，最多 8 个，按顺序轮播）"
+                       FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+            <TextBox Name="WeatherCityBox" Width="260"/>
+          </StackPanel>
+          <CheckBox Name="WeatherIdleBox" Content="空闲时显示天气"/>
+          <CheckBox Name="WeatherPlayingBox" Content="播放时显示天气"/>
+          <CheckBox Name="WeatherHourlyBox" Content="展开态显示逐小时预报"/>
+          <CheckBox Name="WeatherAirQualityBox" Content="展开态显示 AQI / PM2.5"/>
+          <CheckBox Name="WeatherSunTimesBox" Content="展开态显示日出 / 日落"/>
+          <TextBlock Text="空气质量与天文数据来自 Open-Meteo；单项失败不会影响当前天气显示。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- 插件 -->
+        <StackPanel Name="PagePlugins" Spacing="12" IsVisible="False">
+          <TextBlock Text="插件" FontSize="17" FontWeight="Bold"/>
+          <TextBlock Text="插件通过独立进程运行，主程序只读取 stdout 的 JSON 组件输出，不加载第三方代码。组件会显示在展开态底部的胶囊条。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <ListBox Name="PluginsList" Height="150" Background="#0AFFFFFF" BorderBrush="#1FFFFFFF"
+                   BorderThickness="1" CornerRadius="10">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="2,3">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Health}" FontSize="10" Opacity="0.6" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding State}" FontSize="10" Opacity="0.6" VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Name="PluginsEmptyText" Text="尚未发现插件。把插件文件夹放到插件目录，或点击“导入插件包…”。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap" IsVisible="False"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="PluginToggleButton" Content="启用 / 停用"/>
+            <Button Name="PluginRestartButton" Content="重启"/>
+            <Button Name="PluginExportButton" Content="导出…"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="PluginImportButton" Content="导入插件包…"/>
+            <Button Name="PluginMarketButton" Content="插件市场…"/>
+            <Button Name="PluginReloadButton" Content="重新扫描"/>
+            <Button Name="PluginOpenFolderButton" Content="打开插件目录"/>
+          </StackPanel>
+          <TextBlock Name="PluginStatusText" FontSize="11" Opacity="0.7" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- 快捷键 -->
+        <StackPanel Name="PageHotkeys" Spacing="12" IsVisible="False">
+          <TextBlock Text="全局快捷键" FontSize="17" FontWeight="Bold"/>
+          <CheckBox Name="HotkeysEnabledBox" Content="启用全局快捷键（Carbon，无需辅助功能权限）"/>
+          <TextBlock Text="格式：Ctrl+Alt+P、Cmd+Shift+Space；支持 ⌘ ⌥ ⌃ ⇧。留空表示不注册。"
+                     FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <StackPanel Spacing="4">
+            <TextBlock Text="显示 / 隐藏" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyToggleBox" Width="260"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="播放 / 暂停" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyPlayPauseBox" Width="260"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="下一首" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyNextBox" Width="260"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="上一首" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyPrevBox" Width="260"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="展开 / 收起" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyExpandBox" Width="260"/>
+          </StackPanel>
+          <CheckBox Name="QuickLauncherEnabledBox" Content="启用快速启动器"/>
+          <StackPanel Spacing="6" Margin="0,2,0,0">
+            <TextBlock Text="启动器内置能力（全部在本机完成，不联网）" FontSize="12" Opacity="0.7"/>
+            <CheckBox Name="LauncherCalculatorBox" Content="算式求值（如 1+1、sqrt(16)）"/>
+            <CheckBox Name="LauncherUnitConvertBox" Content="单位换算（如 10 km to miles）"/>
+            <CheckBox Name="LauncherClipboardBox" Content="搜索剪贴板文本（只读取本机剪贴板）"/>
+            <CheckBox Name="LauncherWindowSwitchBox" Content="切换已开窗口（读取窗口标题可能请求辅助功能权限）"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="快速启动器" FontSize="12" Opacity="0.7"/>
+            <TextBox Name="HotkeyLauncherBox" Width="260"/>
+            <TextBlock Text="默认 Ctrl+Space 可能与输入法切换冲突；可改为 Cmd+Shift+L 等组合。"
+                       FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
+          </StackPanel>
         </StackPanel>
 
         <!-- 关于 -->
@@ -146,6 +455,17 @@
           <TextBlock Text="媒体控制 · 逐字歌词 · 上岛 API · 菜单栏常驻" FontSize="12" Opacity="0.7"/>
           <TextBlock Text="开源许可：MIT License" FontSize="12" Opacity="0.7"/>
           <TextBlock Text="本地优先：无遥测、无默认联网；在线歌词/天气等均为可选开关。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+          <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,6,0,0">
+            <StackPanel Spacing="7">
+              <TextBlock Text="更新" FontSize="13" FontWeight="SemiBold"/>
+              <CheckBox Name="AutoUpdateBox" Content="启动时检查 GitHub 新版本（默认关，需联网）"/>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Name="CheckUpdateButton" Content="立即检查更新"/>
+                <Button Name="OpenReleasesButton" Content="打开发布页"/>
+              </StackPanel>
+              <TextBlock Name="UpdateStatusText" FontSize="11" Opacity="0.7" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Grid>
     </ScrollViewer>

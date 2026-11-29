@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,6 +35,11 @@ public sealed class IslandApiServer : IDisposable
     private long _seq;   // 入队序号计数器
     private System.Threading.Timer? _heartbeatTimer;   // 心跳保活检查
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
+    // 配对：一次性 6 位码只能尝试 5 次；并发请求必须串行，避免绕过失败计数。
+    private readonly SemaphoreSlim _pairGate = new(1, 1);
+    private int _pairFailures;
+    private string _pairCodeForFailures = "";
+
 
     public IslandApiServer(SettingsService settings)
     {
@@ -44,8 +50,17 @@ public sealed class IslandApiServer : IDisposable
     public event Action<IslandPush>? PushReceived;
     /// <summary>推送被移除或过期时触发。</summary>
     public event Action<string>? PushRemoved;
+     /// <summary>Runtime snapshot used by /v1/status, MQTT and Home Assistant.</summary>
+    public Func<IslandRuntimeStatus>? StatusProvider { get; set; }
+
+    /// <summary>Mobile / MQTT / webhook requested an island action (e.g. "next-page").</summary>
+    public event Action<string>? ActionRequested;
 
     public bool IsRunning { get; private set; }
+    /// <summary>Port the listener actually bound to (0 when stopped).</summary>
+    public int RunningPort { get; private set; }
+    /// <summary>Whether the current listener was asked to accept LAN traffic.</summary>
+    public bool RunningLan { get; private set; }
 
     public IReadOnlyList<IslandPush> ActivePushes
         => _active.Values
@@ -53,17 +68,61 @@ public sealed class IslandApiServer : IDisposable
             .ThenBy(p => _order.TryGetValue(p.Id, out var s) ? s : long.MaxValue)
             .ToList();
 
+    /// <summary>Restart only when the enabled/port/LAN inputs changed. Safe to call from any UI thread.</summary>
+    public void SyncWithSettings()
+    {
+        var s = _settings.Current;
+        if (!s.IslandApiEnabled)
+        {
+            Stop();
+            return;
+        }
+        var port = Math.Clamp(s.IslandApiPort, 1, 65535);
+        if (IsRunning && RunningPort == port && RunningLan == s.IslandApiAllowLan) return;
+        Stop();
+        Start();
+    }
+
+    /// <summary>Cryptographically random URL-safe bearer token.</summary>
+    public static string GenerateToken()
+        => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
     public void Start()
     {
         if (IsRunning) return;
         var port = Math.Clamp(_settings.Current.IslandApiPort, 1, 65535);
+        var lan = _settings.Current.IslandApiAllowLan;
         var prefix = $"http://127.0.0.1:{port}/";
         try
         {
             _listener.Prefixes.Clear();
-            _listener.Prefixes.Add(prefix);
-            _listener.Start();
+            if (lan)
+            {
+                // LAN mode listens on every interface so phones on the same Wi-Fi can pair.
+                // If the platform refuses a wildcard prefix we fall back to loopback.
+                try
+                {
+                    _listener.Prefixes.Add($"http://*:{port}/");
+                    _listener.Start();
+                    prefix = $"http://*:{port}/";
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn($"Island API LAN bind failed ({ex.Message}); falling back to loopback");
+                    _listener.Prefixes.Clear();
+                    _listener.Prefixes.Add(prefix);
+                    _listener.Start();
+                }
+            }
+            else
+            {
+                _listener.Prefixes.Add(prefix);
+                _listener.Start();
+            }
             IsRunning = true;
+            RunningPort = port;
+            RunningLan = lan;
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
             _loop = Task.Run(() => AcceptLoopAsync(_cts.Token));
@@ -90,6 +149,8 @@ public sealed class IslandApiServer : IDisposable
             _heartbeatTimer = null;
             _listener.Stop();
             IsRunning = false;
+            RunningPort = 0;
+            RunningLan = false;
         }
         catch (Exception ex)
         {
@@ -118,24 +179,146 @@ public sealed class IslandApiServer : IDisposable
         try
         {
             // 可选 Token 校验
-            var token = _settings.Current.IslandApiToken;
-            if (!string.IsNullOrEmpty(token))
-            {
-                var got = ctx.Request.Headers["X-WinIslands-Token"]
-                          ?? ctx.Request.QueryString["token"];
-                if (!string.Equals(got, token, StringComparison.Ordinal))
-                {
-                    await WriteJsonAsync(ctx, 401, new { error = "unauthorized" }, ct);
-                    return;
-                }
-            }
-
             var path = ctx.Request.Url?.AbsolutePath ?? "/";
             var method = ctx.Request.HttpMethod;
 
+            ctx.Response.Headers["Access-Control-Allow-Origin"] = "*";
+            ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-WinIslands-Token";
+            ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS";
+            if (method == "OPTIONS")
+            {
+                ctx.Response.StatusCode = 204;
+                ctx.Response.Close();
+                return;
+            }
+
+            // Mobile companion web app (installable PWA): served without a token;
+            // every API call the page makes is authenticated below.
+            if (method == "GET" && (path == "/" || path == "/mobile" || path == "/app" || path == "/index.html"))
+            {
+                await WriteTextAsync(ctx, 200, "text/html; charset=utf-8", MobileWebApp.Html, ct);
+                return;
+            }
+            if (method == "GET" && (path == "/manifest.webmanifest" || path == "/mobile/manifest.webmanifest"))
+            {
+                await WriteTextAsync(ctx, 200, "application/manifest+json; charset=utf-8", MobileWebApp.Manifest, ct);
+                return;
+            }
+            if (method == "GET" && (path == "/icon.svg" || path == "/mobile/icon.svg"))
+            {
+                await WriteTextAsync(ctx, 200, "image/svg+xml; charset=utf-8", MobileWebApp.Icon, ct);
+                return;
+            }
+
             if (method == "GET" && path == "/v1/health")
             {
-                await WriteJsonAsync(ctx, 200, new { status = "ok" }, ct);
+                await WriteJsonAsync(ctx, 200, new
+                {
+                    status = "ok",
+                    app = "WinIslands",
+                    platform = "macos",
+                    version = typeof(IslandApiServer).Assembly.GetName().Version?.ToString(3) ?? "3.2.0",
+                    lan = _settings.Current.IslandApiAllowLan,
+                    pair_required = NeedsToken(ctx)
+                }, ct);
+                return;
+            }
+
+            if (method == "GET" && path == "/v1/pair/info")
+            {
+                var s = _settings.Current;
+                await WriteJsonAsync(ctx, 200, new
+                {
+                    requires_token = NeedsToken(ctx),
+                    pairing_open = !string.IsNullOrWhiteSpace(s.IslandApiPairingCode)
+                                    && s.IslandApiPairingExpiresAt > DateTime.Now,
+                    device_count = s.IslandApiPairedDevices.Count,
+                    port = s.IslandApiPort,
+                    lan = s.IslandApiAllowLan
+                }, ct);
+                return;
+            }
+
+            if (method == "POST" && path == "/v1/pair")
+            {
+                await HandlePairAsync(ctx, ct);
+                return;
+            }
+
+            if (!IsAuthorized(ctx))
+            {
+                await WriteJsonAsync(ctx, 401, new { error = "unauthorized" }, ct);
+                return;
+            }
+
+            if (method == "GET" && path == "/v1/status")
+            {
+                var status = StatusProvider?.Invoke();
+                await WriteJsonAsync(ctx, 200, status ?? new IslandRuntimeStatus(), ct);
+                return;
+            }
+
+            if (method == "POST" && path == "/v1/action")
+            {
+                var body = await ReadBodyAsync(ctx);
+                string action = "";
+                try
+                {
+                    using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                    if (doc.RootElement.TryGetProperty("action", out var a)) action = (a.GetString() ?? "").Trim();
+                }
+                catch (JsonException)
+                {
+                    await WriteJsonAsync(ctx, 400, new { error = "invalid json" }, ct);
+                    return;
+                }
+                var allowed = new[] { "toggle-dnd", "toggle-visible", "next-page", "prev-page", "open-settings", "open-lyrics", "clear-pushes", "test-notification" };
+                if (!allowed.Contains(action, StringComparer.OrdinalIgnoreCase))
+                {
+                    await WriteJsonAsync(ctx, 400, new { error = "unknown_action", allowed }, ct);
+                    return;
+                }
+                if (action.Equals("clear-pushes", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var id in _active.Keys.ToList())
+                    {
+                        _active.TryRemove(id, out _);
+                        _order.TryRemove(id, out _);
+                        _ = Task.Run(() => PushRemoved?.Invoke(id));
+                    }
+                    await WriteJsonAsync(ctx, 200, new { ok = true, action }, ct);
+                    return;
+                }
+                ActionRequested?.Invoke(action);
+                await WriteJsonAsync(ctx, 200, new { ok = true, action }, ct);
+                return;
+            }
+
+            if (method == "GET" && path == "/v1/devices")
+            {
+                if (!IsLocalOrMaster(ctx))
+                {
+                    await WriteJsonAsync(ctx, 403, new { error = "master_token_required" }, ct);
+                    return;
+                }
+                var devices = _settings.Current.IslandApiPairedDevices
+                    .Select(d => new { d.Id, d.Name, d.CreatedAt, d.LastSeenAt, d.LastAddress })
+                    .ToList();
+                await WriteJsonAsync(ctx, 200, devices, ct);
+                return;
+            }
+
+            if (method == "DELETE" && path.StartsWith("/v1/devices/"))
+            {
+                if (!IsLocalOrMaster(ctx))
+                {
+                    await WriteJsonAsync(ctx, 403, new { error = "master_token_required" }, ct);
+                    return;
+                }
+                var id = Uri.UnescapeDataString(path.Substring("/v1/devices/".Length));
+                var removed = false;
+                _settings.Update(s => removed = s.IslandApiPairedDevices.RemoveAll(d => d.Id == id) > 0);
+                await WriteJsonAsync(ctx, removed ? 200 : 404, new { ok = removed }, ct);
                 return;
             }
 
@@ -430,6 +613,206 @@ public sealed class IslandApiServer : IDisposable
         return 0;
     }
 
+    private async Task HandlePairAsync(HttpListenerContext ctx, CancellationToken ct)
+    {
+        // Serialize the whole attempt so concurrent requests cannot race the
+        // check/increment pair-failure counter and bypass the 5-try budget.
+        await _pairGate.WaitAsync(ct);
+        try
+        {
+            // A fresh pairing code starts with a clean failure budget.
+            var currentCode = _settings.Current.IslandApiPairingCode;
+            if (!string.Equals(currentCode, _pairCodeForFailures, StringComparison.Ordinal))
+            {
+                _pairCodeForFailures = currentCode;
+                _pairFailures = 0;
+            }
+            // A 6-digit code only has 1e6 combinations: lock the code after 5 failures.
+            if (_pairFailures >= 5)
+            {
+                _settings.Update(s => { s.IslandApiPairingCode = ""; s.IslandApiPairingExpiresAt = DateTime.MinValue; });
+                await WriteJsonAsync(ctx, 429, new { error = "too_many_attempts" }, ct);
+                return;
+            }
+
+            var body = await ReadBodyAsync(ctx);
+            string code = "", deviceName = "移动设备";
+            try
+            {
+                using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                if (doc.RootElement.TryGetProperty("code", out var c)) code = c.GetString() ?? "";
+                if (doc.RootElement.TryGetProperty("device_name", out var n)) deviceName = n.GetString() ?? deviceName;
+                else if (doc.RootElement.TryGetProperty("name", out var n2)) deviceName = n2.GetString() ?? deviceName;
+            }
+            catch (JsonException)
+            {
+                await WriteJsonAsync(ctx, 400, new { error = "invalid json" }, ct);
+                return;
+            }
+
+            var settings = _settings.Current;
+            code = code.Trim();
+            if (string.IsNullOrWhiteSpace(code)
+                || settings.IslandApiPairingExpiresAt <= DateTime.Now
+                || !string.Equals(code, settings.IslandApiPairingCode, StringComparison.Ordinal))
+            {
+                _pairFailures++;
+                AppLogger.Warn($"Island API pairing failed from {ctx.Request.RemoteEndPoint?.Address} ({_pairFailures}/5)");
+                if (_pairFailures >= 5)
+                {
+                    // Burn the code exactly when the fifth wrong try is observed.
+                    _settings.Update(s => { s.IslandApiPairingCode = ""; s.IslandApiPairingExpiresAt = DateTime.MinValue; });
+                    await WriteJsonAsync(ctx, 429, new { error = "too_many_attempts" }, ct);
+                    return;
+                }
+                await WriteJsonAsync(ctx, 401, new { error = "invalid_or_expired_code" }, ct);
+                return;
+            }
+            if (settings.IslandApiPairedDevices.Count >= 16)
+            {
+                await WriteJsonAsync(ctx, 409, new { error = "device_limit_reached" }, ct);
+                return;
+            }
+
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+                .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var device = new IslandPairedDevice
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Name = string.IsNullOrWhiteSpace(deviceName) ? "移动设备" : deviceName.Trim(),
+                TokenHash = HashToken(token),
+                CreatedAt = DateTime.Now,
+                LastSeenAt = DateTime.Now,
+                LastAddress = ctx.Request.RemoteEndPoint?.Address.ToString() ?? ""
+            };
+            _settings.Update(s =>
+            {
+                s.IslandApiPairedDevices.Add(device);
+                s.IslandApiPairingCode = "";
+                s.IslandApiPairingExpiresAt = DateTime.MinValue;
+            });
+            _pairFailures = 0;
+            _pairCodeForFailures = "";
+            AppLogger.Info($"Island API paired device '{device.Name}' from {device.LastAddress}");
+            await WriteJsonAsync(ctx, 200, new
+            {
+                token,
+                device_id = device.Id,
+                name = device.Name,
+                expires_at = (DateTime?)null
+            }, ct);
+        }
+        finally
+        {
+            _pairGate.Release();
+        }
+    }
+
+    private static async Task<string> ReadBodyAsync(HttpListenerContext ctx)
+    {
+        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
+        return await reader.ReadToEndAsync();
+    }
+
+    private bool NeedsToken(HttpListenerContext ctx)
+    {
+        var s = _settings.Current;
+        // LAN clients always need a credential; loopback stays trusted for native tools
+        // (curl / Stream Deck / PowerShell) even after a phone is paired. Browser pages
+        // on loopback are *not* trusted: any website could otherwise drive the island
+        // through a cross-origin request, so an Origin header forces token auth.
+        if (!IsLocalRequest(ctx)) return true;
+        if (IsBrowserRequest(ctx)) return true;
+        return !string.IsNullOrEmpty(s.IslandApiToken) || !string.IsNullOrEmpty(s.IslandApiLanToken);
+    }
+
+    private static bool IsBrowserRequest(HttpListenerContext ctx)
+        => !string.IsNullOrEmpty(ctx.Request.Headers["Origin"]);
+
+    private bool IsLocalRequest(HttpListenerContext ctx)
+    {
+        var addr = ctx.Request.RemoteEndPoint?.Address;
+        return addr is not null && IPAddress.IsLoopback(addr);
+    }
+
+    private bool IsLocalOrMaster(HttpListenerContext ctx)
+        => IsLocalRequest(ctx) || HasMasterToken(ctx);
+
+    private bool HasMasterToken(HttpListenerContext ctx)
+    {
+        var got = ctx.Request.Headers["X-WinIslands-Token"] ?? ctx.Request.QueryString["token"];
+        if (string.IsNullOrEmpty(got)) return false;
+        var s = _settings.Current;
+        return FixedEquals(got, s.IslandApiToken) || FixedEquals(got, s.IslandApiLanToken);
+    }
+
+    private bool IsAuthorized(HttpListenerContext ctx)
+    {
+        var token = ctx.Request.Headers["X-WinIslands-Token"] ?? ctx.Request.QueryString["token"];
+        var ok = AuthorizeRequest(IsLocalRequest(ctx), _settings.Current, token, IsBrowserRequest(ctx));
+        if (ok && !string.IsNullOrEmpty(token)) TouchDevice(token, ctx.Request.RemoteEndPoint?.Address.ToString());
+        return ok;
+    }
+
+    /// <summary>Refreshes a paired device's last-seen time (persisted at most once a minute).</summary>
+    private void TouchDevice(string token, string? address)
+    {
+        var s = _settings.Current;
+        if (s.IslandApiPairedDevices.Count == 0) return;
+        if (FixedEquals(token, s.IslandApiToken) || FixedEquals(token, s.IslandApiLanToken)) return;
+        var hash = HashToken(token);
+        foreach (var d in s.IslandApiPairedDevices)
+        {
+            if (!FixedEquals(hash, d.TokenHash)) continue;
+            if (DateTime.Now - d.LastSeenAt < TimeSpan.FromMinutes(1)) return;
+            d.LastSeenAt = DateTime.Now;
+            if (!string.IsNullOrEmpty(address)) d.LastAddress = address;
+            _settings.Save();
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Authorization rule shared by HTTP, WebSocket and unit tests:
+    /// Loopback is trusted unless a shared secret or a browser Origin is present;
+    /// LAN requests must present the master token or a paired-device token.
+    /// </summary>
+    public static bool AuthorizeRequest(bool isLocalRequest, AppSettings settings, string? presentedToken,
+        bool isBrowserRequest = false)
+    {
+        var hasSharedSecret = !string.IsNullOrEmpty(settings.IslandApiToken)
+                              || !string.IsNullOrEmpty(settings.IslandApiLanToken);
+        if (isLocalRequest && !isBrowserRequest && !hasSharedSecret) return true;
+        if (string.IsNullOrEmpty(presentedToken)) return false;
+        if (FixedEquals(presentedToken, settings.IslandApiToken)) return true;
+        if (FixedEquals(presentedToken, settings.IslandApiLanToken)) return true;
+        var hash = HashToken(presentedToken);
+        foreach (var d in settings.IslandApiPairedDevices)
+            if (FixedEquals(hash, d.TokenHash)) return true;
+        return false;
+    }
+
+    private static bool FixedEquals(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+        var ba = Encoding.UTF8.GetBytes(a);
+        var bb = Encoding.UTF8.GetBytes(b);
+        return ba.Length == bb.Length && CryptographicOperations.FixedTimeEquals(ba, bb);
+    }
+
+    public static string HashToken(string token)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    private static async Task WriteTextAsync(HttpListenerContext ctx, int code, string contentType, string body, CancellationToken ct)
+    {
+        var bytes = Encoding.UTF8.GetBytes(body);
+        ctx.Response.StatusCode = code;
+        ctx.Response.ContentType = contentType;
+        ctx.Response.Headers["Cache-Control"] = "no-cache";
+        ctx.Response.ContentLength64 = bytes.Length;
+        await ctx.Response.OutputStream.WriteAsync(bytes, 0, bytes.Length, ct);
+        ctx.Response.Close();
+    }
     private static async Task WriteJsonAsync(HttpListenerContext ctx, int code, object payload, CancellationToken ct)
     {
         var json = JsonSerializer.Serialize(payload);

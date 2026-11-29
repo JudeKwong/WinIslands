@@ -186,6 +186,7 @@ public partial class IslandWindow
             Marquee.LowPowerModeOverride = _settings.Current.LowPowerMode; // 2.2.5
             RefreshAnimationConstants(); // 2.4.4：动画常量随设置即时刷新
             ApplyInteractionSettings();
+            _vm.OnWeatherSettingsChanged();
         };
         // 2.3.0：启动时立即按当前低功耗设置同步一次（不等待设置变更事件）
         SpringTicker.CapAt60Fps = _settings.Current.LowPowerMode;
@@ -326,7 +327,7 @@ public partial class IslandWindow
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         EndAnimationSurface();
-        _glassAnimSb?.Stop();
+        _expandTintAnimSb?.Stop();
         try
         {
             _vm.PropertyChanged -= OnVmPropertyChanged;

@@ -1,0 +1,18 @@
+{
+  "id": "com.winislands.sample.hello-world-macos",
+  "name": "示例：macOS 时间组件",
+  "version": "1.0.0",
+  "description": "最小可运行的 macOS 本地组件插件示例，使用 /bin/sh 与 stdout JSON。",
+  "author": "WinIslands",
+  "entry": "run.sh",
+  "arguments": [],
+  "enabled": true,
+  "run_at_startup": true,
+  "interval_seconds": 30,
+  "timeout_seconds": 10,
+  "max_output_kb": 64,
+  "permissions": [
+    "processes"
+  ],
+  "sha256": "522272E91DCBC1E42D159189E5FC0466C8313525DA507E6DA11C2295538C38A4"
+}

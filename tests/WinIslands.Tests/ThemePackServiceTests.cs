@@ -227,6 +227,23 @@ public sealed class ThemePackServiceTests
     }
 
     [Fact]
+    public async Task WriteFileAsync_RoundTripsThroughReadFileAsync()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "theme-async-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            await ThemePackService.WriteFileAsync(path, Customized(), "Async Theme");
+            var analysis = await ThemePackService.ReadFileAsync(path);
+            Assert.True(analysis.Success, analysis.Error);
+            Assert.Equal("Async Theme", analysis.Pack!.Name);
+            Assert.Equal("Ocean", analysis.Pack.Theme!.Preset);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+    [Fact]
     public void Apply_DoesNotTouchUnrelatedSettings()
     {
         var json = "{ \"schemaVersion\": 1, \"shape\": { \"cornerRadius\": 20 } }";

@@ -650,6 +650,7 @@ public partial class IslandWindow
     private (FrameworkElement Element, TranslateTransform Transform)? GetPageVisual(IslandPage page) => page.Key switch
     {
         "Music" => (MusicPagePanel, MusicPageTranslate),
+        "Weather" => (WeatherPagePanel, WeatherPageTranslate),
         _ => null,
     };
 
@@ -667,6 +668,7 @@ public partial class IslandWindow
     {
         var activeKey = _vm.ActivePage?.Key;
         ResetPageVisual(MusicPagePanel, MusicPageTranslate, activeKey == "Music");
+        ResetPageVisual(WeatherPagePanel, WeatherPageTranslate, activeKey == "Weather");
 
         ActivePageTitleText.Opacity = 1;
         ActivePageTitleTranslate.X = 0;

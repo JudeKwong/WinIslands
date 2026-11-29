@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -25,12 +25,13 @@ public partial class App : Application
             // Let bindings, lyrics, and open/expand animations settle before rendering.
             await Task.Delay(1500);
             var window = _windows.FirstOrDefault();
-            if (window is null)
+            if (window is null || _vm is null)
             {
                 AppLogger.Error("Screenshot failed: no island window is available.");
                 Shutdown(1);
                 return;
             }
+            var vm = _vm;
 
             // The screenshot path is diagnostic-only: keep the requested expansion even though
             // the mouse is not over the card. Normal hover behavior remains unchanged.
@@ -40,7 +41,7 @@ public partial class App : Application
             // desktop, causing Windows to clamp it and clip the card on either side.
             var offscreenOnly = previewScale > 4.0;
             window.PreviewScale = offscreenOnly ? 1.0 : previewScale;
-            if (forceExpanded) _vm!.IsExpanded = true;
+            if (forceExpanded) vm!.IsExpanded = true;
 
             // Force the real window to the foreground on its own desktop, then capture the exact
             // client rectangle. RenderTargetBitmap cannot reliably capture WPF layered windows.
@@ -54,10 +55,11 @@ public partial class App : Application
             window.UpdateLayout();
             // Diagnostics can start faster than the clock/lyrics services on a warm machine.
             // Wait for the real content to be ready so a preview never captures a half-initialized card.
+            var readyWindow = window!;
             for (var attempt = 0; attempt < 50; attempt++)
             {
-                if (window.IsLoaded && !string.IsNullOrWhiteSpace(_vm.ClockText) &&
-                    !string.IsNullOrWhiteSpace(_vm.DateText) && _vm.LyricIndex >= 0)
+                if (readyWindow.IsLoaded && !string.IsNullOrWhiteSpace(vm.ClockText) &&
+                    !string.IsNullOrWhiteSpace(vm.DateText) && vm.LyricIndex >= 0)
                     break;
                 await Task.Delay(100);
             }
@@ -72,7 +74,7 @@ public partial class App : Application
 
             await Task.Delay(500);
 
-            AppLogger.Info($"Preview state: expanded={_vm!.IsExpanded}, window={window.ActualWidth:0}x{window.ActualHeight:0}, visible={window.IsVisible}, clock='{_vm!.ClockText}', date='{_vm!.DateText}', lyricIndex={_vm!.LyricIndex}, scroll={window.LyricsScroll.VerticalOffset:0.0}/{window.LyricsScroll.ScrollableHeight:0.0}/{window.LyricsScroll.ViewportHeight:0.0}");
+            AppLogger.Info($"Preview state: expanded={vm!.IsExpanded}, window={window.ActualWidth:0}x{window.ActualHeight:0}, visible={window.IsVisible}, clock='{vm!.ClockText}', date='{vm!.DateText}', lyricIndex={vm!.LyricIndex}, scroll={window.LyricsScroll.VerticalOffset:0.0}/{window.LyricsScroll.ScrollableHeight:0.0}/{window.LyricsScroll.ViewportHeight:0.0}");
             if (!GetWindowRect(hwnd, out var rect))
             {
                 AppLogger.Error("Screenshot failed: GetWindowRect returned false.");
@@ -269,7 +271,7 @@ public partial class App : Application
                 if (r.Width > r.WindowWidth + 0.5)
                     failures.Add($"{stage}: card width {r.Width:0.##} exceeds window width {r.WindowWidth:0.##}");
                 if (!r.RadiusMatches)
-                    failures.Add($"{stage}: radius mismatch card={r.Radius:0.###}, glass={r.GlassRadius:0.###}, clip={r.ClipRadius:0.###}, expected={r.ExpectedRadius:0.###} ({r.Detail})");
+                    failures.Add($"{stage}: radius mismatch card={r.Radius:0.###}, expandTint={r.ExpandTintRadius:0.###}, clip={r.ClipRadius:0.###}, expected={r.ExpectedRadius:0.###} ({r.Detail})");
                 if (double.IsFinite(r.ClipWidth) && Math.Abs(r.ClipWidth - r.Width) > 1.5)
                     failures.Add($"{stage}: clip width {r.ClipWidth:0.##} does not match card width {r.Width:0.##}");
             }
@@ -373,13 +375,13 @@ public partial class App : Application
 
             var samples = new List<string>
             {
-                "ms,width,height,cardRadius,glassRadius,clipRadius,expectedRadius,radiusOk,fitsWindow"
+                "ms,width,height,cardRadius,expandTintRadius,clipRadius,expectedRadius,radiusOk,fitsWindow"
             };
 
             void Record(double ms, IslandWindow.CardShapeProbe probe)
             {
                 samples.Add($"{ms:0.###},{probe.Width:0.###},{probe.Height:0.###},{probe.Radius:0.###}," +
-                            $"{probe.GlassRadius:0.###},{probe.ClipRadius:0.###},{probe.ExpectedRadius:0.###}," +
+                            $"{probe.ExpandTintRadius:0.###},{probe.ClipRadius:0.###},{probe.ExpectedRadius:0.###}," +
                             $"{probe.RadiusMatches},{probe.FitsWindow}");
                 if (!probe.RadiusMatches)
                     failures.Add($"at {ms:0} ms: radius mismatch ({probe.Detail})");

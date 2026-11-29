@@ -67,10 +67,22 @@ public sealed class PluginComponentFlags
     public bool Idle { get; set; } = true;
     public bool Playing { get; set; } = true;
 }
+
+/// <summary>已配对设备（仅保存令牌的 SHA-256 摘要，不保存明文）。</summary>
+public sealed class IslandPairedDevice
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime LastSeenAt { get; set; } = DateTime.MinValue;
+    public string LastAddress { get; set; } = "";
+}
+
 /// <summary>Persisted user configuration. JSON at %APPDATA%\WinIslands\settings.json.</summary>
 public sealed class AppSettings
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -244,6 +256,55 @@ public sealed class AppSettings
     public int IslandApiPort { get; set; } = 9840;               // 本地监听端口
     public string IslandApiToken { get; set; } = "";             // 可选 Token（防局域网误连）
     public int IslandApiDefaultDuration { get; set; } = 30;      // 默认显示时长（秒），推送方可按条覆盖
+    // ── 天气增强：逐小时 / 空气质量 / 日出日落 / 多城市 ──
+    /// <summary>多城市列表（第一个为主城市；兼容旧的 WeatherCity 单城市字段）。</summary>
+    public List<string> WeatherCities { get; set; } = new();
+    public bool WeatherHourlyEnabled { get; set; } = true;
+    public bool WeatherAirQualityEnabled { get; set; } = true;
+    public bool WeatherAstroEnabled { get; set; } = true;
+
+    /// <summary>设置页绑定的多城市文本（逗号/顿号/分号分隔，最多 8 个）；不写入 JSON，保存时拆分为 WeatherCities。</summary>
+    [JsonIgnore]
+    public string WeatherCitiesText
+    {
+        get => WeatherCities is { Count: > 0 } ? string.Join(", ", WeatherCities) : WeatherCity;
+        set
+        {
+            WeatherCity = (value ?? string.Empty).Trim();
+            WeatherCities = new List<string>(WeatherCityParser.Parse(value));
+        }
+    }
+
+    // ── 集成：局域网配对 / Webhook / Home Assistant / MQTT ──
+    public bool IslandApiAllowLan { get; set; } = false;      // 允许局域网设备访问（需配对）
+    public string IslandApiLanToken { get; set; } = "";       // 本机主令牌（管理配对与设备）
+    public string IslandApiPairingCode { get; set; } = "";    // 6 位一次性配对码
+    public DateTime IslandApiPairingExpiresAt { get; set; } = DateTime.MinValue;
+    public List<IslandPairedDevice> IslandApiPairedDevices { get; set; } = new();
+    public bool WebhookEnabled { get; set; } = false;
+    public string WebhookUrl { get; set; } = "";
+    public string WebhookSecret { get; set; } = "";
+    public bool MqttEnabled { get; set; } = false;
+    public string MqttHost { get; set; } = "";
+    public int MqttPort { get; set; } = 1883;
+    public string MqttUser { get; set; } = "";
+    public string MqttPassword { get; set; } = "";
+    public string MqttBaseTopic { get; set; } = "winislands";
+    public bool HomeAssistantDiscoveryEnabled { get; set; } = true;
+
+    // ── 启动器增强 ──
+    public bool LauncherCalculatorEnabled { get; set; } = true;
+    public bool LauncherUnitConvertEnabled { get; set; } = true;
+    public bool LauncherWindowSwitchEnabled { get; set; } = true;
+    public bool LauncherClipboardEnabled { get; set; } = true;
+
+    // ── 歌词编辑器 / 主题市场 / 性能 ──
+    public string LyricsEditorLastFile { get; set; } = "";
+    public string LyricsEditorFormat { get; set; } = "lrc";
+    public string ThemeMarketUrl { get; set; } = "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/index.json";
+    public bool AdaptivePerformanceEnabled { get; set; } = true;   // 远程桌面 / 电池 / 低端 GPU 自动降级
+    public int ArtworkCacheLimitMb { get; set; } = 256;            // 封面缓存磁盘上限
+
 
     // ── 通知来源过滤（设置 → 通知）──
     public NotificationAppFilterMode NotificationAppFilterMode { get; set; } = NotificationAppFilterMode.All;
@@ -442,7 +503,7 @@ public sealed class AppSettings
     }
     /// <summary>
     /// 配置版本 6 → 7：灵动岛本体（紧凑/展开）统一恢复纯黑，不再使用毛玻璃；
-    /// 已经选过毛玻璃预设的配置一并迁回经典黑。设置页与菜单的毛玻璃不受影响。
+    /// 已经选过旧毛玻璃预设的配置一并迁回经典黑；3.2 起全部界面均为实色。
     /// </summary>
     internal static bool ApplyBlackIslandV7(AppSettings s)
     {
@@ -462,6 +523,25 @@ public sealed class AppSettings
         if (s.Version >= 8) return false;
         s.OnboardingCompleted = true;
         s.Version = 8;
+        return true;
+    }
+
+
+    /// <summary>
+    /// 配置版本 8 → 9：新增天气多城市、局域网配对、Webhook/MQTT、启动器增强、
+    /// 主题市场与自适应性能字段；旧配置把 WeatherCity 迁入 WeatherCities。
+    /// </summary>
+    internal static bool ApplyIntegrationsV9(AppSettings s)
+    {
+        if (s.Version >= 9) return false;
+        s.WeatherCities ??= new List<string>();
+        if (s.WeatherCities.Count == 0 && !string.IsNullOrWhiteSpace(s.WeatherCity))
+            s.WeatherCities.Add(s.WeatherCity.Trim());
+        s.IslandApiPairedDevices ??= new List<IslandPairedDevice>();
+        if (string.IsNullOrWhiteSpace(s.MqttBaseTopic)) s.MqttBaseTopic = "winislands";
+        if (string.IsNullOrWhiteSpace(s.ThemeMarketUrl)) s.ThemeMarketUrl = "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/index.json";
+        if (s.ArtworkCacheLimitMb <= 0) s.ArtworkCacheLimitMb = 256;
+        s.Version = 9;
         return true;
     }
 
@@ -549,7 +629,16 @@ public sealed class SettingsService
     public static string Serialize(AppSettings settings) => JsonSerializer.Serialize(settings, JsonOptions);
 
     private readonly object _gate = new();
+
+    // 串行化落盘：Save 与 SaveAsync 可能交错（UI 防抖保存 + 后台线程保存），
+    // 用同一个信号量保证"写临时文件 → 替换"成对执行，不会互相覆盖出半截文件。
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
     private AppSettings _settings;
+
+    // UI subscribers (island, tray, settings window, view model) must be notified on the
+    // thread that owns them. Settings can be mutated from background threads (HTTP API
+    // pairing, MQTT commands, webhooks), so capture the creating context and marshal.
+    private readonly SynchronizationContext? _notifyContext = SynchronizationContext.Current;
 
     public SettingsService()
     {
@@ -581,16 +670,18 @@ public sealed class SettingsService
                     var migrated = AppSettings.ApplyLeanDefaultsV2(loaded);
                     // 3.1.2beta5：切换到经典黑视觉皮肤（仅旧默认外观迁移一次）
                     migrated |= AppSettings.ApplyDaozaiDefaultsV3(loaded);
-                    // 3.1.2beta6：默认改为参考项目的纯黑岛体（毛玻璃保留为可选皮肤）
+                    // 3.1.2beta6：默认改为参考项目的纯黑岛体（旧玻璃皮肤仅保留迁移兼容）
                     migrated |= AppSettings.ApplyBlackDaozaiV4(loaded);
                     // 3.1.2beta8：开启 QQ 系统 Toast 捕获
                     migrated |= AppSettings.ApplyNotificationAccessV5(loaded);
                     // 3.1.6：精简功能集（通知页替代显示规则，移除待办/番茄/日程/剪贴板历史/会议/截图提醒）
                     migrated |= AppSettings.ApplyFeatureCleanupV6(loaded);
-                    // 3.1.6beta2：灵动岛本体恢复纯黑，毛玻璃只保留在设置页/菜单
+                    // 3.1.6beta2：灵动岛本体恢复纯黑；3.2 起全部界面移除玻璃
                     migrated |= AppSettings.ApplyBlackIslandV7(loaded);
                     // 3.1.7：首次启动引导（老配置自动视为已完成）
                     migrated |= AppSettings.ApplyOnboardingV8(loaded);
+                    // 3.2：天气增强、局域网配对、Webhook/MQTT 与启动器/市场设置
+                    migrated |= AppSettings.ApplyIntegrationsV9(loaded);
                     if (migrated)
                     {
                         AppLogger.Info("Settings migrated: lean components + Daozai black skin");
@@ -627,22 +718,69 @@ public sealed class SettingsService
 
     public void Save()
     {
-        lock (_gate)
+        // 锁顺序固定为"先 _writeGate 再 _gate"：写入严格按获取顺序执行，
+        // 且快照总在真正落盘前生成，因此后写入的一定是更新的设置。
+        _writeGate.Wait();
+        try
         {
-            try
+            string json;
+            lock (_gate)
             {
-                AppPaths.EnsureDirectories();
                 _settings.NormalizeNonFiniteValues();
-                var json = JsonSerializer.Serialize(_settings, JsonOptions);
-                var tmp = AppPaths.SettingsFile + ".tmp";
-                File.WriteAllText(tmp, json);
-                File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
+                json = JsonSerializer.Serialize(_settings, JsonOptions);
             }
-            catch (Exception ex)
-            {
-                AppLogger.Error("Failed to save settings", ex);
-            }
+            WriteSettingsFile(json);
         }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Failed to save settings", ex);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 异步落盘：序列化仍在调用线程完成（毫秒级），真正的磁盘写入交给线程池。
+    /// 设置窗口的防抖保存用它，避免在 UI 线程做同步文件 IO。
+    /// </summary>
+    public async Task SaveAsync(CancellationToken cancellationToken = default)
+    {
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            string json;
+            lock (_gate)
+            {
+                _settings.NormalizeNonFiniteValues();
+                json = JsonSerializer.Serialize(_settings, JsonOptions);
+            }
+            AppPaths.EnsureDirectories();
+            var tmp = AppPaths.SettingsFile + ".tmp";
+            await File.WriteAllTextAsync(tmp, json, cancellationToken).ConfigureAwait(false);
+            File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Failed to save settings", ex);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
+    private static void WriteSettingsFile(string json)
+    {
+        AppPaths.EnsureDirectories();
+        var tmp = AppPaths.SettingsFile + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
     }
 
     /// <summary>Replace settings with <paramref name="next"/> (e.g. from the settings UI), save and notify.</summary>
@@ -651,9 +789,10 @@ public sealed class SettingsService
         lock (_gate)
         {
             _settings = next;
-            if (persist) Save();
         }
-        Changed?.Invoke(this, _settings);
+        // 落盘放到锁外，避免与 SaveAsync 形成锁顺序反转（_gate → _writeGate）。
+        if (persist) Save();
+        NotifyChanged();
     }
 
     public void Update(Action<AppSettings> mutate)
@@ -661,9 +800,44 @@ public sealed class SettingsService
         lock (_gate)
         {
             mutate(_settings);
-            Save();
         }
-        Changed?.Invoke(this, _settings);
+        Save();
+        NotifyChanged();
+    }
+
+    /// <summary>
+    /// Raise <see cref="Changed"/> on the UI thread when possible. Every subscriber today
+    /// touches WPF objects, so a raw background-thread invoke would throw
+    /// InvalidOperationException and abort the caller (e.g. the HTTP pairing response).
+    /// A misbehaving handler must not break the thread that changed settings either,
+    /// so each subscriber is isolated.
+    /// </summary>
+    private void NotifyChanged()
+    {
+        var settings = _settings;
+        if (_notifyContext is not null && SynchronizationContext.Current != _notifyContext)
+        {
+            _notifyContext.Post(_ => RaiseChanged(settings), null);
+            return;
+        }
+        RaiseChanged(settings);
+    }
+
+    private void RaiseChanged(AppSettings settings)
+    {
+        var handlers = Changed;
+        if (handlers is null) return;
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((EventHandler<AppSettings>)handler)(this, settings);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Settings change handler failed", ex);
+            }
+        }
     }
 
     /// <summary>Export current settings as JSON text.</summary>

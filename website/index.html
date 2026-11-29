@@ -6,7 +6,8 @@
 <title>WinIslands — Windows 上的灵动岛</title>
 <meta name="description" content="WinIslands 是运行在 Windows 11 / 10 上的灵动岛应用：媒体播放控制、卡拉OK歌词、可定制组件、系统事件提醒、第三方上岛接口。免费开源（MIT），无广告、无遥测。" />
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2" />
-<link rel="stylesheet" href="css/style.css?v=25" />
+<link rel="stylesheet" href="css/style.css?v=27" />
+<link rel="alternate" type="application/rss+xml" title="WinIslands 更新日志" href="releases.xml" />
 <link rel="canonical" href="https://winislands.judekwong.com/" />
 <meta name="theme-color" content="#05070d" />
 <meta property="og:type" content="website" />
@@ -30,8 +31,8 @@
   "name": "WinIslands",
   "alternateName": "WinIslands 灵动岛",
   "url": "https://winislands.judekwong.com/",
-  "softwareVersion": "3.1.9",
-  "downloadUrl": "https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-win-x64.exe",
+  "softwareVersion": "3.2.0",
+  "downloadUrl": "https://github.com/JudeKwong/WinIslands/releases",
   "description": "WinIslands 是运行在 Windows 11 / 10 上的灵动岛应用：媒体控制、卡拉OK歌词、可定制组件、系统事件提醒，并开放本地 API 让第三方软件上岛。免费开源（MIT）。",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Windows 11 / Windows 10 (2004+)",
@@ -50,6 +51,15 @@
 </script>
 </head>
 <body>
+<noscript>
+  <div class="noscript-note" role="note">
+    <strong>已禁用 JavaScript？</strong>
+    本站的更新日志、文档搜索与下载统计需要脚本。你可以直接前往
+    <a href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener">GitHub Releases</a> 下载最新版本，或阅读
+    <a href="https://github.com/JudeKwong/WinIslands/blob/main/README.md" target="_blank" rel="noopener">README</a> 与
+    <a href="https://github.com/JudeKwong/WinIslands/tree/main/docs" target="_blank" rel="noopener">文档目录</a>。
+  </div>
+</noscript>
 
 <!-- ===== 导航 ===== -->
 <header class="nav" id="nav">
@@ -61,10 +71,11 @@
     <nav class="nav-links" id="navLinks">
       <a href="#features">功能</a>
       <a href="#download">下载</a>
+      <a href="#docs">文档搜索</a>
       <a href="#api">上岛 API</a>
       <a href="privacy.html">隐私政策</a>
       <a href="agreement.html">用户协议</a>
-      <a href="https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.9" target="_blank" rel="noopener">更新日志</a>
+      <a href="#changelog">更新日志</a>
       <a class="nav-gh" href="https://github.com/JudeKwong/WinIslands" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.25.82-.55 0-.27-.01-1.16-.02-2.1-3.34.7-4.04-1.42-4.04-1.42-.55-1.36-1.34-1.73-1.34-1.73-1.1-.73.08-.72.08-.72 1.21.08 1.85 1.2 1.85 1.2 1.07 1.79 2.82 1.27 3.51.97.1-.76.42-1.27.76-1.56-2.66-.29-5.47-1.29-5.47-5.77 0-1.27.47-2.31 1.24-3.13-.12-.3-.54-1.52.12-3.18 0 0 1.01-.31 3.31 1.19a11.6 11.6 0 0 1 3-.39c1.02 0 2.05.13 3 .39 2.29-1.5 3.3-1.19 3.3-1.19.66 1.66.25 2.88.13 3.18.77.82 1.24 1.86 1.24 3.13 0 4.49-2.82 5.47-5.49 5.76.43.36.81 1.08.81 2.18 0 1.58-.01 2.85-.01 3.24 0 .31.21.67.83.55C20.57 21.88 24 17.48 24 12.29 24 5.78 18.63.5 12 .5z"/></svg> GitHub</a>
     </nav>
     <button class="nav-toggle" id="navToggle" aria-label="菜单"><span></span><span></span><span></span></button>
@@ -79,7 +90,7 @@
       <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
     </div>
     <div class="hero-inner">
-      <p class="eyebrow">Windows 11 / 10 灵动岛组件 · 最新版 3.1.9</p>
+      <p class="eyebrow">Windows 11 / 10 灵动岛组件 · 最新版 3.2.0</p>
       <h1>WinIslands</h1>
       <p class="sub">将 iOS 灵动岛的交互体验带到 Windows 11 / 10：媒体播放控制、同步滚动歌词、系统事件提醒与自定义组件，统一收纳在屏幕顶部的一枚悬浮胶囊中。</p>
 
@@ -106,7 +117,7 @@
       </div>
 
       <div class="hero-cta">
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-win-x64.exe" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>立即下载</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>立即下载</a>
         <a class="btn btn-ghost" href="https://github.com/JudeKwong/WinIslands" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.25.82-.55 0-.27-.01-1.16-.02-2.1-3.34.7-4.04-1.42-4.04-1.42-.55-1.36-1.34-1.73-1.34-1.73-1.1-.73.08-.72.08-.72 1.21.08 1.85 1.2 1.85 1.2 1.07 1.79 2.82 1.27 3.51.97.1-.76.42-1.27.76-1.56-2.66-.29-5.47-1.29-5.47-5.77 0-1.27.47-2.31 1.24-3.13-.12-.3-.54-1.52.12-3.18 0 0 1.01-.31 3.31 1.19a11.6 11.6 0 0 1 3-.39c1.02 0 2.05.13 3 .39 2.29-1.5 3.3-1.19 3.3-1.19.66 1.66.25 2.88.13 3.18.77.82 1.24 1.86 1.24 3.13 0 4.49-2.82 5.47-5.49 5.76.43.36.81 1.08.81 2.18 0 1.58-.01 2.85-.01 3.24 0 .31.21.67.83.55C20.57 21.88 24 17.48 24 12.29 24 5.78 18.63.5 12 .5z"/></svg>GitHub 仓库</a>
       </div>
       <div class="hero-note">免费 · 开源 (MIT) · 无广告 · 无遥测 · Windows 11 / Windows 10 (2004+)</div>
@@ -180,7 +191,7 @@
       <article class="card">
         <div class="card-icon c-pink"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.58a2 2 0 0 1 0-3.965L8.5 7.044A2 2 0 0 0 9.937 5.6l1.58-6.135a2 2 0 0 1 3.965 0L17.044 5.6a2 2 0 0 0 1.437 1.444l6.135 1.58a2 2 0 0 1 0 3.965L18.5 14.063A2 2 0 0 0 17.044 15.5l-1.58 6.135a2 2 0 0 1-3.965 0z" transform="scale(0.7) translate(5.14 5.14)"/></svg></div>
         <h3>外观与动效</h3>
-        <p>18 套主题、自定义强调色与毛玻璃效果，120fps 弹簧物理动画，完整适配高 DPI 与多显示器。</p>
+        <p>18 套主题、自定义强调色与壁纸取色，120fps 弹簧物理动画，完整适配高 DPI 与多显示器。</p>
       </article>
 
       <article class="card">
@@ -268,7 +279,7 @@
   <section class="section" id="download">
     <div class="section-head">
       <h2>下载</h2>
-      <p>最新稳定版 <strong>3.1.9</strong> · 插件安全体系 · 可访问性与高对比度 · 更新包二次校验 · 自包含单文件，免安装 .NET 运行时。</p>
+      <p>最新稳定版 <strong>3.2.0</strong> · 全面性能优化 · macOS 11 支持 · 实色清晰界面 · 自包含单文件，免安装 .NET 运行时。</p>
     </div>
     <div class="grid downloads">
 
@@ -278,7 +289,7 @@
         <h3>x64 便携版</h3>
         <p>适用于绝大多数 x64 Windows 设备，单文件免安装，开箱即用。</p>
         <div class="dl-size">约 77 MB</div>
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-win-x64.exe" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 x64 便携版</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 x64 便携版</a>
       </article>
 
       <article class="dl-card">
@@ -287,7 +298,7 @@
         <h3>ARM64 便携版</h3>
         <p>适用于 Surface Pro X 等 ARM 设备，单文件免安装。</p>
         <div class="dl-size">约 72 MB</div>
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-win-arm64.exe" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 ARM64 便携版</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 ARM64 便携版</a>
       </article>
 
             <article class="dl-card">
@@ -296,9 +307,9 @@
       <div class="dl-icon c-cyan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg></div>
         <div class="dl-os">macOS</div>
         <h3>Apple 芯片版</h3>
-        <p>适用于 Apple 芯片 Mac（M1 / M2 / M3 / M4），解压后拖入应用程序即可。</p>
+        <p>适用于 Apple 芯片 Mac（M1 / M2 / M3 / M4）。macOS 12 及以上下载 <code>WinIslands-*-osx-arm64.zip</code>；macOS 11（Big Sur）请下载 <code>WinIslands-*-macos11-arm64.zip</code>，解压后拖入应用程序即可。</p>
         <div class="dl-size">约 45 MB</div>
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-osx-arm64.zip" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 Apple 芯片版</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 Apple 芯片版</a>
       </article>
 
       <article class="dl-card">
@@ -306,9 +317,9 @@
         <div class="dl-icon c-orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h-2v-11h2v11z"/><path d="M9 17h-2v-7h2v7z"/><path d="M13 17h-2v-4h2v4z"/><path d="M15 17h2v-7h-2v7z"/><path d="M21 17h-2v-11h2v11z"/></svg></div>
         <div class="dl-os">macOS</div>
         <h3>Intel 版</h3>
-        <p>适用于 Intel 芯片 Mac，解压后拖入应用程序即可。</p>
+        <p>适用于 Intel 芯片 Mac。macOS 12 及以上下载 <code>WinIslands-*-osx-x64.zip</code>；macOS 11（Big Sur）请下载 <code>WinIslands-*-macos11-x64.zip</code>，解压后拖入应用程序即可。</p>
         <div class="dl-size">约 47 MB</div>
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-3.1.9-osx-x64.zip" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 Intel 版</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载 Intel 版</a>
       </article>
 
 <article class="dl-card">
@@ -317,44 +328,98 @@
         <h3>通用安装包</h3>
         <p>Inno Setup 安装向导，自动匹配 x64 / ARM64 架构，可选开机自启。</p>
         <div class="dl-size">约 135 MB</div>
-        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases/download/v3.1.9/WinIslands-Setup-3.1.9.exe" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载通用安装包</a>
+        <a class="btn btn-primary" href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载通用安装包</a>
       </article>
 
+    </div>
+    <div class="stats-strip" aria-label="下载统计">
+      <div class="stat">
+        <span class="stat-value" id="statDownloads">—</span>
+        <span class="stat-label">GitHub 累计下载</span>
+        <span class="stat-note">公开 Release 资产统计 · 不做遥测</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="statLatest">—</span>
+        <span class="stat-label">最新稳定版</span>
+        <span class="stat-note">从 GitHub 实时读取</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">60 FPS</span>
+        <span class="stat-label">动画目标帧率</span>
+        <span class="stat-note">空闲时自动降至 0 帧</span>
+      </div>
     </div>
     <p class="dl-alt">所有历史版本与完整更新日志见
       <a href="https://github.com/JudeKwong/WinIslands/releases" target="_blank" rel="noopener">GitHub Releases ↗</a>
     </p>
   </section>
 
-  <!-- ===== 3.1.9 更新亮点 ===== -->
+  <!-- ===== 3.2.0 更新亮点 ===== -->
   <section class="section section-alt" id="whats-new">
     <div class="section-head">
-      <h2>3.1.9 更新亮点</h2>
-      <p>运行稳定性、展开布局与日常交互集中重新设计，插件与发布流程同步加固。</p>
+      <h2>3.2.0 更新亮点</h2>
+      <p>性能、兼容性与界面清晰度集中升级，同时正式补齐 macOS 11 支持。</p>
     </div>
     <div class="grid cards">
       <article class="card">
-        <div class="card-icon c-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3>更稳的运行体验</h3>
-        <p>新增界面健康监测、卡顿与崩溃诊断以及异常退出保护；歌词缓存与通知队列减少重复加载，长时间运行更稳定。</p>
+        <div class="card-icon c-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+        <h3>更快、更省资源</h3>
+        <p>歌词、设置与通知规则导入导出全部异步化，UI 线程不再做磁盘 IO；下载扫描、封面与日志缓存都有上限，电池和系统省电模式下自动降频。</p>
       </article>
       <article class="card">
-        <div class="card-icon c-green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M7 10h10"/><path d="M7 14h6"/></svg></div>
-        <h3>展开布局重新设计</h3>
-        <p>统一各页展开尺寸，歌词更紧凑，控制区固定在底部；顶部时间与设置按钮完整显示，收起后立即保持圆角，不再出现直角闪烁。</p>
+        <div class="card-icon c-green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9c0 4.5-3 7-7 9"/><path d="M12 3a9 9 0 0 0-9 9c0 4.5 3 7 7 9"/><path d="M8 12h8"/></svg></div>
+        <h3>正式支持 macOS 11</h3>
+        <p>同时提供 macOS 12+ 现代包与 macOS 11 兼容包，覆盖 Intel 与 Apple 芯片；CI 会扫描并阻止 macOS 12+ 专属 API 混入兼容构建。</p>
       </article>
       <article class="card">
-        <div class="card-icon c-purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
-        <h3>更顺手的交互</h3>
-        <p>鼠标悬停自动展开，滚轮在展开页之间平滑切换；通知按队列展示并自动去抖，复制成功提供闪电反馈，过期通知不再残留图标。</p>
+        <div class="card-icon c-purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><path d="M8 14h8"/></svg></div>
+        <h3>界面回归清晰实色</h3>
+        <p>设置、首次引导、媒体源检查、右键菜单、托盘菜单与手机 Web App 全部移除毛玻璃、液态玻璃、背景模糊和折射层，按钮、文字与描边在高 DPI 下保持清晰完整。</p>
       </article>
       <article class="card">
-        <div class="card-icon c-cyan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div>
-        <h3>插件与发布加固</h3>
-        <p>插件清单校验、示例与开发文档齐备；依赖锁定、CodeQL、SBOM、性能预算门禁与稳定 / Beta 更新渠道同步上线。</p>
+        <div class="card-icon c-cyan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>歌词、通知与主题包</h3>
+        <p>新增 macOS 逐字歌词编辑器、通知历史与主题包导入导出；插件沙箱收紧到 512 MB 内存与 50% 单核上限，插件市场支持发布者签名校验。</p>
       </article>
     </div>
-    <p class="dl-alt"><a href="https://github.com/JudeKwong/WinIslands/releases/tag/v3.1.9" target="_blank" rel="noopener">查看 3.1.9 完整更新日志 ↗</a></p>
+    <p class="dl-alt"><a href="https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.0" target="_blank" rel="noopener">查看 3.2.0 完整更新日志 ↗</a></p>
+  </section>
+  <!-- ===== 更新日志（data/releases.json + releases.xml） ===== -->
+  <section class="section" id="changelog">
+    <div class="section-head">
+      <h2>版本更新日志</h2>
+      <p>按版本归档的真实发布说明，可订阅 RSS；数据来自 <code>data/releases.json</code>，与 GitHub Releases 保持一致。</p>
+    </div>
+    <div class="release-toolbar">
+      <span class="release-updated" id="releaseUpdated">正在读取更新数据…</span>
+      <a class="release-feed" href="releases.xml" type="application/rss+xml"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS 订阅</a>
+    </div>
+    <div class="release-list" id="releaseList" aria-live="polite">
+      <p class="release-error">正在加载更新日志…</p>
+    </div>
+  </section>
+
+  <!-- ===== 文档搜索（data/docs.json） ===== -->
+  <section class="section section-alt" id="docs">
+    <div class="section-head">
+      <h2>搜索文档</h2>
+      <p>安装、播放器、歌词、上岛 API、插件与故障排查，一次搜完。按 <span class="doc-kbd">/</span> 随时聚焦。</p>
+    </div>
+    <div class="doc-search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="docSearch" type="search" autocomplete="off" spellcheck="false" placeholder="搜索：歌词逐字、API 推送、插件权限、开机自启…" aria-label="搜索文档" />
+      <span class="doc-kbd" aria-hidden="true">/</span>
+    </div>
+    <div class="doc-chips">
+      <button class="doc-chip" type="button" data-doc-query="安装">安装</button>
+      <button class="doc-chip" type="button" data-doc-query="歌词">歌词</button>
+      <button class="doc-chip" type="button" data-doc-query="API 推送">API 推送</button>
+      <button class="doc-chip" type="button" data-doc-query="插件 权限">插件权限</button>
+      <button class="doc-chip" type="button" data-doc-query="性能">性能</button>
+      <button class="doc-chip" type="button" data-doc-query="故障排查">故障排查</button>
+    </div>
+    <div class="doc-results" id="docResults" aria-live="polite"></div>
+    <p class="doc-empty" id="docEmpty">输入关键词，搜索安装、播放器、歌词、上岛 API、插件与故障排查。</p>
   </section>
   <!-- ===== 上岛 API ===== -->
   <section class="section section-alt" id="api">
@@ -422,5 +487,6 @@
 </footer>
 
 <script src="js/main.js?v=22"></script>
+<script src="js/site-extras.js?v=2"></script>
 </body>
 </html>

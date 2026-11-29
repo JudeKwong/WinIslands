@@ -1,0 +1,28 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Sakura Soft",
+  "Theme": {
+    "Preset": "Sakura",
+    "Tint": "",
+    "Accent": "#FF6B9A"
+  },
+  "Typography": {
+    "FontFamily": "Segoe UI Variable Text",
+    "FontScale": 1
+  },
+  "Shape": {
+    "CornerRadius": 30
+  },
+  "Layout": {
+    "ExpandedCardStyle": "Classic",
+    "CompactWidth": 352,
+    "CompactHeight": 60,
+    "ExpandedWidth": 420,
+    "MaxExpandedHeight": 520,
+    "SingleLineMode": false,
+    "ShowArtTitle": true,
+    "ShowProgress": true,
+    "ShowControls": true,
+    "ShowLyrics": true
+  }
+}

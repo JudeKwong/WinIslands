@@ -226,7 +226,7 @@ public partial class IslandWindow
                 || Math.Abs(_cardClip.RadiusX - r) >= 0.05
                 || Math.Abs(_cardClip.RadiusY - r) >= 0.05
                 || Math.Abs(Card.CornerRadius.TopLeft - r) >= 0.05
-                || (GlassLayer is not null && Math.Abs(GlassLayer.CornerRadius.TopLeft - r) >= 0.05);
+                || (ExpandTintLayer is not null && Math.Abs(ExpandTintLayer.CornerRadius.TopLeft - r) >= 0.05);
             if (!rectChanged && !radiusChanged)
                 return;
 
@@ -247,10 +247,10 @@ public partial class IslandWindow
             _cardClip.RadiusX = r;
             _cardClip.RadiusY = r;
             Card.CornerRadius = rounded;
-            if (GlassLayer is not null) GlassLayer.CornerRadius = rounded;
+            if (ExpandTintLayer is not null) ExpandTintLayer.CornerRadius = rounded;
             _lastAppliedCardRadius = r;
             Card.InvalidateVisual();
-            if (GlassLayer is not null) GlassLayer.InvalidateVisual();
+            if (ExpandTintLayer is not null) ExpandTintLayer.InvalidateVisual();
         }
         catch { /* transient layout exceptions are ignored */ }
     }
@@ -319,12 +319,12 @@ public partial class IslandWindow
     /// <summary>Full rendered diagnostic result, including the radius expected from the current height.</summary>
     internal readonly record struct CardDiagnosticResult(
         double Width, double Height, double WindowWidth, double OffsetX, double Radius, double ClipWidth,
-        double GlassRadius, double ClipRadius, double ExpectedRadius, bool RadiusMatches,
+        double ExpandTintRadius, double ClipRadius, double ExpectedRadius, bool RadiusMatches,
         bool CornersTransparent, bool ExpandedLayoutOk, string Detail);
 
     /// <summary>Lightweight per-frame geometry probe used while the spring is moving.</summary>
     internal readonly record struct CardShapeProbe(
-        double Width, double Height, double Radius, double GlassRadius, double ClipRadius,
+        double Width, double Height, double Radius, double ExpandTintRadius, double ClipRadius,
         double ExpectedRadius, bool RadiusMatches, bool FitsWindow, string Detail);
 
     /// <summary>
@@ -342,12 +342,12 @@ public partial class IslandWindow
             var expectedRadius = ComputeRuntimeRadius(radiusHeight);
             var clip = Card.Clip as RectangleGeometry;
             var cardRadius = Card.CornerRadius.TopLeft;
-            var glassRadius = GlassLayer?.CornerRadius.TopLeft ?? double.NaN;
+            var expandTintRadius = ExpandTintLayer?.CornerRadius.TopLeft ?? double.NaN;
             var clipRadius = clip?.RadiusX ?? double.NaN;
             var cardOk = Math.Abs(cardRadius - expectedRadius) <= 0.75;
-            var glassOk = GlassLayer is null || Math.Abs(glassRadius - expectedRadius) <= 0.75;
+            var expandTintOk = ExpandTintLayer is null || Math.Abs(expandTintRadius - expectedRadius) <= 0.75;
             var clipOk = clip is null || Math.Abs(clipRadius - expectedRadius) <= 0.75;
-            var radiusOk = cardOk && glassOk && clipOk;
+            var radiusOk = cardOk && expandTintOk && clipOk;
 
             double offsetX = 0, offsetY = 0;
             try
@@ -365,11 +365,11 @@ public partial class IslandWindow
             var detail =
                 $"expanded={_vm.IsExpanded}, card={Card.Width:0.###}x{Card.Height:0.###}, " +
                 $"actual={Card.ActualWidth:0.###}x{Card.ActualHeight:0.###}, " +
-                $"radius={cardRadius:0.###}, glass={glassRadius:0.###}, clipRadius={clipRadius:0.###}, " +
+                $"radius={cardRadius:0.###}, expandTint={expandTintRadius:0.###}, clipRadius={clipRadius:0.###}, " +
                 $"expected={expectedRadius:0.###}, radiusOk={radiusOk}, fitsWindow={fitsWindow}, " +
                 $"offset={offsetX:0.###},{offsetY:0.###}, animating={_cardAnimating}";
 
-            return new CardShapeProbe(width, height, cardRadius, glassRadius, clipRadius,
+            return new CardShapeProbe(width, height, cardRadius, expandTintRadius, clipRadius,
                 expectedRadius, radiusOk, fitsWindow, detail);
         }
         catch (Exception ex)
@@ -471,7 +471,7 @@ public partial class IslandWindow
 
             return new CardDiagnosticResult(
                 probe.Width, probe.Height, ActualWidth, offsetX, probe.Radius,
-                clip?.Rect.Width ?? double.NaN, probe.GlassRadius, probe.ClipRadius,
+                clip?.Rect.Width ?? double.NaN, probe.ExpandTintRadius, probe.ClipRadius,
                 probe.ExpectedRadius, probe.RadiusMatches, cornersOk && probe.FitsWindow,
                 layout.Ok, detail);
         }
@@ -495,8 +495,8 @@ public partial class IslandWindow
             _cardClip.RadiusX = rounded.TopLeft;
             _cardClip.RadiusY = rounded.TopLeft;
         }
-        // 玻璃分层与卡片同步圆角，避免展开时矩形四角露出（深浅色方框的根因）
-        if (GlassLayer is not null) GlassLayer.CornerRadius = rounded;
+        // 展开色层与卡片同步圆角，避免展开时矩形四角露出（深浅色方框的根因）
+        if (ExpandTintLayer is not null) ExpandTintLayer.CornerRadius = rounded;
         // 字体缩放 = 1 时清空 LayoutTransform（走普通布局路径，动画期间布局更轻、更快）；
         // 只有用户设置缩放时才使用 ScaleTransform，避免无谓的变换开销。
         Card.BorderThickness = _theme.IsDaozai ? new Thickness(0) : new Thickness(1);

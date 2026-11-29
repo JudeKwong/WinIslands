@@ -34,6 +34,28 @@ public sealed class PluginMarketEntry
 
     [JsonPropertyName("homepage")]
     public string Homepage { get; set; } = "";
+
+    /// <summary>Average user rating in the range 0..5, or null when not rated yet.</summary>
+    [JsonPropertyName("rating")]
+    public double? Rating { get; set; }
+
+    /// <summary>Total download count reported by the index, or null when unknown.</summary>
+    [JsonPropertyName("downloads")]
+    public long? Downloads { get; set; }
+
+    /// <summary>
+    /// Optional publisher identity: base64 SubjectPublicKeyInfo (ECDSA P-256).
+    /// When present, <see cref="Signature"/> must also be present and match the package hash.
+    /// </summary>
+    [JsonPropertyName("publisher_public_key")]
+    public string PublisherPublicKey { get; set; } = "";
+
+    /// <summary>Base64 detached ECDSA P-256 signature (IEEE P1363) over the lowercase SHA-256 hex string.</summary>
+    [JsonPropertyName("signature")]
+    public string Signature { get; set; } = "";
+
+    public bool HasPublisherSignature =>
+        !string.IsNullOrWhiteSpace(PublisherPublicKey) && !string.IsNullOrWhiteSpace(Signature);
 }
 
 public sealed class PluginMarketIndex
@@ -53,6 +75,7 @@ public enum PluginMarketInstallStatus
     TooLarge,
     HashMismatch,
     InstallFailed,
+    SignatureInvalid,
 }
 
 public sealed record PluginMarketInstallResult(PluginMarketInstallStatus Status, string? Error = null)
@@ -167,6 +190,38 @@ public sealed class PluginMarketService : IDisposable
         entry.DownloadUrl = (entry.DownloadUrl ?? "").Trim();
         entry.Sha256 = (entry.Sha256 ?? "").Replace("-", "").Trim().ToLowerInvariant();
         entry.Homepage = (entry.Homepage ?? "").Trim();
+        entry.PublisherPublicKey = (entry.PublisherPublicKey ?? "").Trim();
+        entry.Signature = (entry.Signature ?? "").Trim();
+        if (entry.Rating is { } rating && (double.IsNaN(rating) || rating < 0 || rating > 5))
+        {
+            error = $"rating out of range for {entry.Id}";
+            return false;
+        }
+        if (entry.Downloads is < 0)
+        {
+            error = $"downloads out of range for {entry.Id}";
+            return false;
+        }
+        if (entry.PublisherPublicKey.Length == 0 ^ entry.Signature.Length == 0)
+        {
+            error = $"publisher signature requires both key and signature for {entry.Id}";
+            return false;
+        }
+        if (entry.PublisherPublicKey.Length > 2048 || entry.Signature.Length > 512)
+        {
+            error = $"publisher signature metadata too long for {entry.Id}";
+            return false;
+        }
+        if (entry.PublisherPublicKey.Length > 0 && !IsBase64(entry.PublisherPublicKey, maxBytes: 1024))
+        {
+            error = $"publisher public key is not valid base64 for {entry.Id}";
+            return false;
+        }
+        if (entry.Signature.Length > 0 && !IsBase64(entry.Signature, maxBytes: 256))
+        {
+            error = $"publisher signature is not valid base64 for {entry.Id}";
+            return false;
+        }
 
         if (!IsValidPluginId(entry.Id))
         {
@@ -218,6 +273,44 @@ public sealed class PluginMarketService : IDisposable
 
     private static bool IsSha256(string value)
         => value.Length == 64 && value.All(c => char.IsAsciiHexDigit(c));
+
+    private static bool IsBase64(string value, int maxBytes)
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(value);
+            return bytes.Length > 0 && bytes.Length <= maxBytes;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Verifies an optional publisher signature. The signed payload is the lowercase
+    /// SHA-256 hex string of the package, so verification never re-reads the zip.
+    /// </summary>
+    public static bool VerifyPublisherSignature(string sha256Hex, string publicKeyBase64, string signatureBase64)
+    {
+        sha256Hex ??= string.Empty;
+        if (!IsSha256(sha256Hex) || string.IsNullOrWhiteSpace(publicKeyBase64) || string.IsNullOrWhiteSpace(signatureBase64))
+            return false;
+        try
+        {
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKeyBase64), out _);
+            return ecdsa.VerifyData(
+                Encoding.ASCII.GetBytes(sha256Hex.ToLowerInvariant()),
+                Convert.FromBase64String(signatureBase64),
+                HashAlgorithmName.SHA256,
+                DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Download and validate the index from an https URL.</summary>
     public async Task<(IReadOnlyList<PluginMarketEntry> Entries, string? Error)> LoadIndexAsync(
@@ -281,6 +374,13 @@ public sealed class PluginMarketService : IDisposable
             var actual = Convert.ToHexString(SHA256.HashData(package)).ToLowerInvariant();
             if (!string.Equals(actual, entry.Sha256, StringComparison.OrdinalIgnoreCase))
                 return new PluginMarketInstallResult(PluginMarketInstallStatus.HashMismatch, "package SHA-256 mismatch");
+
+            if (entry.HasPublisherSignature
+                && !VerifyPublisherSignature(entry.Sha256, entry.PublisherPublicKey, entry.Signature))
+            {
+                return new PluginMarketInstallResult(
+                    PluginMarketInstallStatus.SignatureInvalid, "publisher signature verification failed");
+            }
 
             var cacheRoot = Path.Combine(AppPaths.AppDataDir, "market-cache");
             Directory.CreateDirectory(cacheRoot);

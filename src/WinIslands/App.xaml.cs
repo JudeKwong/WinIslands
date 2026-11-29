@@ -24,6 +24,7 @@ public partial class App : Application
     private IslandViewModel? _vm;
     private readonly List<IslandWindow> _windows = new();
     private LyricsWindow? _lyricsWindow;
+    private LyricsEditorWindow? _lyricsEditorWindow;
     private MiniPlayerWindow? _miniPlayer;
     private TrayIcon? _tray;
     private SingleInstance? _singleInstance;
@@ -253,12 +254,26 @@ AppPaths.EnsureDirectories();
 
         // ── 本地组件插件：独立进程运行，stdout 返回组件 JSON ──
         _plugins = new PluginService();
+        // 系统省电模式会暂停定时插件进程；启动运行保留，接回电源后自动恢复。
+        _plugins.BackgroundWorkSuspended = () => UI.PerformanceProfile.IsBatterySaverEnabled;
         _plugins.ComponentsChanged += (_, e) =>
             Dispatcher.BeginInvoke(() => _vm?.SetPluginComponents(e.PluginId, e.Components));
         // ── 上岛 API：第三方软件推送信息到灵动岛 ──
         _islandApi = new IslandApiServer(_settings);
-        _islandApi.PushReceived += push => Dispatcher.BeginInvoke(() => _vm?.PushIsland(push));
-        _islandApi.PushRemoved += id => Dispatcher.BeginInvoke(() => _vm?.RemoveIslandPush(id));
+        _islandApi.PushReceived += push =>
+        {
+            try { _integrations?.PublishPush(push); } catch (Exception ex) { AppLogger.Warn($"integrations push: {ex.Message}"); }
+            Dispatcher.BeginInvoke(() => _vm?.PushIsland(push));
+        };
+        _islandApi.PushRemoved += id =>
+        {
+            try { _integrations?.PublishRemoved(id); } catch (Exception ex) { AppLogger.Warn($"integrations removed: {ex.Message}"); }
+            Dispatcher.BeginInvoke(() => _vm?.RemoveIslandPush(id));
+        };
+        // Automation channels: HTTP API actions and MQTT commands share one whitelist.
+        ConfigureIslandApi(_islandApi);
+        _integrations = new IntegrationsService();
+        _integrations.ActionRequested += action => Dispatcher.BeginInvoke(new Action(() => HandleIslandApiAction(action)));
         // #10 上岛按钮回调：notify 动作点击→ 向 WebSocket 订阅端广播 push_button 事件
         if (_vm is not null)
         {
@@ -340,6 +355,7 @@ AppPaths.EnsureDirectories();
         _tray.ShowHideRequested += (_, _) => _vm.ToggleUserVisible();
         _tray.SettingsRequested += (_, _) => OpenSettings();
         _tray.ToggleLyricsRequested += (_, _) => ToggleLyricsWindow();
+        _tray.LyricsEditorRequested += (_, _) => ShowLyricsEditor();
         _tray.AutoStartRequested += (_, _) =>
         {
             var enable = !AutoStart.IsEnabled();
@@ -380,7 +396,7 @@ AppPaths.EnsureDirectories();
         // 快速启动器与剪贴板面板按需创建，避免未使用窗口占用启动内存。
         _hotkeys.LauncherPressed += () => Dispatcher.BeginInvoke(() =>
         {
-            _launcher ??= new QuickLauncherWindow(_theme);
+            _launcher ??= new QuickLauncherWindow(_theme, _settings);
             _launcher.Toggle();
         });
         _hotkeys.SetEnabled(_settings.Current.GlobalHotkeysEnabled);
@@ -428,13 +444,9 @@ AppPaths.EnsureDirectories();
             // 全局快捷键：组合键 / 开关变化实时重新注册
             _hotkeys?.Apply(s);
 
-            // 上岛 API：启用/端口变化时重启
-            if (_islandApi is not null)
-            {
-                var running = _islandApi.IsRunning;
-                if (s.IslandApiEnabled && !running) _islandApi.Start();
-                else if (!s.IslandApiEnabled && running) _islandApi.Stop();
-            }
+            // 上岛 API：启用/端口/LAN 变化时重启；Webhook / MQTT 配置变化时重连
+            _islandApi?.SyncWithSettings();
+            if (_islandApi is not null) _integrations?.Apply(s, _islandApi);
 
             // 全屏自动隐藏：开关变化即时生效（关闭时立即恢复显示）
             if (_fullScreenMonitor is not null)
@@ -565,7 +577,8 @@ AppPaths.EnsureDirectories();
                 // Plugins, calendar, RSS/mail and the island API are not needed for the first frame.
                 // Start them only after the island has rendered. Settings changes still restart them on demand.
                 _plugins?.Start();
-                if (_settings!.Current.IslandApiEnabled) _islandApi?.Start();
+                if (_settings!.Current.IslandApiEnabled) _islandApi?.SyncWithSettings();
+                if (_islandApi is not null) _integrations?.Apply(_settings!.Current, _islandApi);
 
                 _calendar?.Refresh(_settings!.Current.CalendarIcsPath);
                 _calendar?.SetEnabled(_settings.Current.CalendarEnabled &&
@@ -595,6 +608,21 @@ AppPaths.EnsureDirectories();
         if (e.Args.Contains("--diagnose", StringComparer.OrdinalIgnoreCase))
             _ = RunDiagnosticsAsync();
 
+        // ── 天气页离线预览（截图/诊断用，不发起网络请求）──
+        if (e.Args.Contains("--preview-weather", StringComparer.OrdinalIgnoreCase))
+        {
+            var hours = new System.Collections.Generic.List<WinIslands.Services.WeatherHour>();
+            var codes = new[] { 0, 1, 2, 3, 61, 63, 80, 2, 1, 0, 3, 45 };
+            var temps = new[] { 26.0, 27.0, 28.0, 28.0, 26.0, 24.0, 23.0, 22.0, 21.0, 21.0, 20.0, 20.0 };
+            for (var i = 0; i < 12; i++)
+                hours.Add(new WinIslands.Services.WeatherHour(temps[i], codes[i], i % 4 == 0 ? 20 : 0,
+                    $"{((DateTime.Now.Hour + i) % 24):00}时"));
+            _vm.InjectPreviewWeather(new WinIslands.Services.WeatherInfo(
+                Temperature: 26, Code: 2, FeelsLike: 27, Humidity: 62, WindSpeed: 12, Precipitation: 0,
+                High: 29, Low: 19, Updated: DateTime.Now.ToString("HH:mm"),
+                Hourly: hours, AirQualityIndex: 42, Pm25: 18.4,
+                Sunrise: "06:42", Sunset: "17:58", City: "Shanghai"));
+        }
         // ── 展开页面预览（UI 截图/诊断用）──
         var pageArg = e.Args.FirstOrDefault(a => a.StartsWith("--page=", StringComparison.OrdinalIgnoreCase));
         if (pageArg is not null)
@@ -702,6 +730,7 @@ AppPaths.EnsureDirectories();
             _bluetooth?.Dispose();
             _network?.Dispose();
             _hotkeys?.Dispose();
+            _integrations?.Dispose();
             _islandApi?.Dispose();
             _callMonitor?.Dispose();
         _messenger?.Dispose();

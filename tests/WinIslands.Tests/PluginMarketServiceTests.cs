@@ -192,6 +192,100 @@ public sealed class PluginMarketServiceTests : IDisposable
     }
 
 
+    [Fact]
+    public void ParseIndex_ReadsRatingDownloadsAndPublisherSignature()
+    {
+        var zip = CreatePluginZip("demo.clock", "1.0.0", "Write-Output '{}'");
+        var sha = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
+        var (publicKey, signature) = SignSha256(sha);
+        var json = $$"""
+            {
+              "schema": 1,
+              "plugins": [{
+                "id": "demo.clock", "name": "Clock", "version": "1.0.0",
+                "download_url": "https://example.com/demo.zip", "sha256": "{{sha}}",
+                "rating": 4.6, "downloads": 12345,
+                "publisher_public_key": "{{publicKey}}", "signature": "{{signature}}"
+              }]
+            }
+            """;
+
+        var entry = Assert.Single(PluginMarketService.ParseIndex(json, out var error));
+
+        Assert.Null(error);
+        Assert.Equal(4.6, entry.Rating);
+        Assert.Equal(12345, entry.Downloads);
+        Assert.True(entry.HasPublisherSignature);
+    }
+
+    [Theory]
+    [InlineData("-0.1")]
+    [InlineData("5.5")]
+    public void ParseIndex_RejectsRatingOutOfRange(string rating)
+    {
+        var hash = new string('a', 64);
+        var json = $$"""
+            {
+              "schema": 1,
+              "plugins": [{
+                "id": "demo.clock", "name": "Clock", "version": "1.0.0",
+                "download_url": "https://example.com/demo.zip", "sha256": "{{hash}}",
+                "rating": {{rating}}
+              }]
+            }
+            """;
+
+        Assert.Empty(PluginMarketService.ParseIndex(json, out var error));
+        Assert.Contains("rating", error);
+    }
+
+    [Fact]
+    public void ParseIndex_RejectsSignatureWithoutPublicKey()
+    {
+        var hash = new string('a', 64);
+        var json = $$"""
+            {
+              "schema": 1,
+              "plugins": [{
+                "id": "demo.clock", "name": "Clock", "version": "1.0.0",
+                "download_url": "https://example.com/demo.zip", "sha256": "{{hash}}",
+                "signature": "AAAA"
+              }]
+            }
+            """;
+
+        Assert.Empty(PluginMarketService.ParseIndex(json, out var error));
+        Assert.Contains("signature", error);
+    }
+
+    [Fact]
+    public void VerifyPublisherSignature_AcceptsValidAndRejectsTamperedPayload()
+    {
+        var sha = new string('a', 64);
+        var (publicKey, signature) = SignSha256(sha);
+
+        Assert.True(PluginMarketService.VerifyPublisherSignature(sha, publicKey, signature));
+        Assert.False(PluginMarketService.VerifyPublisherSignature(new string('b', 64), publicKey, signature));
+        Assert.False(PluginMarketService.VerifyPublisherSignature(sha, publicKey, "AAAA"));
+    }
+
+    [Fact]
+    public async Task InstallAsync_RejectsInvalidPublisherSignatureWithoutTouchingDisk()
+    {
+        var zip = CreatePluginZip("demo.clock", "1.0.0", "Write-Output '{}'");
+        var entry = EntryFor(zip, "demo.clock", "1.0.0");
+        var (publicKey, signature) = SignSha256(new string('c', 64));
+        entry.PublisherPublicKey = publicKey;
+        entry.Signature = signature;
+        using var http = new HttpClient(new StubHandler(_ => ZipResponse(zip)));
+        using var market = new PluginMarketService(http);
+        using var plugins = new PluginService();
+
+        var result = await market.InstallAsync(entry, plugins);
+
+        Assert.Equal(PluginMarketInstallStatus.SignatureInvalid, result.Status);
+        Assert.False(Directory.Exists(Path.Combine(AppPaths.PluginsDir, "demo.clock")));
+    }
     private static PluginMarketEntry EntryFor(byte[] zip, string id, string version) => new()
     {
         Id = id,
@@ -216,6 +310,15 @@ public sealed class PluginMarketServiceTests : IDisposable
             }
             """;
 
+    private static (string PublicKey, string Signature) SignSha256(string sha256Hex)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signature = ecdsa.SignData(
+            Encoding.ASCII.GetBytes(sha256Hex),
+            HashAlgorithmName.SHA256,
+            DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        return (Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo()), Convert.ToBase64String(signature));
+    }
     private static byte[] CreatePluginZip(string id, string version, string entryText, string configJson = "")
     {
         var entryBytes = Encoding.UTF8.GetBytes(entryText);

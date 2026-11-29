@@ -16,7 +16,7 @@ internal static class SpringMath
     /// Math.Min——NaN 先自比较透传位形；-0.0 &lt; 1.0 返回 -0（与运行时一致）；
     /// x == 1.0 返回常量 1.0（相等值时运行时返回首参）；+Inf 落常量。仅有 1 次比较。
     /// </summary>
-    internal static double MinUnit(double x) => x != x ? x : x < 1.0 ? x : 1.0;
+    internal static double MinUnit(double x) => double.IsNaN(x) ? x : x < 1.0 ? x : 1.0;
 
     /// <summary>
     /// Math.Max(floor, x) 分支链：x!=x ? x : floor!=floor ? floor : x&gt;floor ? x :
@@ -26,8 +26,8 @@ internal static class SpringMath
     /// </summary>
     internal static double MaxFloor(double x, double floor)
     {
-        if (x != x) return x;
-        if (floor != floor) return floor;
+        if (double.IsNaN(x)) return x;
+        if (double.IsNaN(floor)) return floor;
         if (x > floor) return x;
         if (floor > x) return floor;
         if (x == 0.0) // 数值相等且为 ±0 对：IEEE 754-2019 maximum 语义
@@ -49,7 +49,7 @@ internal static class SpringMath
     /// </summary>
     internal static double ClampZeroToQuarter(double x)
     {
-        if (x != x) return x;
+        if (double.IsNaN(x)) return x;
         if (x <= 0.0) return 0.0;
         if (x >= 0.25) return 0.25;
         return x;

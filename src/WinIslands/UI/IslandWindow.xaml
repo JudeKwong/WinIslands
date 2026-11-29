@@ -13,7 +13,7 @@
         ResizeMode="NoResize"
         Width="496" Height="190"
         UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextFormattingMode="Ideal"
         SnapsToDevicePixels="True"
         RenderOptions.BitmapScalingMode="Linear"
         RenderOptions.EdgeMode="Unspecified">
@@ -21,7 +21,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="MenuGlass.xaml"/>
+                <ResourceDictionary Source="MenuStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisInvert" Invert="True"/>
@@ -225,9 +225,9 @@
             </Border.ContextMenu>
 
             <Grid>
-                <!-- 智能透明度分层（1.2.1）：紧凑态透明、展开态更实。GlassLayer 用主题底色叠加，
+                <!-- 智能透明度分层（1.2.1）：紧凑态透明、展开态更实。ExpandTintLayer 用主题底色叠加，
                      展开时平滑升不透明度、收起时回落，配合封面取色（CoverTint）时自动归零不叠加。 -->
-                <Border x:Name="GlassLayer" IsHitTestVisible="False" Opacity="0" ClipToBounds="True" CornerRadius="28"/>
+                <Border x:Name="ExpandTintLayer" IsHitTestVisible="False" Opacity="0" ClipToBounds="True" CornerRadius="28"/>
                 <Grid x:Name="ContentGrid" Margin="10,6,10,6" VerticalAlignment="Center">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -905,7 +905,7 @@
                         </Button>
                     </Grid>
                     <!-- 展开通知：沿用 334×44 通知条，富内容推送才在下方补充详情 -->
-                    <StackPanel x:Name="ExpandedPushCard" Margin="0,0,0,10"
+                                        <StackPanel x:Name="ExpandedPushCard" Margin="0,0,0,10"
                                 Visibility="{Binding HasActivePush, Converter={StaticResource BoolToVis}}">
                         <Border Width="334" Height="44" HorizontalAlignment="Left" ClipToBounds="True" Background="#000000" CornerRadius="22">
                             <Canvas Width="334" Height="44" ClipToBounds="True">
@@ -1345,7 +1345,107 @@
                             </Grid>
                         </Grid>
                     </StackPanel>
-                    </Grid>
+                    <StackPanel x:Name="WeatherPagePanel" Width="399" Height="126" Visibility="Collapsed">
+                        <StackPanel.RenderTransform>
+                            <TranslateTransform x:Name="WeatherPageTranslate" X="0"/>
+                        </StackPanel.RenderTransform>
+                        <Border Width="399" Height="126" CornerRadius="18" ClipToBounds="True" Background="{Binding WeatherPageGradient}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="152"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="16,11,0,9">
+                                    <TextBlock Text="{Binding WeatherPageCity}" FontSize="12.5" FontWeight="SemiBold" Foreground="White"
+                                               TextTrimming="CharacterEllipsis" MaxWidth="132"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                        <TextBlock Text="{Binding WeatherPageTemperature}" FontSize="34" FontFamily="Segoe UI Light"
+                                                   FontWeight="Light" Foreground="White" Margin="0,-7,0,0"/>
+                                        <StackPanel Margin="7,8,0,0">
+                                            <TextBlock Text="{Binding WeatherPageDescription}" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
+                                            <TextBlock Text="{Binding WeatherPageRange}" FontSize="8.5" Foreground="#CCFFFFFF" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding WeatherPageFeels}" FontSize="8.5" Foreground="#DDFFFFFF" Margin="1,2,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0"
+                                                Visibility="{Binding HasWeatherAqi, Converter={StaticResource BoolToVis}}">
+                                        <Ellipse Width="5" Height="5" Fill="{Binding WeatherPageAqiBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBlock Text="{Binding WeatherPageAqiText}" FontSize="8" Foreground="White"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="126"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                        <TextBlock Text="{Binding WeatherPageHumidity}" FontSize="7.5" Foreground="#CCFFFFFF" Margin="0,0,7,0"/>
+                                        <TextBlock Text="{Binding WeatherPageWind}" FontSize="7.5" Foreground="#CCFFFFFF"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Grid Grid.Column="1" Margin="0,9,12,8">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <ItemsControl ItemsSource="{Binding WeatherHours}"
+                                                  Visibility="{Binding HasWeatherHours, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="27" Height="62" Margin="0,0,1,0" CornerRadius="7" Background="#24FFFFFF">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding Time}" FontSize="7" Foreground="#DDFFFFFF"
+                                                                   HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                                        <karaoke:WeatherGlyph Code="{Binding Code}" Width="15" Height="15"
+                                                                              HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Temperature}" FontSize="8.5" Foreground="White"
+                                                                   HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Precip}" FontSize="6.5" Foreground="#B3D6F5FF"
+                                                                   HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="2,4,0,0">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding HasWeatherAstro, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding WeatherPageSunrise}" FontSize="7.5" Foreground="#DDFFFFFF" Margin="0,0,7,0"/>
+                                            <TextBlock Text="{Binding WeatherPageSunset}" FontSize="7.5" Foreground="#DDFFFFFF"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding WeatherPageUpdated}" FontSize="7" Foreground="#99FFFFFF" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.ColumnSpan="2" Background="#59000000"
+                                      Visibility="{Binding WeatherPageEmpty, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="&#x1F324;" FontFamily="Segoe UI Emoji" FontSize="19" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding WeatherPageCity}" FontSize="10.5" FontWeight="SemiBold" Foreground="White"
+                                                   HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                        <TextBlock Text="{Binding WeatherPageSetupHint}" FontSize="8" Foreground="#DDFFFFFF"
+                                                   HorizontalAlignment="Center" Margin="0,2,0,4"/>
+                                        <Button Command="{Binding OpenWeatherSettingsCommand}" Background="#33FFFFFF" BorderBrush="#55FFFFFF"
+                                                BorderThickness="1" Padding="9,2" HorizontalAlignment="Center" Cursor="Hand">
+                                            <TextBlock Text="&#x2699;" FontSize="11" Foreground="White"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.ColumnSpan="2" Background="#66000000"
+                                      Visibility="{Binding HasWeatherPageError, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="330">
+                                        <TextBlock Text="{Binding WeatherPageError}" FontSize="8.5" Foreground="White"
+                                                   TextWrapping="Wrap" TextAlignment="Center"/>
+                                        <Button Command="{Binding RefreshWeatherCommand}" Background="#33FFFFFF" BorderBrush="#55FFFFFF"
+                                                BorderThickness="1" Padding="9,2" HorizontalAlignment="Center" Margin="0,5,0,0" Cursor="Hand">
+                                            <TextBlock Text="&#x21BB;" FontSize="11" Foreground="White"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <ProgressBar Grid.ColumnSpan="2" IsIndeterminate="True" Height="2" VerticalAlignment="Bottom"
+                                             Foreground="White" Background="Transparent" BorderThickness="0"
+                                             Visibility="{Binding WeatherPageLoading, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>                    </Grid>
 
                     <!-- 展开态页码豆：真实页面导航 -->
                     <ItemsControl x:Name="PageDots" ItemsSource="{Binding Pages}" HorizontalAlignment="Center" Margin="0,1,0,0"

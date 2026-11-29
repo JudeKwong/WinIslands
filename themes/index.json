@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "themes": [
+    {
+      "id": "ocean-deep",
+      "name": "Ocean Deep",
+      "version": "1.0.0",
+      "description": "冷静的深海蓝强调色，28px 圆角与更宽的紧凑卡片，适合深色桌面。",
+      "author": "WinIslands",
+      "download_url": "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/ocean-deep.json",
+      "sha256": "b205a14a316b8a20e384cfaee428e5e5b5598cbf172d94e16d8bc9eea659f7e9",
+      "homepage": "https://github.com/JudeKwong/WinIslands",
+      "accent": "#0A84FF"
+    },
+    {
+      "id": "sakura-soft",
+      "name": "Sakura Soft",
+      "version": "1.0.0",
+      "description": "柔和樱花粉，30px 圆角与略收窄的岛体，轻盈但有辨识度。",
+      "author": "WinIslands",
+      "download_url": "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/sakura-soft.json",
+      "sha256": "86f1cbae51b61c2cd50a2627b41b91013730280389239626addc04dbb4232759",
+      "homepage": "https://github.com/JudeKwong/WinIslands",
+      "accent": "#FF6B9A"
+    },
+    {
+      "id": "graphite-mono",
+      "name": "Graphite Mono",
+      "version": "1.0.0",
+      "description": "接近系统级的中性灰单色主题，紧凑、克制，适合办公场景。",
+      "author": "WinIslands",
+      "download_url": "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/graphite-mono.json",
+      "sha256": "03f1552e9174950eb8b62a73a2af9f659133c2d975054ce2fdc0f8b7b93d638e",
+      "homepage": "https://github.com/JudeKwong/WinIslands",
+      "accent": "#8E8E93"
+    }
+  ]
+}

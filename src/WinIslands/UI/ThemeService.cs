@@ -50,7 +50,7 @@ public sealed class ThemeService
 
     public event EventHandler? ThemeChanged;
 
-    /// <summary>皮肤预设表：强调色 + 深/浅两种毛玻璃底色（Hex）。</summary>
+    /// <summary>皮肤预设表：强调色 + 深/浅两种毛主题底色（Hex）。</summary>
     private static readonly (string Key, string Accent, string TintDark, string TintLight)[] Skins =
     {
         ("Ocean",    "#5B8DEF", "#0A1B33", "#E6F0FF"),
@@ -229,9 +229,9 @@ public sealed class ThemeService
         AccentBrush = new SolidColorBrush(accent);
         AccentBorderBrush = new SolidColorBrush(Color.FromArgb(160, AccentColor.R, AccentColor.G, AccentColor.B));
 
-        // iOS 风格毛玻璃胶囊：紧凑态更通透（88%），展开态由 GlassLayer 叠加变实（≈97%）
+        // 实色主题胶囊：基础色随主题预设变化，透明度仍由用户 Opacity 设置控制。
         // 用户 Opacity 设置（0.3~1.0）整体缩放基础透明度，深色取色仍来自 TintColor
-        // 灵动岛本体（紧凑/展开）统一保持纯黑胶囊；毛玻璃只用于设置页与菜单。
+        // 灵动岛本体（紧凑/展开）统一保持纯黑/主题平面，不使用毛玻璃。
         var compactAlpha = IsDaozai ? (byte)Math.Round(255 * Opacity) : (byte)Math.Round(224 * Opacity);
         CardBackground = new SolidColorBrush(Color.FromArgb(compactAlpha, TintColor.R, TintColor.G, TintColor.B));
 

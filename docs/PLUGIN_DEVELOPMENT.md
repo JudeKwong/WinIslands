@@ -17,10 +17,12 @@ WinIslands 插件用于向灵动岛增加**常驻组件**，例如 CPU/内存扩
 
 WinIslands 同时扫描两个目录：
 
-1. 用户目录：`%APPDATA%\WinIslands\plugins\<plugin-id>\plugin.json`
-2. 便携目录：`<WinIslands.exe 所在目录>\plugins\<plugin-id>\plugin.json`
+1. 用户目录：
+   - Windows：`%APPDATA%\WinIslands\plugins\<plugin-id>\plugin.json`
+   - macOS：`~/Library/Application Support/WinIslands/plugins/<plugin-id>/plugin.json`
+2. 便携目录：`<WinIslands 可执行文件所在目录>/plugins/<plugin-id>/plugin.json`
 
-推荐开发阶段使用用户目录。发布便携版时也可以把插件放在 exe 同级 `plugins` 目录。
+推荐开发阶段使用用户目录。发布便携版时也可以把插件放在程序同级 `plugins` 目录。
 
 同名 `id` 的插件以用户目录优先。托盘菜单中的「插件目录 / Plugin Folder」可以直接打开用户插件目录并重新扫描插件。
 
@@ -60,6 +62,7 @@ hello-world/
 | `version` | 否 | 插件版本，建议使用语义化版本 |
 | `entry` | 是 | 相对插件目录的入口文件，不允许跳出插件目录 |
 | `arguments` | 否 | 传给入口程序的参数数组 |
+| `interpreter` | 否 | macOS 可选解释器命令，例如 `python3`、`node`、`/bin/zsh`；设置后入口文件作为它的第一个参数执行 |
 | `working_directory` | 否 | 工作目录，默认是插件目录 |
 | `enabled` | 否 | 是否启用，默认 `true` |
 | `run_at_startup` | 否 | 启动后是否立即运行一次，默认 `true` |
@@ -69,7 +72,20 @@ hello-world/
 | `permissions` | 否 | 声明式权限：`network` / `filesystem` / `processes` |
 | `sha256` | 运行必需 | 入口文件 SHA-256；缺失时需在插件管理器中「校验并信任」 |
 
-支持的入口类型：`.exe`、`.cmd`、`.bat`、`.ps1`、`.com`。
+支持的入口类型按平台区分，**Windows 插件不会在 macOS 上执行，反之亦然**：
+
+| 平台 | 支持的入口 |
+| --- | --- |
+| Windows | `.exe`、`.cmd`、`.bat`、`.ps1`、`.com` |
+| macOS | `.sh`、`.command`、`.zsh`、`.bash`、`.py`、`.rb`、`.pl`、`.js`、`.mjs`、带执行位的无扩展名可执行文件，或任意文件 + `interpreter` |
+
+macOS 说明：
+
+- `.sh` / `.command` 通过 `/bin/sh` 执行，`.zsh` / `.bash` 分别优先使用 `/bin/zsh`、`/bin/bash`。
+- `.py`、`.rb`、`.pl`、`.js` / `.mjs` 分别使用 `python3`、`ruby`、`perl`、`node`；这些解释器需要预先安装（系统自带或 Homebrew）。
+- 无扩展名入口必须是可执行文件（`chmod +x`）；缺失执行位时插件会显示明确的错误，而不是静默失败。
+- 需要锁定解释器时使用 `"interpreter": "/opt/homebrew/bin/python3"`，此时入口可以是任意文本文件。
+- 插件进程会收到 `WINISLANDS_PLUGIN_ID`、`WINISLANDS_PLUGIN_DIR`、`WINISLANDS_PLUGIN_OS`、`WINISLANDS_DATA_DIR` 环境变量。
 
 `.ps1` 使用 Windows PowerShell 5.1 执行。脚本中包含中文时，请使用 **UTF-8 with BOM** 保存，避免 Windows PowerShell 将脚本按本地 ANSI 编码读取。
 

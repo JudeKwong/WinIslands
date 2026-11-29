@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="WinIslands.Mac.Views.QuickLauncherWindow"
+        Title="WinIslands 快速启动器" Width="640" Height="440"
+        MinWidth="520" MinHeight="320" CanResize="False"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False"
+        Background="Transparent" Topmost="True">
+  <Border Name="Root" CornerRadius="16" Background="#F21B1B1F" BorderBrush="#33FFFFFF"
+          BorderThickness="1" ClipToBounds="True" BoxShadow="0 24 80 0 #73000000">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Border Grid.Row="0" Margin="16,16,16,8" CornerRadius="10" Background="#14FFFFFF"
+              BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="12,2">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Text="⌕" FontSize="19" Foreground="#B3FFFFFF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <TextBox Grid.Column="1" Name="SearchBox" FontSize="17" Background="Transparent"
+                   BorderThickness="0" Padding="0,6" VerticalContentAlignment="Center"/>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="1" Margin="10,0">
+        <ListBox Name="ResultList" Background="Transparent" BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="Auto,*" Margin="6,3">
+                <Border Width="30" Height="30" CornerRadius="8" Background="{Binding TileBrush}"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Glyph}" FontSize="14" FontWeight="SemiBold"
+                             Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,4,0" Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Title}" FontSize="13.5" Foreground="#F2FFFFFF"
+                             TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Foreground="#8CFFFFFF"
+                             TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Name="EmptyText" Text="搜索应用、剪贴板、窗口，或输入算式 / 单位换算" FontSize="12.5"
+                   Foreground="#73FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   TextAlignment="Center" TextWrapping="Wrap" Margin="30"/>
+      </Grid>
+
+      <Border Grid.Row="2" Margin="16,8,16,14" Padding="2,0" Background="Transparent">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Name="HintText" Text="↑↓ 选择 · ↵ 打开/复制 · esc 关闭" FontSize="10.5"
+                     Foreground="#73FFFFFF" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" Text="WinIslands" FontSize="10.5" Foreground="#59FFFFFF"
+                     VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

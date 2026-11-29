@@ -3,6 +3,8 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WinIslands.Services;
 
@@ -115,6 +117,23 @@ public static class ThemePackService
         }
     }
 
+    /// <summary>异步版本：读取与校验主题包，供 UI 线程调用，避免同步磁盘 IO 卡住界面。</summary>
+    public static async Task<ThemePackAnalysis> ReadFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return Failure(ThemePackStatus.FileError, "file not found");
+            if (info.Length == 0) return Failure(ThemePackStatus.Empty, "file is empty");
+            if (info.Length > MaxFileBytes) return Failure(ThemePackStatus.TooLarge, "file exceeds size limit");
+            var text = await File.ReadAllTextAsync(path, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+            return Analyze(text);
+        }
+        catch (Exception ex)
+        {
+            return Failure(ThemePackStatus.FileError, ex.Message);
+        }
+    }
     public static ThemePackAnalysis Analyze(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return Failure(ThemePackStatus.Empty, "empty JSON");
@@ -205,6 +224,15 @@ public static class ThemePackService
         File.WriteAllText(path, Export(settings, name), new UTF8Encoding(false));
     }
 
+    /// <summary>异步版本：导出主题包文件，供 UI 线程调用，避免同步磁盘 IO 卡住界面。</summary>
+    public static async Task WriteFileAsync(
+        string path, AppSettings settings, string? name = null, CancellationToken cancellationToken = default)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(path, Export(settings, name), new UTF8Encoding(false), cancellationToken)
+            .ConfigureAwait(false);
+    }
     /// <summary>Apply a validated theme pack onto an existing settings object.</summary>
     public static void Apply(AppSettings target, ThemePack pack)
     {

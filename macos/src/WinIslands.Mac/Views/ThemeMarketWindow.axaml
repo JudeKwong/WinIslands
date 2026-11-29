@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="WinIslands.Mac.Views.ThemeMarketWindow"
+        Title="主题市场" Width="800" Height="580" MinWidth="680" MinHeight="460"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Border Grid.Row="0" Padding="22,18,22,14" Background="#0D808080">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="主题市场" FontSize="24" FontWeight="Bold"/>
+          <TextBlock Text="主题包只包含颜色、字体、圆角与布局开关，不包含代码。下载后会校验 HTTPS 与 SHA-256，再按白名单校验结构。"
+                     FontSize="12" Opacity="0.66" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Button Grid.Column="1" Name="RefreshButton" Content="刷新" VerticalAlignment="Top" Margin="16,2,0,0"/>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Margin="22,14,22,0" ColumnDefinitions="Auto,*,Auto">
+      <TextBlock Text="搜索" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <TextBox Grid.Column="1" Name="SearchBox" FontSize="12"/>
+      <TextBlock Grid.Column="2" Name="CountText" FontSize="11" Opacity="0.6"
+                 VerticalAlignment="Center" Margin="12,0,0,0"/>
+    </Grid>
+
+    <Border Grid.Row="2" Margin="22,12,22,0" BorderBrush="#22808080" BorderThickness="1"
+            CornerRadius="12" ClipToBounds="True" Background="#08FFFFFF">
+      <Grid>
+        <ListBox Name="MarketList" Background="Transparent" BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="6,5">
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="9" Margin="0,2,12,0"
+                        Background="#22808080" BorderBrush="{Binding SwatchBrush}" BorderThickness="3"
+                        VerticalAlignment="Top"/>
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <Border Background="#16808080" CornerRadius="8" Padding="7,2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Author}" FontSize="10" Opacity="0.72"/>
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.7"
+                             TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Meta}" FontSize="10.5" Opacity="0.55"
+                             TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Version}" FontSize="11"
+                           Margin="14,2,4,0" VerticalAlignment="Top" HorizontalAlignment="Right"/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Name="EmptyText" Text="正在获取官方主题索引…" FontSize="12" Opacity="0.62"
+                   TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Margin="30" TextAlignment="Center"/>
+        <Border Name="LoadingIndicator" IsVisible="False" VerticalAlignment="Top" HorizontalAlignment="Center"
+                Margin="0,12,0,0" Background="#18808080" CornerRadius="9" Padding="12,5">
+          <TextBlock Text="正在加载…" FontSize="11"/>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="3" Padding="22,12" Background="#0D808080" Margin="0,14,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Name="StatusText" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
+                   VerticalAlignment="Center" Margin="0,0,14,0"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Name="HomepageButton" Content="打开主页" IsEnabled="False"/>
+          <Button Name="ApplyButton" Content="应用主题" IsEnabled="False"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

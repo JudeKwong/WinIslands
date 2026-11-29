@@ -36,17 +36,28 @@ public sealed class PlaybackStateStore
         }
     }
 
+    // 定时保存与退出保存可能并发：串行化写入，并用临时文件原子替换，避免半截 JSON。
+    private static readonly object SaveGate = new();
+
     public void Save()
     {
-        try
+        lock (SaveGate)
         {
-            SavedAtUtc = DateTime.UtcNow;
-            var json = JsonSerializer.Serialize(this);
-            File.WriteAllText(FilePath, json);
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Warn($"Playback state save failed: {ex.Message}");
+            try
+            {
+                SavedAtUtc = DateTime.UtcNow;
+                var json = JsonSerializer.Serialize(this);
+                var path = FilePath;
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                var temp = path + ".tmp";
+                File.WriteAllText(temp, json);
+                File.Move(temp, path, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn($"Playback state save failed: {ex.Message}");
+            }
         }
     }
 }

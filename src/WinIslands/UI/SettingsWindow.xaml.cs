@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -36,6 +39,7 @@ public partial class SettingsWindow : Window
     private readonly UpdaterService? _updater;
     private readonly IslandViewModel? _island;
     private readonly PluginService? _plugins;
+    private readonly IntegrationsService? _integrations;
     private readonly Action? _openPluginManager;
     private readonly Action? _openPluginMarket;
     private readonly Action? _openPluginFolder;
@@ -57,7 +61,8 @@ public partial class SettingsWindow : Window
         Action? openPluginManager,
         Action? openPluginFolder,
         Action? openPluginGuide,
-        Action? openPluginMarket = null)
+        Action? openPluginMarket = null,
+        IntegrationsService? integrations = null)
     {
         _vm = vm;
         _service = service;
@@ -65,6 +70,7 @@ public partial class SettingsWindow : Window
         _updater = updater;
         _island = island;
         _plugins = plugins;
+        _integrations = integrations;
         _openPluginManager = openPluginManager;
         _openPluginMarket = openPluginMarket;
         _openPluginFolder = openPluginFolder;
@@ -83,7 +89,7 @@ public partial class SettingsWindow : Window
                 };
                 var hwnd = new WindowInteropHelper(this).Handle;
                 if (hwnd != IntPtr.Zero) WindowEffects.ApplyDarkMode(hwnd, dark);
-                ApplyGlassPalette(dark);
+                ApplyPalette(dark);
             }
             catch { /* 主题刷新失败不影响设置操作 */ }
         };
@@ -98,6 +104,8 @@ public partial class SettingsWindow : Window
         InitAudioOutput();
         InitCardStyle();
         InitUpdateChannel();
+        InitIslandIntegrations();
+        InitIntegrationHealth();
 
         // 插件：设置页内展示已加载插件，并连接插件管理器/插件目录/开发指南。
         BtnOpenPluginManager.IsEnabled = _plugins is not null && _openPluginManager is not null;
@@ -117,7 +125,7 @@ public partial class SettingsWindow : Window
         _lastAppliedJson = SettingsService.Serialize(_vm.Working);
         _autoApply = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _saveDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
-        _saveDebounce.Tick += (_, _) => { _saveDebounce.Stop(); _service.Save(); };
+        _saveDebounce.Tick += async (_, _) => { _saveDebounce.Stop(); await _service.SaveAsync().ConfigureAwait(true); };
         _autoApply.Tick += (_, _) => AutoApply();
         _autoApply.Start();
 
@@ -285,11 +293,262 @@ public partial class SettingsWindow : Window
                 _saveDebounce.Stop();
                 _saveDebounce.Start();
             }
+
+
         }
         catch { /* ignore */ }
     }
 
-    /// <summary>应用毛玻璃：统一模糊装饰 + 圆角 + 明暗主题调色板。</summary>
+    // ───────────── 上岛 API：局域网 / 配对 / 设备 ─────────────
+
+    private sealed class IslandDeviceRow
+    {
+        public string Display { get; init; } = "";
+        public IslandPairedDevice? Device { get; init; }
+    }
+
+    private DispatcherTimer? _islandTimer;
+    private string _islandDeviceSignature = "";
+
+    private void InitIslandIntegrations()
+    {
+        UpdateIslandLanState();
+        UpdateIslandPairStatus();
+        RefreshIslandDevices();
+        _islandTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _islandTimer.Tick += (_, _) => { UpdateIslandPairStatus(); RefreshIslandDevices(); };
+        _islandTimer.Start();
+        Closed += (_, _) => _islandTimer?.Stop();
+    }
+
+    private DispatcherTimer? _integrationTimer;
+    private bool _integrationTestRunning;
+
+    /// <summary>#30：实时展示 MQTT 连接状态，并提供 Webhook / MQTT 端到端测试。</summary>
+    private void InitIntegrationHealth()
+    {
+        UpdateIntegrationHealth();
+        _integrationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _integrationTimer.Tick += (_, _) => UpdateIntegrationHealth();
+        _integrationTimer.Start();
+        Closed += (_, _) => _integrationTimer?.Stop();
+    }
+
+    private void UpdateIntegrationHealth()
+    {
+        if (TxtMqttState is null) return;
+        if (_integrations is null)
+        {
+            TxtMqttState.Text = Localization.Get("Mqtt_NotConfigured");
+            BtnTestWebhook.IsEnabled = false;
+            BtnTestMqtt.IsEnabled = false;
+            return;
+        }
+
+        BtnTestWebhook.IsEnabled = !_integrationTestRunning;
+        BtnTestMqtt.IsEnabled = !_integrationTestRunning;
+        if (!_integrations.MqttConfigured)
+        {
+            TxtMqttState.Text = Localization.Get("Mqtt_NotConfigured");
+            return;
+        }
+        if (_integrations.MqttConnected)
+        {
+            TxtMqttState.Text = Localization.Get("Mqtt_Connected");
+            return;
+        }
+        var error = _integrations.MqttLastError;
+        TxtMqttState.Text = Localization.Get("Mqtt_Retrying")
+            + (string.IsNullOrWhiteSpace(error) ? "" : " · " + CompactStatus(error));
+    }
+
+    private static string CompactStatus(string text)
+        => text.Length <= 120 ? text : text[..117] + "…";
+
+    private async void TestWebhook_Click(object sender, RoutedEventArgs e)
+    {
+        if (_integrations is null)
+        {
+            TxtIntegrationTestStatus.Text = Localization.Get("Integration_TestFailed");
+            return;
+        }
+        _integrationTestRunning = true;
+        BtnTestWebhook.IsEnabled = BtnTestMqtt.IsEnabled = false;
+        TxtIntegrationTestStatus.Text = Localization.Get("Integration_Testing");
+        try
+        {
+            var result = await _integrations.TestWebhookAsync(_vm.Working);
+            TxtIntegrationTestStatus.Text = string.Format(
+                Localization.Get(result.Success ? "Webhook_TestOk" : "Webhook_TestFail"),
+                CompactStatus(result.Message));
+        }
+        finally
+        {
+            _integrationTestRunning = false;
+            UpdateIntegrationHealth();
+        }
+    }
+
+    private async void TestMqtt_Click(object sender, RoutedEventArgs e)
+    {
+        if (_integrations is null)
+        {
+            TxtIntegrationTestStatus.Text = Localization.Get("Integration_TestFailed");
+            return;
+        }
+        _integrationTestRunning = true;
+        BtnTestWebhook.IsEnabled = BtnTestMqtt.IsEnabled = false;
+        TxtIntegrationTestStatus.Text = Localization.Get("Integration_Testing");
+        try
+        {
+            var result = await _integrations.TestMqttAsync(_vm.Working);
+            TxtIntegrationTestStatus.Text = string.Format(
+                Localization.Get(result.Success ? "Mqtt_TestOk" : "Mqtt_TestFail"),
+                CompactStatus(result.Message));
+        }
+        finally
+        {
+            _integrationTestRunning = false;
+            UpdateIntegrationHealth();
+        }
+    }
+
+    private static string? FindLanAddress()
+    {
+        try
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                if (ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
+                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                {
+                    if (ua.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    var ip = ua.Address.ToString();
+                    if (ip.StartsWith("169.254.", StringComparison.Ordinal)) continue;
+                    return ip;
+                }
+            }
+        }
+        catch { /* no network */ }
+        return null;
+    }
+
+    private void UpdateIslandLanState()
+    {
+        var port = Math.Clamp(_vm.Working.IslandApiPort, 1, 65535);
+        var ip = FindLanAddress();
+        TxtIslandLanAddress.Text = ip is null ? "—" : $"http://{ip}:{port}/";
+        var lan = _vm.Working.IslandApiAllowLan;
+        BtnIslandCopyLan.IsEnabled = ip is not null;
+        BtnIslandPairCode.IsEnabled = lan;
+        BtnIslandRemoveDevice.IsEnabled = lan;
+        BtnIslandGenToken.IsEnabled = lan;
+        BtnIslandCopyToken.IsEnabled = lan;
+        TxtIslandLanFallback.Visibility = lan && ip is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void IslandLan_Changed(object sender, RoutedEventArgs e) => UpdateIslandLanState();
+
+    private void UpdateIslandPairStatus()
+    {
+        var s = _service.Current;
+        var left = s.IslandApiPairingExpiresAt - DateTime.Now;
+        if (!string.IsNullOrWhiteSpace(s.IslandApiPairingCode) && left > TimeSpan.Zero)
+        {
+            TxtIslandPairCode.Text = s.IslandApiPairingCode;
+            TxtIslandPairStatus.Text = string.Format(Localization.Get("Island_PairCountdown"), (int)Math.Ceiling(left.TotalSeconds));
+        }
+        else
+        {
+            TxtIslandPairCode.Text = "· · · · · ·";
+            TxtIslandPairStatus.Text = "";
+        }
+    }
+
+    private void RefreshIslandDevices()
+    {
+        var devices = _service.Current.IslandApiPairedDevices;
+        var signature = string.Join("|", devices.Select(d => d.Id + ":" + d.LastSeenAt.Ticks));
+        if (signature == _islandDeviceSignature) return;
+        _islandDeviceSignature = signature;
+        var selected = (LstIslandDevices.SelectedItem as IslandDeviceRow)?.Device?.Id;
+        LstIslandDevices.ItemsSource = devices
+            .Select(d => new IslandDeviceRow
+            {
+                Display = $"{d.Name} · {d.LastAddress} · {d.LastSeenAt:MM-dd HH:mm}",
+                Device = d,
+            })
+            .ToList();
+        if (selected is not null)
+            LstIslandDevices.SelectedItem = ((IEnumerable<IslandDeviceRow>)LstIslandDevices.ItemsSource)
+                .FirstOrDefault(r => r.Device?.Id == selected);
+        TxtIslandNoDevices.Text = devices.Count == 0 ? Localization.Get("Island_NoDevices") : "";
+    }
+
+    /// <summary>Mirror pairing/device changes made through SettingsService back into the working copy.</summary>
+    private void SyncIslandStateFromService()
+    {
+        var s = _service.Current;
+        _vm.Working.IslandApiAllowLan = s.IslandApiAllowLan;
+        _vm.Working.IslandApiLanToken = s.IslandApiLanToken;
+        _vm.Working.IslandApiPairingCode = s.IslandApiPairingCode;
+        _vm.Working.IslandApiPairingExpiresAt = s.IslandApiPairingExpiresAt;
+        _vm.Working.IslandApiPairedDevices = s.IslandApiPairedDevices
+            .Select(d => new IslandPairedDevice
+            {
+                Id = d.Id, Name = d.Name, TokenHash = d.TokenHash,
+                CreatedAt = d.CreatedAt, LastSeenAt = d.LastSeenAt, LastAddress = d.LastAddress,
+            })
+            .ToList();
+        _lastAppliedJson = SettingsService.Serialize(_vm.Working);
+        _islandDeviceSignature = "";
+        UpdateIslandLanState();
+        UpdateIslandPairStatus();
+        RefreshIslandDevices();
+    }
+
+    private void IslandPairCode_Click(object sender, RoutedEventArgs e)
+    {
+        var code = RandomNumberGenerator.GetInt32(0, 1000000).ToString("D6");
+        _service.Update(s =>
+        {
+            s.IslandApiPairingCode = code;
+            s.IslandApiPairingExpiresAt = DateTime.Now.AddMinutes(5);
+        });
+        SyncIslandStateFromService();
+    }
+
+    private void IslandRemoveDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (LstIslandDevices.SelectedItem is not IslandDeviceRow row || row.Device is null) return;
+        if (MessageBox.Show(this, Localization.Get("Island_RemoveDevice") + "?\n" + row.Display,
+                "WinIslands", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+            return;
+        var id = row.Device.Id;
+        _service.Update(s => s.IslandApiPairedDevices.RemoveAll(d => d.Id == id));
+        SyncIslandStateFromService();
+    }
+
+    private void IslandGenerateToken_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Working.IslandApiLanToken = IslandApiServer.GenerateToken();
+        _vm.Save();
+        _lastAppliedJson = SettingsService.Serialize(_vm.Working);
+        TxtIslandLanToken.Text = _vm.Working.IslandApiLanToken;
+    }
+
+    private void IslandCopyToken_Click(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(_vm.Working.IslandApiLanToken ?? ""); } catch { }
+    }
+
+    private void IslandCopyLan_Click(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(TxtIslandLanAddress.Text); } catch { }
+    }
+
+    /// <summary>应用窗口配色：实色背景、圆角与明暗主题调色板。</summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -300,23 +559,22 @@ public partial class SettingsWindow : Window
             WinIslands.Services.ThemeMode.Dark => true,
             _ => ThemeHelper.IsSystemDark(),
         };
-        // 注意：不用 ApplyAcrylic —— 在 AllowsTransparency 窗口上会渲染出黑色大块
         WindowEffects.ApplyDarkMode(hwnd, dark);
-        ApplyGlassPalette(dark);
+        ApplyPalette(dark);
 
     }
 
-    private void ApplyGlassPalette(bool dark)
+    private void ApplyPalette(bool dark)
     {
         var accent = ThemeHelper.ParseColor(_service.Current.AccentColor, Color.FromRgb(0x6C, 0x5C, 0xE7));
         void Add(string key, Brush b) { b.Freeze(); Resources[key] = b; }
 
         if (dark)
         {
-            Add("GlassBgBrush", new SolidColorBrush(Color.FromArgb(0xDC, 0x17, 0x17, 0x20)));
+            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x1F)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)));
+            Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0x1F, 0x1F, 0x27)));
             Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)));
             Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
             Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB8, 0xE0, 0xE0, 0xEA)));
             Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF)));
@@ -330,10 +588,10 @@ public partial class SettingsWindow : Window
         }
         else
         {
-            Add("GlassBgBrush", new SolidColorBrush(Color.FromArgb(0xD6, 0xF7, 0xF8, 0xFC)));
+            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFC)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0x00, 0x00)));
+            Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
             Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x3A, 0xFF, 0xFF, 0xFF)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x38, 0x00, 0x00, 0x00)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0x00, 0x00)));
             Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x24)));
             Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB0, 0x48, 0x48, 0x52)));
             Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x2E, 0x00, 0x00, 0x00)));
@@ -349,16 +607,6 @@ public partial class SettingsWindow : Window
         Add("AccentBrush", new SolidColorBrush(accent));
         Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B)));
 
-        if (FrostedEffect is not null)
-        {
-            var glassTint = new SolidColorBrush(dark
-                ? Color.FromRgb(0x14, 0x14, 0x1B)
-                : Color.FromRgb(0xF2, 0xF4, 0xFA));
-            glassTint.Freeze();
-            FrostedEffect.TintBrush = glassTint;
-            FrostedEffect.IsDark = dark;
-            FrostedEffect.Intensity = 1.0;
-        }
 
         // 根治文字颜色：Window.Foreground 的 DynamicResource 在属性继承链上可能不刷新，
         // 导致深色模式下继承了默认黑色前景的文字看不清。资源构建完成后直接写入确定的前景色
@@ -773,7 +1021,7 @@ public partial class SettingsWindow : Window
             "\uE7E7", "info", 5);
     }
 
-    private void ExportNotificationRules_Click(object sender, RoutedEventArgs e)
+    private async void ExportNotificationRules_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -797,7 +1045,7 @@ public partial class SettingsWindow : Window
                 DndEndMinute = _vm.Working.DoNotDisturbEndMinute,
                 DndAllowlist = new List<string>(_vm.Working.DnDAllowlist ?? new List<string>()),
             };
-            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(dto, new JsonSerializerOptions { WriteIndented = true }));
+            await File.WriteAllTextAsync(dialog.FileName, JsonSerializer.Serialize(dto, new JsonSerializerOptions { WriteIndented = true }));
             TxtNotificationRulesHint.Text = Localization.Get("Notify_RulesExported");
         }
         catch (Exception ex)
@@ -807,7 +1055,7 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void ImportNotificationRules_Click(object sender, RoutedEventArgs e)
+    private async void ImportNotificationRules_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -818,7 +1066,7 @@ public partial class SettingsWindow : Window
             };
             if (dialog.ShowDialog(this) != true) return;
             var dto = JsonSerializer.Deserialize<NotificationRulesFile>(
-                File.ReadAllText(dialog.FileName),
+                await File.ReadAllTextAsync(dialog.FileName),
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (dto is null || dto.Version is < 1 or > 1)
                 throw new InvalidDataException(Localization.Get("Notify_RulesInvalid"));
@@ -1034,6 +1282,19 @@ public partial class SettingsWindow : Window
         LblIslandPort.Text = Localization.Get("Island_Port");
         LblIslandToken.Text = Localization.Get("Island_Token");
         LblIslandDuration.Text = Localization.Get("Island_DefaultDuration");
+        LblIslandLanTitle.Text = Localization.Get("Island_Lan");
+        ChkIslandLan.Content = Localization.Get("Island_Lan");
+        LblIslandLanAddress.Text = Localization.Get("Island_LanAddress");
+        BtnIslandCopyLan.Content = Localization.Get("Island_Copy");
+        LblIslandPairTitle.Text = Localization.Get("Island_PairTitle");
+        BtnIslandPairCode.Content = Localization.Get("Island_GenerateCode");
+        TxtIslandPairHint.Text = Localization.Get("Island_PairHint");
+        LblIslandDevices.Text = Localization.Get("Island_Devices");
+        BtnIslandRemoveDevice.Content = Localization.Get("Island_RemoveDevice");
+        LblIslandLanToken.Text = Localization.Get("Island_LanToken");
+        BtnIslandGenToken.Content = Localization.Get("Island_GenerateToken");
+        BtnIslandCopyToken.Content = Localization.Get("Island_Copy");
+        TxtIslandLanFallback.Text = Localization.Get("Island_LanFallback");
         TxtIslandNote.Text = Localization.Get("Island_Note");
 
         LblLanguage.Text = Localization.Get("General_Language");
@@ -1063,6 +1324,9 @@ public partial class SettingsWindow : Window
         ChkWidgetTime.Content = Localization.Get("Appearance_WidgetTime");
         ChkWidgetWeather.Content = Localization.Get("Appearance_WidgetWeather");
         LblWeatherCity.Text = Localization.Get("Appearance_WeatherCity");
+        ChkWeatherAqi.Content = Localization.Get("Appearance_WeatherAqi");
+        ChkWeatherHourly.Content = Localization.Get("Appearance_WeatherHourly");
+        ChkWeatherAstro.Content = Localization.Get("Appearance_WeatherAstro");
         TxtWidgetNote.Text = Localization.Get("Appearance_WidgetNote");
         LblCompact.Text = Localization.Get("Appearance_Compact");
         LblLyricsFolder.Text = Localization.Get("Lyrics_Folder");
@@ -1101,6 +1365,25 @@ public partial class SettingsWindow : Window
         LblHotkeyPrev.Text = Localization.Get("General_HotkeyPrev");
         LblHotkeyExpand.Text = Localization.Get("General_HotkeyExpand");
         ChkQuickLauncher.Content = Localization.Get("General_QuickLauncher");
+        ChkLauncherCalculator.Content = Localization.Get("Launcher_Calculator");
+        ChkLauncherUnitConvert.Content = Localization.Get("Launcher_UnitConvert");
+        ChkLauncherWindowSwitch.Content = Localization.Get("Launcher_WindowSwitch");
+        ChkLauncherClipboard.Content = Localization.Get("Launcher_Clipboard");
+        LblIntegrationsTitle.Text = Localization.Get("Integrations_Title");
+        TxtIntegrationsIntro.Text = Localization.Get("Integrations_Intro");
+        ChkWebhook.Content = Localization.Get("Webhook_Enable");
+        LblWebhookUrl.Text = Localization.Get("Webhook_UrlLabel");
+        LblWebhookSecret.Text = Localization.Get("Webhook_SecretLabel");
+        BtnTestWebhook.Content = Localization.Get("Webhook_Test");
+        ChkMqtt.Content = Localization.Get("Mqtt_Enable");
+        LblMqttBroker.Text = Localization.Get("Mqtt_BrokerLabel");
+        LblMqttPort.Text = Localization.Get("Mqtt_PortLabel");
+        LblMqttUser.Text = Localization.Get("Mqtt_UserLabel");
+        LblMqttPassword.Text = Localization.Get("Mqtt_PasswordLabel");
+        LblMqttBaseTopic.Text = Localization.Get("Mqtt_BaseTopicLabel");
+        ChkHaDiscovery.Content = Localization.Get("Mqtt_DiscoveryLabel");
+        BtnTestMqtt.Content = Localization.Get("Mqtt_Test");
+        TxtIntegrationsFoot.Text = Localization.Get("Integrations_Foot");
         LblHotkeyLauncher.Text = Localization.Get("General_HotkeyLauncher");
         LblLowBattery.Text = Localization.Get("General_LowBattery");
         TxtLowBatteryHint.Text = Localization.Get("General_LowBatteryHint");
@@ -1173,6 +1456,7 @@ public partial class SettingsWindow : Window
         TxtThemePackNote.Text = Localization.Get("ThemePack_Note");
         BtnExportThemePack.Content = Localization.Get("ThemePack_Export");
         BtnImportThemePack.Content = Localization.Get("ThemePack_Import");
+        BtnOpenThemeMarket.Content = Localization.Get("ThemePack_Market");
         ChkCoverTint.Content = Localization.Get("Appearance_CoverTint");
         ChkMarquee.Content = Localization.Get("Appearance_Marquee");
         ChkWallpaperTheme.Content = Localization.Get("Appearance_WallpaperTheme");
@@ -1562,7 +1846,7 @@ public partial class SettingsWindow : Window
         }
     }
     /// <summary>导出只包含外观字段的主题包，不含账号、令牌或文件路径。</summary>
-    private void ExportThemePack_Click(object sender, RoutedEventArgs e)
+    private async void ExportThemePack_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new SaveFileDialog
         {
@@ -1572,9 +1856,10 @@ public partial class SettingsWindow : Window
         };
         if (dlg.ShowDialog(this) != true) return;
 
+        BtnExportThemePack.IsEnabled = false;
         try
         {
-            ThemePackService.WriteFile(dlg.FileName, _vm.Working);
+            await ThemePackService.WriteFileAsync(dlg.FileName, _vm.Working).ConfigureAwait(true);
             TxtThemePackStatus.Text = Localization.Get("ThemePack_Exported");
         }
         catch (Exception ex)
@@ -1583,9 +1868,13 @@ public partial class SettingsWindow : Window
             MessageBox.Show(this, ex.Message, Localization.Get("Settings"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
+        finally
+        {
+            BtnExportThemePack.IsEnabled = true;
+        }
     }
 
-    private void ImportThemePack_Click(object sender, RoutedEventArgs e)
+    private async void ImportThemePack_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
         {
@@ -1594,7 +1883,16 @@ public partial class SettingsWindow : Window
         };
         if (dlg.ShowDialog(this) != true) return;
 
-        var analysis = ThemePackService.ReadFile(dlg.FileName);
+        BtnImportThemePack.IsEnabled = false;
+        ThemePackAnalysis analysis;
+        try
+        {
+            analysis = await ThemePackService.ReadFileAsync(dlg.FileName).ConfigureAwait(true);
+        }
+        finally
+        {
+            BtnImportThemePack.IsEnabled = true;
+        }
         if (!analysis.Success)
         {
             var message = analysis.Status switch
@@ -1621,11 +1919,25 @@ public partial class SettingsWindow : Window
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
+        ApplyThemePack(pack);
+        TxtThemePackStatus.Text = string.Format(Localization.Get("ThemePack_Imported"), name);
+    }
+
+    /// <summary>主题市场：与本地导入共用同一条应用/落盘/刷新链路。</summary>
+    private void OpenThemeMarket_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new ThemeMarketWindow(_service, ApplyThemePack) { Owner = this };
+        win.ShowDialog();
+    }
+
+    private void ApplyThemePack(ThemePack pack)
+    {
         ThemePackService.Apply(_vm.Working, pack);
         _vm.Save();
         _lastAppliedJson = SettingsService.Serialize(_vm.Working);
         RefreshAppearanceBindings();
-        TxtThemePackStatus.Text = string.Format(Localization.Get("ThemePack_Imported"), name);
+        TxtThemePackStatus.Text = string.Format(Localization.Get("ThemePack_Imported"),
+            string.IsNullOrWhiteSpace(pack.Name) ? Localization.Get("ThemePack_Unnamed") : pack.Name);
     }
 
     /// <summary>主题包导入后，让非可观察的设置对象重新绑定到外观页控件。</summary>
@@ -1642,7 +1954,7 @@ public partial class SettingsWindow : Window
         }));
     }
 
-    private void Export_Click(object sender, RoutedEventArgs e)
+    private async void Export_Click(object sender, RoutedEventArgs e)
     {
         if (SettingsImportService.HasSensitiveValues(_service.Current)
             && MessageBox.Show(this, Localization.Get("Settings_ExportSensitive"), Localization.Get("Export"),
@@ -1659,7 +1971,7 @@ public partial class SettingsWindow : Window
 
         try
         {
-            File.WriteAllText(dlg.FileName, _service.Export());
+            await File.WriteAllTextAsync(dlg.FileName, _service.Export());
         }
         catch (Exception ex)
         {
@@ -1668,12 +1980,12 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void Import_Click(object sender, RoutedEventArgs e)
+    private async void Import_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog { Filter = "JSON|*.json", DefaultExt = ".json" };
         if (dlg.ShowDialog(this) != true) return;
 
-        var analysis = SettingsImportService.ReadFile(dlg.FileName);
+        var analysis = await SettingsImportService.ReadFileAsync(dlg.FileName);
         if (!analysis.Success)
         {
             ShowImportError(analysis);

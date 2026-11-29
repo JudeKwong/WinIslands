@@ -93,8 +93,8 @@ public sealed class LyricsService
                 try
                 {
                     var text = await File.ReadAllTextAsync(localPath, ct);
-                    var doc = LrcParser.Parse(text);
-                    return doc.IsEmpty ? LyricsResult.Empty : new LyricsResult(doc, LyricsSourceKind.LocalFile, localPath);
+                    var (doc, ttml) = EnhancedLrcParser.Parse(text);
+                    return doc.IsEmpty ? LyricsResult.Empty : new LyricsResult(doc, LyricsSourceKind.LocalFile, localPath, ttml.IsEmpty ? null : ttml);
                 }
                 catch (Exception ex)
                 {
@@ -155,8 +155,8 @@ public sealed class LyricsService
             try
             {
                 var text = await File.ReadAllTextAsync(localPath, ct);
-                var doc = LrcParser.Parse(text);
-                if (!doc.IsEmpty) return new LyricsResult(doc, LyricsSourceKind.LocalFile, localPath);
+                var (doc, ttml) = EnhancedLrcParser.Parse(text);
+                if (!doc.IsEmpty) return new LyricsResult(doc, LyricsSourceKind.LocalFile, localPath, ttml.IsEmpty ? null : ttml);
             }
             catch (Exception ex)
             {

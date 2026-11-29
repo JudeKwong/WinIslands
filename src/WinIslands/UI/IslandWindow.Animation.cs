@@ -101,7 +101,7 @@ public partial class IslandWindow
     {
         // 胶囊行保持可见（动画淡出），展开内容覆盖全卡片（动画淡入），两者重叠交叉过渡，
         // 避免 Card 深色背景透过内容间隙产生"黑掉"现象
-        AnimateGlass(true); // 智能透明度：展开态更实
+        AnimateExpandTint(true); // 智能透明度：展开态更实
         ContentGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
         ContentGrid.RowDefinitions[1].Height = GridLength.Auto;
         ContentGrid.VerticalAlignment = VerticalAlignment.Center;
@@ -136,7 +136,7 @@ public partial class IslandWindow
         // 宿主窗口保持固定展开画布，直到卡片收回完成；提前缩窗口会把动画中的
         // 圆角卡片裁成直角。
         // 先恢复胶囊行（紧凑行占满并垂直居中），再缩回紧凑尺寸
-        AnimateGlass(false); // 智能透明度：紧凑态更通透
+        AnimateExpandTint(false); // 智能透明度：紧凑态更通透
         ContentGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
         ContentGrid.RowDefinitions[1].Height = GridLength.Auto; // 展开行恢复自适应
         // 保持垂直居中：收回后组件上下对称（此前设为 Top 会导致贴顶、下方留白，展开收回后距离不同）

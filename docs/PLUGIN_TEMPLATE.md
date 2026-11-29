@@ -8,7 +8,8 @@
 ```text
 my-plugin/
 ├─ plugin.json
-├─ run.ps1          # 或 run.exe / run.cmd / run.bat
+├─ run.ps1          # Windows：或 run.exe / run.cmd / run.bat
+│                   # macOS：run.sh / run.command / status.py / 无扩展名可执行文件
 └─ README.md
 ```
 
@@ -25,7 +26,8 @@ my-plugin/
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `id` | 是 | 1-80 位，仅字母、数字、`.`、`-`、`_` |
-| `entry` | 是 | 相对插件目录；仅 `.exe`/`.cmd`/`.bat`/`.ps1`/`.com` |
+| `entry` | 是 | 相对插件目录。Windows：`.exe`/`.cmd`/`.bat`/`.ps1`/`.com`；macOS：`.sh`/`.command`/`.zsh`/`.bash`/`.py`/`.rb`/`.pl`/`.js`/`.mjs` 或无扩展名可执行文件 |
+| `interpreter` | 否 | macOS 解释器命令（如 `python3`）；设置后入口可为任意文本文件 |
 | `name` / `version` / `author` / `description` | 建议 | 插件列表展示用 |
 | `interval_seconds` | 否 | `0` = 不轮询；`>0` 时最小 5 秒 |
 | `timeout_seconds` | 否 | 1-120，默认 10 |
@@ -36,10 +38,16 @@ my-plugin/
 
 ## 3. 计算 sha256
 
-PowerShell：
+PowerShell（Windows）：
 
 ```powershell
 (Get-FileHash -Algorithm SHA256 .\run.ps1).Hash
+```
+
+macOS：
+
+```bash
+shasum -a 256 ./run.sh
 ```
 
 把结果写入 `plugin.json` 的 `sha256` 字段。修改入口文件后必须重新计算，
