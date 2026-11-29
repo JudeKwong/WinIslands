@@ -93,7 +93,7 @@ public sealed class PluginServiceTests
     public void BuildStartInfo_MacOS_DoesNotUseWindowsHosts()
     {
         using var dir = new TempPluginDir("run.ps1", "Write-Output '{}'");
-        var manifest = dir.Manifest("run.ps1");
+        var manifest = dir.Manifest("run.ps1", "pwsh");
 
         // Windows-only entries are rejected at load time, but the launcher must also stay platform-correct.
         var info = PluginService.BuildStartInfo(manifest, PluginService.PluginHostPlatform.MacOS);
