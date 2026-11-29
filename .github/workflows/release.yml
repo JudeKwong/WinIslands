@@ -324,15 +324,6 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
-      - name: Generate CycloneDX SBOM
-        shell: bash
-        run: |
-          version='${{ needs.validate.outputs.version }}'
-          python3 build/generate_sbom.py \
-            --artifacts artifacts \
-            --version "$version" \
-            --output "artifacts/WinIslands-$version-sbom.cdx.json"
-          python3 -m json.tool "artifacts/WinIslands-$version-sbom.cdx.json" > /dev/null
       - name: Extract release notes from CHANGELOG
         shell: bash
         run: |
@@ -345,15 +336,6 @@ jobs:
           test -s artifacts/release-body.md || { echo "::error::Empty release notes"; exit 1; }
           head -n 6 artifacts/release-body.md
 
-      - name: Generate SHA256SUMS.txt
-        shell: bash
-        run: |
-          cd artifacts
-          find . -maxdepth 1 -type f \
-            \( -name '*.exe' -o -name '*.dmg' -o -name '*.cdx.json' \) \
-            ! -name 'SHA256SUMS.txt' \
-            -printf '%f\0' | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
-          cat SHA256SUMS.txt
       - name: Ensure release exists
         shell: bash
         env:
@@ -379,8 +361,6 @@ jobs:
             "artifacts/WinIslands-$version-for-Windows.exe"
             "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg"
             "artifacts/WinIslands-$version-for-MacOS-Intel.dmg"
-            "artifacts/WinIslands-$version-sbom.cdx.json"
-            "artifacts/SHA256SUMS.txt"
           )
           for asset in "${assets[@]}"; do
             if [ ! -f "$asset" ]; then
@@ -400,8 +380,6 @@ jobs:
           WinIslands-${{ needs.validate.outputs.version }}-for-Windows.exe
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
-          SHA256SUMS.txt
           EOF
           while IFS=$'\t' read -r id name; do
             [ -z "$id" ] && continue

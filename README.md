@@ -120,7 +120,7 @@ macOS 安装包按芯片拆分为 `WinIslands-版本号-for-MacOS-Apple-Silicon.
 
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
-下载后可使用 Release 页面提供的 `SHA256SUMS.txt` 核对文件完整性。
+Release 页面只提供上面三个安装包，不额外附带校验和或 SBOM 文件；需要确认来源时可执行 `gh attestation verify WinIslands-3.2.0-for-Windows.exe --repo JudeKwong/WinIslands`。
 
 <details>
 <summary id="快速上手"><b>快速上手</b></summary>
@@ -270,7 +270,7 @@ docs\FAQ.md                 常见问题
 docs\TROUBLESHOOTING.md     故障排查
 docs\PLUGIN_SECURITY.md     插件安全模型
 docs\PERFORMANCE_BUDGET.md  性能预算与发布门禁
-docs\SUPPLY_CHAIN.md        供应链、SBOM 与校验
+docs\SUPPLY_CHAIN.md        供应链与构建验证
 docs\RELEASING.md           发布、资产命名与回滚
 docs\release-notes\         历史版本更新日志
 build\                      发布与安装脚本
@@ -284,7 +284,7 @@ build\                      发布与安装脚本
 
 - 开发环境、构建命令与 PR 要求见 [贡献指南](CONTRIBUTING.md)。
 - 安全问题请按 [安全政策](SECURITY.md) 私密报告，不要开公开 Issue。
-- 依赖锁定、CodeQL、SBOM 与校验和说明见 [供应链与构建验证](docs/SUPPLY_CHAIN.md)。
+- 依赖锁定、CodeQL 与构建来源证明说明见 [供应链与构建验证](docs/SUPPLY_CHAIN.md)。
 - 维护者发布流程见 [发布与回滚](docs/RELEASING.md)。
 
 ## 开源与致谢

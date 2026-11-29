@@ -81,6 +81,5 @@ $hashes = Get-ChildItem -LiteralPath $ArtifactRoot -File | Where-Object { $_.Ext
     Sort-Object Name | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
     }
-$hashes | Set-Content -LiteralPath (Join-Path $ArtifactRoot 'SHA256SUMS.txt') -Encoding ASCII
 Write-Host "==> Windows release assets: $ArtifactRoot"
 $hashes | ForEach-Object { Write-Host "  $_" }

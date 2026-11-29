@@ -30,61 +30,40 @@
 
 ## SBOM
 
-每个正式版本都会生成 CycloneDX 1.5 软件物料清单：
+[build/generate_sbom.py](../build/generate_sbom.py) 可以在本地为一次构建生成 CycloneDX 1.5 软件物料清单，内容包含：
 
-```text
-WinIslands-<version>-sbom.cdx.json
-```
-
-生成脚本为 [build/generate_sbom.py](../build/generate_sbom.py)，内容包含：
-
-- 发布资产（exe / dmg）的名称、大小与 SHA-256；
+- 构建产物（exe / dmg）的名称、大小与 SHA-256；
 - 从 `nuget-windows.json` 与 `nuget-macos.json` 提取的 NuGet 组件及版本；
 - 生成时间与工具信息。
 
-发布工作流会先用 `json.tool` 校验 SBOM 可解析，再上传为 Release 资产。
-
-本地生成示例：
-
-```powershell
-python build/generate_sbom.py --artifacts artifacts --version 3.2.0 --output artifacts/WinIslands-3.2.0-sbom.cdx.json
-```
+它是审计工具，不在 CI 中运行，也不作为 Release 资产发布；Release 页面只提供三个安装包。
 
 ## 构建来源证明
 
 发布工作流使用 GitHub 官方 `actions/attest-build-provenance` 为 Windows 主文件与 macOS DMG 生成构建来源证明（SLSA build provenance）。证明由 GitHub OIDC 签发，记录构建仓库、提交、工作流与产物摘要，可用以下命令验证：
 
 ```bash
-gh attestation verify WinIslands-3.2.0-win-x64.exe --repo JudeKwong/WinIslands
+gh attestation verify WinIslands-3.2.0-for-Windows.exe --repo JudeKwong/WinIslands
 ```
 
-来源证明与 SHA256 校验和互为补充：校验和防篡改，来源证明说明产物确实由本仓库的发布工作流构建。
+来源证明说明产物确实由本仓库的发布工作流构建，并记录每个产物的摘要，可替代随包下发的校验和文件。
 
 ## 校验和
 
-Release 会生成 `SHA256SUMS.txt`，覆盖：
+Release 只发布三个安装包，不上传额外的校验和或 SBOM 文件。每个资产的 SHA-256 由 GitHub 记录，可直接读取：
 
-- `WinIslands-<version>-for-Windows.exe`
-- `WinIslands-<version>-for-MacOS-Apple-Silicon.dmg`（Apple 芯片，支持 macOS 11+）
-- `WinIslands-<version>-for-MacOS-Intel.dmg`（Intel 芯片，支持 macOS 11+）
-- `WinIslands-<version>-sbom.cdx.json`
+```bash
+gh release view v3.2.0 --repo JudeKwong/WinIslands --json assets `
+  --jq '.assets[] | "\(.name)  \(.digest)"'
+```
 
 Windows 与 macOS 的签名报告只作为构建审计产物保留，不随 Release 发布。
 
-下载后校验：
-
-```powershell
-# Windows
-Get-FileHash ".\WinIslands-3.2.0-for-Windows.exe" -Algorithm SHA256
-```
+需要确认下载文件未被替换时，优先使用上文的构建来源证明：
 
 ```bash
-# macOS
-shasum -a 256 "WinIslands-3.2.0-for-MacOS-Apple-Silicon.dmg"
-shasum -a 256 "WinIslands-3.2.0-for-MacOS-Intel.dmg"
+gh attestation verify WinIslands-3.2.0-for-Windows.exe --repo JudeKwong/WinIslands
 ```
-
-将结果与 `SHA256SUMS.txt` 中对应行比较。校验和文件本身也随 Release 发布。
 
 ## 签名与公证
 

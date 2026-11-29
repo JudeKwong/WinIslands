@@ -70,7 +70,7 @@ def install_note(app_name: str, chip: str) -> str:
 4. 媒体控制支持 Apple Music 与 Spotify，需要在「系统设置 → 隐私与安全性 → 自动化」
    中允许 WinIslands 控制对应应用。Cider 通过本地 HTTP API 连接。
 
-文件校验值见 Release 页面的 SHA256SUMS.txt。
+文件 SHA-256 摘要可在 Release 页面查看，也可用 GitHub CLI 读取。
 """
 
 
@@ -340,20 +340,6 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def update_checksums(path: Path, entries: list[tuple[Path, str]]) -> None:
-    """Write checksums for the single macOS artifact and its signature report."""
-    existing: dict[str, str] = {}
-    if path.is_file():
-        for line in path.read_text(encoding='utf-8').splitlines():
-            parts = line.split('  ', 1)
-            if len(parts) == 2 and parts[0] and parts[1]:
-                existing[parts[1]] = parts[0]
-    for file, digest in entries:
-        existing[file.name] = digest
-    path.write_text(''.join(f'{existing[name]}  {name}\n' for name in sorted(existing)),
-                    encoding='utf-8', newline='\n')
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description='Package WinIslands for macOS')
     parser.add_argument('--version', default=None, help='release version; defaults to csproj Version')
@@ -444,12 +430,6 @@ def main() -> None:
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n',
                            encoding='utf-8', newline='\n')
     print(f'  signature report: {report_path.name}')
-
-    checksum_file = output / 'SHA256SUMS.txt'
-    entries = [(output / item['file'], item['sha256']) for item in artifacts]
-    entries.append((report_path, sha256(report_path)))
-    update_checksums(checksum_file, entries)
-    print(f'  checksums: {checksum_file}')
 
 
 if __name__ == '__main__':
