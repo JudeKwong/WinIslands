@@ -125,7 +125,7 @@ def build_sbom(artifacts_dir: Path, version: str, output_path: Path) -> dict[str
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", required=True, type=Path, help="Directory containing release assets")
-    parser.add_argument("--version", required=True, help="Release version, for example 3.2.1")
+    parser.add_argument("--version", required=True, help="Release version, for example 3.2.2")
     parser.add_argument("--output", required=True, type=Path, help="Output CycloneDX JSON file")
     return parser.parse_args()
 

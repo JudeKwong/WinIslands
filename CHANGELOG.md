@@ -4,6 +4,42 @@
 
 ---
 
+## WinIslands 3.2.2（正式版 / Stable）
+### 更新内容
+
+- 🗂️ 设置结构重排：取消独立的“事件”页，原有选项按用途归入更合适的页面，左侧导航更短、更直观
+- 🌙 新增“勿扰”页：手动勿扰、定时勿扰、当前状态、一键切换、起止时间与白名单集中在一页，打开即可完整看到
+- 🔔 通知页扩展：蓝牙与设备连接、来电与消息检测、断网与磁盘提醒、日历与 RSS 订阅、邮件提醒统一收进“通知”页的可折叠分组
+- 🔊 音量临时提示并入“通用”页，与低电量、充电、键盘提示等瞬时提示集中在一起
+- 🎵 “Cider”并入“歌词”页：启用开关、端口与 API Token 集中在歌词来源下方，不再单独占用一个导航页
+- 🖼️ “媒体信息展示”并入“媒体”页：展示开关、展开页分区、卡片样式与说明文字跟媒体来源放在一起
+- 🧭 “关于”移到设置导航最后，导航项由 15 项精简为 13 项，顺序与右侧页面完全一致
+- 🔍 修复设置搜索框：输入框为空且获得焦点时不再显示“搜索设置…”占位文字，光标不再与提示文字重叠
+- 🔎 搜索别名同步更新：在媒体页可搜到“媒体信息展示/封面/进度条/控制按钮”，在歌词页可搜到“Cider/Token/端口/API”
+- 🌐 新增页面与分组名称已同步简中、英文、繁中、日文、韩文，所有开关、绑定与后端行为保持不变
+
+### 校验
+
+- Release 编译 0 错误；Windows 1121/1124 通过（3 项局域网鉴权用例因测试宿主不支持 HttpListener 无法运行）；本地化用例 9/9 通过；设置窗口冒烟测试通过（13 个页签与 13 个导航项一一对应、Cider 控件位于歌词页、媒体信息控件位于媒体页、关于为最后一项、逐页切换无异常）
+
+## WinIslands 3.2.2 (Stable)
+### What's New
+
+- 🗂️ Settings reorganized: the standalone Events page is gone and its options now live on the pages they belong to, so the left navigation is shorter and clearer
+- 🌙 New Do Not Disturb page: manual DND, scheduled DND, live status, one-click toggle, start/end hours and the allowlist are all on one screen
+- 🔔 Notifications page expanded: Bluetooth and device connections, call/message detection, network and disk alerts, calendar/RSS subscriptions and mail alerts are grouped as collapsible cards
+- 🔊 Volume overlay settings moved to General, next to the low-battery, charging and keyboard overlays
+- 🎵 Cider settings now live on the Lyrics page: enable switch, port and API token sit right under the lyric source options instead of taking a whole navigation entry
+- 🖼️ Media info display now lives on the Media page: the display switch, expanded-page sections, card style and notes sit next to the media source settings
+- 🧭 About moved to the very end of settings navigation; navigation shrinks from 15 entries to 13 and matches the page order exactly
+- 🔍 Settings search fixed: the 'Search settings...' watermark no longer shows while the empty box has focus, so the caret and hint text no longer overlap
+- 🔎 Search aliases updated: the Media page matches media info/artwork/progress/controls, the Lyrics page matches Cider/token/port/API
+- 🌐 New page and group names are localized in Simplified Chinese, English, Traditional Chinese, Japanese and Korean; every switch, binding and backend feature is unchanged
+
+### Verification
+
+- Release build completed with 0 errors; 1121/1124 Windows tests passed (3 LAN-auth cases cannot run because the test host does not support HttpListener); localization tests passed 9/9; settings-window smoke test passed (13 tabs match 13 nav entries, Cider controls on the Lyrics page, media-info controls on the Media page, About last, every page switches without exceptions)
+
 ## WinIslands 3.2.1（正式版 / Stable）
 ### 更新内容
 

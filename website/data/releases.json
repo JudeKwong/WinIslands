@@ -3,6 +3,36 @@
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
+      "version": "3.2.2",
+      "date": "2026-11-29",
+      "channel": "stable",
+      "title": "3.2.2",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2",
+      "summary": "WinIslands 3.2.2（正式版 / Stable）",
+      "highlights": [
+        "🗂️ 设置结构重排：取消独立的“事件”页，原有选项按用途归入更合适的页面，左侧导航更短、更直观",
+        "🌙 新增“勿扰”页：手动勿扰、定时勿扰、当前状态、一键切换、起止时间与白名单集中在一页，打开即可完整看到",
+        "🔔 通知页扩展：蓝牙与设备连接、来电与消息检测、断网与磁盘提醒、日历与 RSS 订阅、邮件提醒统一收进“通知”页的可折叠分组",
+        "🔊 音量临时提示并入“通用”页，与低电量、充电、键盘提示等瞬时提示集中在一起",
+        "🎵 “Cider”并入“歌词”页：启用开关、端口与 API Token 集中在歌词来源下方，不再单独占用一个导航页",
+        "🖼️ “媒体信息展示”并入“媒体”页：展示开关、展开页分区、卡片样式与说明文字跟媒体来源放在一起",
+        "🧭 “关于”移到设置导航最后，导航项由 15 项精简为 13 项，顺序与右侧页面完全一致",
+        "🔍 修复设置搜索框：输入框为空且获得焦点时不再显示“搜索设置…”占位文字，光标不再与提示文字重叠"
+      ],
+      "titleEn": "3.2.2",
+      "summaryEn": "WinIslands 3.2.2 (Stable)",
+      "highlightsEn": [
+        "🗂️ Settings reorganized: the standalone Events page is gone and its options now live on the pages they belong to, so the left navigation is shorter and clearer",
+        "🌙 New Do Not Disturb page: manual DND, scheduled DND, live status, one-click toggle, start/end hours and the allowlist are all on one screen",
+        "🔔 Notifications page expanded: Bluetooth and device connections, call/message detection, network and disk alerts, calendar/RSS subscriptions and mail alerts are grouped as collapsible cards",
+        "🔊 Volume overlay settings moved to General, next to the low-battery, charging and keyboard overlays",
+        "🎵 Cider settings now live on the Lyrics page: enable switch, port and API token sit right under the lyric source options instead of taking a whole navigation entry",
+        "🖼️ Media info display now lives on the Media page: the display switch, expanded-page sections, card style and notes sit next to the media source settings",
+        "🧭 About moved to the very end of settings navigation; navigation shrinks from 15 entries to 13 and matches the page order exactly",
+        "🔍 Settings search fixed: the 'Search settings...' watermark no longer shows while the empty box has focus, so the caret and hint text no longer overlap"
+      ]
+    },
+    {
       "version": "3.2.1",
       "date": "2026-11-29",
       "channel": "stable",

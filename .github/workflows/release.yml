@@ -1,4 +1,4 @@
-﻿name: Release
+name: Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to publish (for example v3.2.1)'
+        description: 'Existing tag to publish (for example v3.2.2)'
         required: true
         type: string
 

@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/winislands-logo.png" width="104" alt="WinIslands" />
 
@@ -120,7 +120,7 @@ macOS 安装包按芯片拆分为 `WinIslands-版本号-for-MacOS-Apple-Silicon.
 
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
-Release 页面只提供上面三个安装包，不额外附带校验和或 SBOM 文件；需要确认来源时可执行 `gh attestation verify WinIslands-3.2.1-for-Windows.exe --repo JudeKwong/WinIslands`。
+Release 页面只提供上面三个安装包，不额外附带校验和或 SBOM 文件；需要确认来源时可执行 `gh attestation verify WinIslands-3.2.2-for-Windows.exe --repo JudeKwong/WinIslands`。
 
 <details>
 <summary id="快速上手"><b>快速上手</b></summary>
@@ -194,7 +194,7 @@ hello-world/
 $body = @{
     id = "download-1"
     title = "正在下载"
-    body = "WinIslands-3.2.1-for-Windows.exe"
+    body = "WinIslands-3.2.2-for-Windows.exe"
     progress = 0.65
     type = "info"
 } | ConvertTo-Json
