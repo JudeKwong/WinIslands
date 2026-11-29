@@ -2,7 +2,7 @@
 
 > 目标：Windows 与 macOS 共用同一套产品心智，但尊重两个系统的能力边界。
 > **长期硬性要求：所有 macOS 功能都必须兼容 macOS 11 (Big Sur) 及以上。**
-> 正式发布统一使用 `net7.0 + Avalonia 11`，一个 DMG 内含 Apple Silicon 与 Intel 两个 App，均支持 macOS 11+。
+> 正式发布统一使用 `net7.0 + Avalonia 11`，Apple Silicon 与 Intel 分别提供独立 DMG，均支持 macOS 11+。
 
 图例：✅ 已支持 · 🟡 部分支持 / 有差异 · ⛔ 暂未支持
 
@@ -63,7 +63,7 @@
 | 日志总量治理 | ✅ | ✅ | 单文件 5 MB 轮转、30 天清理、目录总量 50 MB 上限；崩溃转储循环保留最近 3 份 |
 | 插件资源治理 | ✅ | 🟡 | Windows 用 Job Object 硬限制内存 512 MB、CPU 单核 50%、禁止子进程；macOS 用进程树强杀 + 超时 + 输出上限 + 启动错峰（100 ms，最多 2 s）+ 连续失败 2x/4x/8x 退避与 8 次后自动暂停；无 Job Object 等硬内存/CPU 上限；岛隐藏时暂停插件定时运行，恢复后按原间隔重新排程 |
 | 多屏 / DPI 热插拔 | ✅ | ✅ | 显示器拓扑不变时只重定位不重建窗口；DPI 变化就地重算尺寸与外观 |
-| 冷启动基准与预算门禁 | ✅ | 🟡 | Windows 有 `--startup-benchmark` 与 CI 性能预算；macOS 提供 `--startup-benchmark` 与 `macos/tools/bench_startup.py`（默认 12s / 350 MiB），CI 在打包 macOS 统一包后自动运行并上传报告（informational，托管 runner 图形会话不稳定） |
+| 冷启动基准与预算门禁 | ✅ | 🟡 | Windows 有 `--startup-benchmark` 与 CI 性能预算；macOS 提供 `--startup-benchmark` 与 `macos/tools/bench_startup.py`（默认 12s / 350 MiB），CI 在分别打包两个 macOS DMG 后自动运行并上传报告（informational，托管 runner 图形会话不稳定） |
 | 后台服务延迟启动 | ✅ | ✅ | 首帧后再启动插件、上岛 API、日历、RSS / 邮件等非关键服务 |
 
 ## macOS 11 兼容性基线
@@ -73,7 +73,7 @@
 | `net7.0` macOS 构建可完成 | ✅ |
 | `LSMinimumSystemVersion = 11.0` | ✅ |
 | 每个 Mach-O 最低系统版本检查 | ✅ |
-| 发布资产 `WinIslands-<版本>-for-MacOS.dmg`（双架构） | ✅ |
+| 发布资产 `WinIslands-<版本>-for-MacOS-Apple-Silicon.dmg` 与 `WinIslands-<版本>-for-MacOS-Intel.dmg`（按芯片拆分） | ✅ |
 | 官网页面对 macOS 11 包的说明 | ✅ |
 | macOS 构建不使用 macOS 12+ 专属 API | ✅ 由 `MacOS11CompatibilityTests` 守护 |
 

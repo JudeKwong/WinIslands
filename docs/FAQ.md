@@ -34,7 +34,7 @@ Windows 10 2004（19041）及以上、Windows 11，x64 与 ARM64 都有对应版
 默认在全屏应用、锁屏、省电模式下自动隐藏或降低刷新频率，可在设置里调整。
 
 **可以在 macOS 上用吗？**
-有独立的 macOS 版本。一个 DMG 同时包含 Apple Silicon 与 Intel 两个 App，均最低支持 macOS 11（Big Sur）及以上，不需要单独安装 .NET 运行时。界面与交互按 macOS 习惯单独实现，不是简单移植。
+有独立的 macOS 版本。Apple Silicon 与 Intel 分别提供独立 DMG，均最低支持 macOS 11（Big Sur）及以上，不需要单独安装 .NET 运行时。界面与交互按 macOS 习惯单独实现，不是简单移植。
 
 ## 数据与隐私
 

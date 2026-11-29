@@ -68,7 +68,7 @@ python3 macos/tools/bench_startup.py --app "macos/build/publish-macos11/osx-arm6
 应用会以 `--startup-benchmark=<报告路径>` 启动，等首帧与后台服务空闲约 1.5 秒后写入
 `elapsed_ms`、`working_set_bytes`、`private_memory_bytes` 与线程数并退出。脚本默认门禁与 Windows 一致：
 冷启动 12 000 ms、工作集 350 MiB；退出码 0 = 通过，1 = 采样失败，2 = 超预算。该模式只使用托管 API，
-macOS 构建同样可用，正常启动时零开销。脚本按 `CFBundleExecutable`（`WinIslands`）解析真实可执行文件；CI 在打包 macOS 统一包后自动运行并上传报告（公开仓库托管 runner 的图形会话不稳定时标记为 informational，不阻塞合并）。
+macOS 构建同样可用，正常启动时零开销。脚本按 `CFBundleExecutable`（`WinIslands`）解析真实可执行文件；CI 在分别打包两个 macOS DMG 后自动运行并上传报告（公开仓库托管 runner 的图形会话不稳定时标记为 informational，不阻塞合并）。
 
 ## macOS 运行时省电降级
 

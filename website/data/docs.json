@@ -114,11 +114,11 @@
       "x": "WinIslands 不含广告与遥测；歌词、天气等网络请求仅用于对应功能，不会上传使用数据。"
     },
     {
-      "t": "macOS 11 兼容与统一包",
+      "t": "macOS 11 兼容与分芯片安装包",
       "s": "macOS",
       "u": "https://github.com/JudeKwong/WinIslands/blob/main/README.md#macos",
-      "k": "macos 11 big sur 兼容 统一包 dmg net7 avalonia11 intel apple silicon",
-      "x": "macOS 只发布一个 `WinIslands-<version>-for-MacOS.dmg`，内含 Apple Silicon 与 Intel 两个 App，均最低支持 macOS 11 Big Sur。后续所有 macOS 功能都必须兼容 macOS 11。"
+      "k": "macos 11 big sur 兼容 分芯片 dmg net7 avalonia11 intel apple silicon",
+      "x": "macOS 按芯片发布 `WinIslands-<version>-for-MacOS-Apple-Silicon.dmg` 与 `WinIslands-<version>-for-MacOS-Intel.dmg`，每个 DMG 只包含对应芯片的一个 App，均最低支持 macOS 11 Big Sur。后续所有 macOS 功能都必须兼容 macOS 11。"
     },
     {
       "t": "Windows / macOS 功能矩阵",

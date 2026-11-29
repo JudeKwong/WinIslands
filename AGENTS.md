@@ -4,7 +4,7 @@
 
 - **所有 macOS 功能必须兼容 macOS 11 (Big Sur) 及以上**，这是长期规则，不是一次性任务。
 - 正式发布统一使用 `net7.0` + Avalonia 11.0.13（macOS 11+，`LSMinimumSystemVersion` = 11.0）。
-- 一个 macOS 发布包只对应 `WinIslands-<版本>-for-MacOS.dmg`，DMG 内可包含 Apple Silicon 与 Intel 两个 App；禁止再公开 `osx-*` / `macos11-*` 多套包名。
+- macOS 发布包按芯片拆分为 `WinIslands-<版本>-for-MacOS-Apple-Silicon.dmg` 与 `WinIslands-<版本>-for-MacOS-Intel.dmg`，每个 DMG 只包含对应芯片的一个 App；禁止再公开 `osx-*` / `macos11-*` 多套包名。
 - 不得使用 macOS 12+ 才有的系统 API（UserNotifications、SwiftUI 新 API、`NSWindow` 新方法等）；需要系统能力时优先走 `/usr/bin/osascript`、AppleScript 或纯托管实现。
 - 新增/修改代码后必须至少验证：
   ```powershell

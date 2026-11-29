@@ -271,7 +271,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k actions "$KEYCHAIN_PATH" >/dev/null
           security list-keychain -d user -s "$KEYCHAIN_PATH"
           rm -f "$CERTIFICATE_PATH"
-      - name: Publish unified macOS binaries (macOS 11+)
+      - name: Publish per-chip macOS binaries (macOS 11+)
         run: |
           version='${{ needs.validate.outputs.version }}'
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=$version -o macos/build/publish-macos11/osx-arm64
@@ -350,7 +350,7 @@ jobs:
         run: |
           cd artifacts
           find . -maxdepth 1 -type f \
-            \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.cdx.json' -o -name '*signatures.json' \) \
+            \( -name '*.exe' -o -name '*.dmg' -o -name '*.cdx.json' \) \
             ! -name 'SHA256SUMS.txt' \
             -printf '%f\0' | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -377,10 +377,9 @@ jobs:
           version='${{ needs.validate.outputs.version }}'
           assets=(
             "artifacts/WinIslands-$version-for-Windows.exe"
-            "artifacts/WinIslands-$version-for-MacOS.dmg"
+            "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg"
+            "artifacts/WinIslands-$version-for-MacOS-Intel.dmg"
             "artifacts/WinIslands-$version-sbom.cdx.json"
-            "artifacts/WinIslands-$version-signatures.json"
-            "artifacts/WinIslands-$version-macos-signatures.json"
             "artifacts/SHA256SUMS.txt"
           )
           for asset in "${assets[@]}"; do
@@ -399,10 +398,9 @@ jobs:
           tag='${{ env.RELEASE_TAG }}'
           cat > artifacts/expected-assets.txt <<'EOF'
           WinIslands-${{ needs.validate.outputs.version }}-for-Windows.exe
-          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg
+          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg
           WinIslands-${{ needs.validate.outputs.version }}-sbom.cdx.json
-          WinIslands-${{ needs.validate.outputs.version }}-signatures.json
-          WinIslands-${{ needs.validate.outputs.version }}-macos-signatures.json
           SHA256SUMS.txt
           EOF
           while IFS=$'\t' read -r id name; do
@@ -424,7 +422,7 @@ jobs:
           expected="$(sort artifacts/expected-assets.txt)"
           echo "$actual"
           if [ "$actual" != "$expected" ]; then
-            echo "::error::Release asset set does not match the expected unified package names"
+            echo "::error::Release asset set does not match the expected per-chip package names"
             diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") || true
             exit 1
           fi

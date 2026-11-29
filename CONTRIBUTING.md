@@ -16,7 +16,7 @@
 - .NET 10 SDK（用于构建 net7.0 发布目标）
 - Xcode Command Line Tools
 
-macOS 正式发布统一使用 `net7.0` + Avalonia 11.0.13，面向 macOS 11+（`LSMinimumSystemVersion` = 11.0）。一个 DMG 内同时提供 Apple Silicon 与 Intel 两个 App，公开下载不再拆分 `osx-*` / `macos11-*` 包。
+macOS 正式发布统一使用 `net7.0` + Avalonia 11.0.13，面向 macOS 11+（`LSMinimumSystemVersion` = 11.0）。公开下载按芯片拆分为 `WinIslands-<版本>-for-MacOS-Apple-Silicon.dmg` 与 `WinIslands-<版本>-for-MacOS-Intel.dmg`，每个 DMG 只包含对应芯片的一个 App；不再公开 `osx-*` / `macos11-*` 包名。
 
 不得使用 macOS 12+ 专属 API；需要系统能力时优先使用 `/usr/bin/osascript`、AppleScript 或纯托管实现。
 

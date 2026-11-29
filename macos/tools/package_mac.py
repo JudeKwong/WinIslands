@@ -2,14 +2,16 @@
 """Package WinIslands for macOS.
 
 Input:  macos/build/publish-macos11/<rid> (.NET 7, macOS 11+)
-Output:
-    macOS:  macos/dist/<version>/WinIslands-<version>-for-MacOS.dmg
-    other:  macos/dist/<version>/WinIslands-<version>-for-MacOS.zip (local smoke test)
+Output: one DMG per chip, and both support macOS 11 Big Sur and later.
 
-The DMG contains two self-contained apps:
+    macOS:  macos/dist/<version>/WinIslands-<version>-for-MacOS-Apple-Silicon.dmg
+            macos/dist/<version>/WinIslands-<version>-for-MacOS-Intel.dmg
+    other:  macos/dist/<version>/WinIslands-<version>-for-MacOS-<chip>.zip (smoke test)
 
-    WinIslands (Apple Silicon).app  -> osx-arm64
-    WinIslands (Intel).app          -> osx-x64
+Each DMG contains exactly one self-contained app:
+
+    WinIslands-...-for-MacOS-Apple-Silicon.dmg -> WinIslands (Apple Silicon).app (osx-arm64)
+    WinIslands-...-for-MacOS-Intel.dmg         -> WinIslands (Intel).app         (osx-x64)
 
 Both are built from the net7.0 target, so each app supports macOS 11 Big Sur
 and later. The script uses Developer ID signing and Apple notarization when the
@@ -44,8 +46,10 @@ DEFAULT_OUTPUT = ROOT / 'dist'
 MIN_MACOS = '11.0'
 INSTALL_NOTE_NAME = '安装说明.txt'
 PACKAGE_TARGETS = (
-    ('osx-arm64', 'WinIslands (Apple Silicon)', 'com.winislands.mac'),
-    ('osx-x64', 'WinIslands (Intel)', 'com.winislands.mac.intel'),
+    ('osx-arm64', 'WinIslands (Apple Silicon)', 'com.winislands.mac',
+     'Apple-Silicon', 'Apple 芯片（M1 / M2 / M3 / M4）'),
+    ('osx-x64', 'WinIslands (Intel)', 'com.winislands.mac.intel',
+     'Intel', 'Intel 芯片'),
 )
 
 FILE_ATTR = 0o100755 << 16
@@ -53,21 +57,23 @@ FILE_NOEXEC_ATTR = 0o100644 << 16
 DIR_ATTR = (0o40755 << 16) | 0x10
 TXT_ATTR = 0o100644 << 16
 
-INSTALL_NOTE = """WinIslands for macOS 安装说明
+def install_note(app_name: str, chip: str) -> str:
+    """Per-package install note: each DMG ships exactly one app."""
+    return f"""WinIslands for macOS 安装说明
 
-1. 根据 Mac 芯片选择版本：
-   - Apple 芯片（M1 / M2 / M3 / M4）：将「WinIslands (Apple Silicon).app」拖入「应用程序」文件夹。
-   - Intel 芯片：将「WinIslands (Intel).app」拖入「应用程序」文件夹。
-   两个版本均支持 macOS 11 Big Sur 及以上。
-2. 若首次打开出现系统安全提示，请在「系统设置 → 隐私与安全性」中允许打开，
-   或右键点击 App →「打开」。正式版经过 Developer ID 签名和 Apple 公证后不会出现
-   “已损坏”提示；本地 ad-hoc 构建仅用于开发测试。
-3. 启动后应用常驻菜单栏（无 Dock 图标），点击菜单栏图标可显示/隐藏灵动岛。
-4. 媒体控制支持 Apple Music 与 Spotify，请在「系统设置 → 隐私与安全性 → 自动化」
-   中允许 WinIslands 控制对应播放器。Cider 通过本地 HTTP API 连接。
+1. 本安装包适用于 {chip}，请把「{app_name}.app」拖入「应用程序」文件夹。
+   本版本支持 macOS 11 Big Sur 及以上，无需单独安装 .NET 运行时。
+2. 若首次打开出现系统安全性提示，请前往「系统设置 → 隐私与安全性」点击「仍要打开」，
+   或右键点击 App 选择「打开」。正式版经 Developer ID 签名与 Apple 公证后不会出现
+   「已损坏」提示；本地 ad-hoc 签名仅用于开发测试。
+3. 打开后应用驻留在菜单栏（Dock 图标），点击菜单栏图标即可显示/隐藏灵动岛。
+4. 媒体控制支持 Apple Music 与 Spotify，需要在「系统设置 → 隐私与安全性 → 自动化」
+   中允许 WinIslands 控制对应应用。Cider 通过本地 HTTP API 连接。
 
-文件校验值见 Release 页面提供的 SHA256SUMS.txt。
+文件校验值见 Release 页面的 SHA256SUMS.txt。
 """
+
+
 
 
 def read_version() -> str:
@@ -365,17 +371,19 @@ def main() -> None:
     output = Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT / version
     output.mkdir(parents=True, exist_ok=True)
 
-    print(f'WinIslands macOS package v{version} (macOS {MIN_MACOS}+, Intel + Apple Silicon) -> {output}')
+    print(f'WinIslands macOS packages v{version} (macOS {MIN_MACOS}+, one DMG per chip) -> {output}')
     if not PUBLISH_ROOT.is_dir():
         raise SystemExit(f'Missing publish root: {PUBLISH_ROOT}. Run dotnet publish first.')
 
-    stage = ROOT / 'build' / 'package' / 'macos'
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage.mkdir(parents=True)
+    stage_root = ROOT / 'build' / 'package' / 'macos'
+    if stage_root.exists():
+        shutil.rmtree(stage_root)
 
-    packages: list[dict] = []
-    for rid, app_name, bundle_id in PACKAGE_TARGETS:
+    artifacts: list[dict] = []
+    all_packages: list[dict] = []
+    for rid, app_name, bundle_id, flavor, chip in PACKAGE_TARGETS:
+        stage = stage_root / rid
+        stage.mkdir(parents=True)
         app = assemble_app(rid, version, stage, app_name, bundle_id)
         try:
             verify_application(app, MIN_MACOS)
@@ -383,57 +391,64 @@ def main() -> None:
             raise SystemExit(
                 f'{rid} package is not compatible with macOS {MIN_MACOS}+: {error}') from error
         signature = sign_app(app, identity)
-        packages.append({
+        package = {
             'rid': rid,
             'app': app.name,
             'bundleIdentifier': bundle_id,
             'minMacOS': MIN_MACOS,
             'signing': signature,
+        }
+        all_packages.append(package)
+        (stage / INSTALL_NOTE_NAME).write_text(
+            install_note(app_name, chip), encoding='utf-8', newline='\n')
+
+        if sys.platform == 'darwin':
+            applications = stage / 'Applications'
+            if applications.is_symlink() or applications.exists():
+                applications.unlink()
+            applications.symlink_to('/Applications', target_is_directory=True)
+            artifact = output / f'WinIslands-{version}-for-MacOS-{flavor}.dmg'
+            make_dmg(stage, artifact, f'{version} {flavor.replace("-", " ")}')
+            notarization = notarize_dmg(artifact) if identity else None
+            kind = 'dmg'
+        else:
+            artifact = output / f'WinIslands-{version}-for-MacOS-{flavor}.zip'
+            make_zip(stage, artifact)
+            notarization = None
+            kind = 'zip'
+            print('  DMG creation requires macOS; wrote a local smoke-test zip instead.')
+
+        digest = sha256(artifact)
+        print(f'  {rid}: {artifact.name}: {artifact.stat().st_size / 1048576:.1f} MB')
+        artifacts.append({
+            'file': artifact.name,
+            'kind': kind,
+            'flavor': flavor,
+            'chip': chip,
+            'sha256': digest,
+            'notarization': notarization,
+            'packages': [package],
         })
-
-    (stage / INSTALL_NOTE_NAME).write_text(INSTALL_NOTE, encoding='utf-8', newline='\n')
-    if sys.platform == 'darwin':
-        applications = stage / 'Applications'
-        if applications.is_symlink() or applications.exists():
-            applications.unlink()
-        applications.symlink_to('/Applications', target_is_directory=True)
-
-    if sys.platform == 'darwin':
-        artifact = output / f'WinIslands-{version}-for-MacOS.dmg'
-        make_dmg(stage, artifact, version)
-        notarization = notarize_dmg(artifact) if identity else None
-        kind = 'dmg'
-    else:
-        artifact = output / f'WinIslands-{version}-for-MacOS.zip'
-        make_zip(stage, artifact)
-        notarization = None
-        kind = 'zip'
-        print('  DMG creation requires macOS; wrote a local smoke-test zip instead.')
-
-    digest = sha256(artifact)
-    print(f'  {artifact.name}: {artifact.stat().st_size / 1048576:.1f} MB')
 
     report_path = output / f'WinIslands-{version}-macos-signatures.json'
     report = {
-        'schemaVersion': 1,
+        'schemaVersion': 2,
         'generatedAtUtc': datetime.now(timezone.utc).isoformat(),
         'minimumMacOS': MIN_MACOS,
         'signed': bool(identity),
-        'notarized': bool(identity and kind == 'dmg'),
+        'notarized': bool(identity and all(item['kind'] == 'dmg' for item in artifacts)),
         'identity': identity,
-        'artifact': {
-            'file': artifact.name,
-            'kind': kind,
-            'notarization': notarization,
-        },
-        'packages': packages,
+        'artifacts': artifacts,
+        'packages': all_packages,
     }
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n',
                            encoding='utf-8', newline='\n')
     print(f'  signature report: {report_path.name}')
 
     checksum_file = output / 'SHA256SUMS.txt'
-    update_checksums(checksum_file, [(artifact, digest), (report_path, sha256(report_path))])
+    entries = [(output / item['file'], item['sha256']) for item in artifacts]
+    entries.append((report_path, sha256(report_path)))
+    update_checksums(checksum_file, entries)
     print(f'  checksums: {checksum_file}')
 
 

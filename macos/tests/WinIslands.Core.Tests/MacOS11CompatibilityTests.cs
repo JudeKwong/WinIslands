@@ -107,7 +107,8 @@ public sealed class MacOS11CompatibilityTests
 
         Assert.Contains("MIN_MACOS = '11.0'", script);
         Assert.Contains("verify_application(app, MIN_MACOS)", script);
-        Assert.Contains("-for-MacOS.dmg", script);
+        Assert.Contains("-for-MacOS-Apple-Silicon.dmg", script);
+        Assert.Contains("-for-MacOS-Intel.dmg", script);
         Assert.Contains("<key>LSMinimumSystemVersion</key>", script);
         Assert.True(File.Exists(Path.Combine(MacRoot, "tools", "check_min_macos.py")));
     }
@@ -124,18 +125,27 @@ public sealed class MacOS11CompatibilityTests
     }
 
     [Fact]
-    public void ReleaseWorkflow_BuildsOneUnifiedMacOSPackage()
+    public void ReleaseWorkflow_BuildsPerChipMacOSPackages()
     {
         var workflow = ReadRepo(".github", "workflows", "release.yml");
 
         Assert.Contains("-f net7.0", workflow);
         Assert.Contains("package_mac.py", workflow);
-        Assert.Contains("-for-MacOS.dmg", workflow);
+        Assert.Contains("-for-MacOS-Apple-Silicon.dmg", workflow);
+        Assert.Contains("-for-MacOS-Intel.dmg", workflow);
         Assert.Contains("-for-Windows.exe", workflow);
+        Assert.DoesNotContain("-for-MacOS.dmg", workflow);
         Assert.DoesNotContain("--flavor", workflow);
         Assert.DoesNotContain("macos11-x64.zip", workflow);
         Assert.DoesNotContain("macos11-arm64.zip", workflow);
         Assert.DoesNotContain("macos11-signatures.json", workflow);
+
+        var assetsStart = workflow.IndexOf("assets=(", StringComparison.Ordinal);
+        Assert.True(assetsStart >= 0);
+        var assetsEnd = workflow.IndexOf(")", assetsStart, StringComparison.Ordinal);
+        var publishedAssets = workflow[assetsStart..assetsEnd];
+        Assert.DoesNotContain("-signatures.json", publishedAssets);
+        Assert.DoesNotContain("macos-signatures.json", publishedAssets);
     }
 
     [Fact]
@@ -148,7 +158,8 @@ public sealed class MacOS11CompatibilityTests
 
         var readme = ReadRepo("README.md");
         Assert.Contains("macOS 11", readme);
-        Assert.Contains("-for-MacOS.dmg", readme);
+        Assert.Contains("-for-MacOS-Apple-Silicon.dmg", readme);
+        Assert.Contains("-for-MacOS-Intel.dmg", readme);
         Assert.DoesNotContain("macos11-x64.zip", readme);
         Assert.DoesNotContain("macos11-arm64.zip", readme);
     }
@@ -176,7 +187,8 @@ public sealed class MacOS11CompatibilityTests
     {
         var html = ReadRepo("website", "index.html");
 
-        Assert.Contains("-for-MacOS.dmg", html);
+        Assert.Contains("-for-MacOS-Apple-Silicon.dmg", html);
+        Assert.Contains("-for-MacOS-Intel.dmg", html);
         Assert.Contains("-for-Windows.exe", html);
         Assert.Contains("macOS 11", html);
         Assert.DoesNotContain("macos11-arm64.zip", html);

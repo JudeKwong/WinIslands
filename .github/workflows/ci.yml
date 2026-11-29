@@ -115,20 +115,21 @@ jobs:
         run: dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release --no-restore
       - name: Build macOS 11 compatibility app
         run: dotnet build macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 --no-restore
-      - name: Package and verify unified macOS bundle
+      - name: Package and verify per-chip macOS bundles
         run: |
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-arm64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-arm64
           dotnet publish macos/src/WinIslands.Mac/WinIslands.Mac.csproj -c Release -f net7.0 -r osx-x64 --self-contained true -p:Version=0.0.0 -o macos/build/publish-macos11/osx-x64
           python3 macos/tools/package_mac.py --version 0.0.0 --output-dir "$RUNNER_TEMP/macos-dist"
-          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0-for-MacOS.dmg"
+          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0-for-MacOS-Apple-Silicon.dmg"
+          test -f "$RUNNER_TEMP/macos-dist/WinIslands-0.0.0-for-MacOS-Intel.dmg"
       - name: Startup benchmark (macOS 11 bundle)
         # Informational: GitHub 托管 runner 的图形会话有时不可用，启动基准失败不阻塞合并，
         # 但报告会随构建上传，便于在真实 macOS 上回归冷启动 / 内存预算。
         continue-on-error: true
         run: |
           set -euo pipefail
-          app="macos/build/package/macos/WinIslands (Apple Silicon).app"
-          if [ "$(uname -m)" = "x86_64" ]; then app="macos/build/package/macos/WinIslands (Intel).app"; fi
+          app="macos/build/package/macos/osx-arm64/WinIslands (Apple Silicon).app"
+          if [ "$(uname -m)" = "x86_64" ]; then app="macos/build/package/macos/osx-x64/WinIslands (Intel).app"; fi
           python3 macos/tools/bench_startup.py --app "$app" --json-out "$RUNNER_TEMP/macos-startup.json"
       - name: Upload startup benchmark
         if: always()

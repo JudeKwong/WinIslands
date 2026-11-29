@@ -36,12 +36,12 @@ git push origin v3.2.0
 
 1. 校验标签格式并提取版本号；
 2. 构建 Windows x64 / ARM64 便携版与安装包；
-3. 构建 macOS 统一包：基于 .NET 7 分别发布 Apple Silicon（osx-arm64）与 Intel（osx-x64）自包含 App，两者最低支持 macOS 11，并打包为一个 DMG；
+3. 构建两个 macOS 包：基于 .NET 7 分别发布 Apple Silicon（osx-arm64）与 Intel（osx-x64）自包含 App，两者最低支持 macOS 11，并各自打包为一个 DMG；
 4. 执行 Windows 签名与 macOS 签名、公证、staple；任一正式发布凭据缺失会直接失败；
 5. 执行性能预算门禁；
 6. 生成 NuGet 依赖报告与 CycloneDX SBOM；
 7. 生成 `SHA256SUMS.txt`；
-8. 创建 GitHub Release 并上传统一命名的两个主文件与支持文件；
+8. 创建 GitHub Release 并上传按平台和芯片命名的三个主文件与支持文件；
 9. 核对上传资产清单，缺一即失败。
 
 ## 资产命名
@@ -50,21 +50,20 @@ git push origin v3.2.0
 
 ```text
 WinIslands-<version>-for-Windows.exe
-WinIslands-<version>-for-MacOS.dmg
+WinIslands-<version>-for-MacOS-Apple-Silicon.dmg
+WinIslands-<version>-for-MacOS-Intel.dmg
 WinIslands-<version>-sbom.cdx.json
-WinIslands-<version>-signatures.json
-WinIslands-<version>-macos-signatures.json
 SHA256SUMS.txt
 ```
 
-示例：`WinIslands-3.2.0-for-Windows.exe`、`WinIslands-3.2.0-for-MacOS.dmg`。macOS 只公开一个包名，DMG 内同时提供 Apple Silicon 与 Intel 两个 App。
+示例：`WinIslands-3.2.0-for-Windows.exe`、`WinIslands-3.2.0-for-MacOS-Apple-Silicon.dmg`、`WinIslands-3.2.0-for-MacOS-Intel.dmg`。macOS 按芯片提供两个独立 DMG，每个 DMG 只包含对应芯片的一个 App。Windows 与 macOS 的签名报告只作为构建审计产物，不随 Release 发布。
 
 发布后逐项核对：
 
 - 资产数量与命名完全匹配；
-- `SHA256SUMS.txt` 覆盖所有二进制与 SBOM；
+- `SHA256SUMS.txt` 覆盖 Windows 安装包、两个 macOS DMG 与 SBOM；
 - 下载 Windows 主文件可正常安装并启动；
-- 下载 MacOS DMG 后，Apple Silicon 与 Intel 两个 App 均可启动；
+- 分别在 Apple Silicon 与 Intel Mac 上下载对应 DMG，并确认 App 均可启动；
 - Release 说明来自当前 `CHANGELOG.md`；
 - 预发布版本已勾选 prerelease，正式版本未勾选。
 
@@ -91,6 +90,6 @@ SHA256SUMS.txt
 按项目文件管理要求，发布完成后本地只保留最新正式版 Windows x64 产物：
 
 - 删除 Beta、旧正式版与旧架构子目录；
-- 只保留 `releases/<version>/WinIslands-<version>-for-Windows.exe`（如本地也保留 macOS 产物，则为 `releases/<version>/WinIslands-<version>-for-MacOS.dmg`）；
+- 本地版本目录只保留必要的 `WinIslands-<version>-for-Windows.exe`、`WinIslands-<version>-for-MacOS-Apple-Silicon.dmg`、`WinIslands-<version>-for-MacOS-Intel.dmg`；
 - 文件直接放在版本号目录内，不再创建 `win-x64` 等子目录；
 - 不把本地发布目录提交到 Git。

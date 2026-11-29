@@ -65,10 +65,11 @@ gh attestation verify WinIslands-3.2.0-win-x64.exe --repo JudeKwong/WinIslands
 Release 会生成 `SHA256SUMS.txt`，覆盖：
 
 - `WinIslands-<version>-for-Windows.exe`
-- `WinIslands-<version>-for-MacOS.dmg`（内含 Apple Silicon 与 Intel 两个 App，均支持 macOS 11+）
+- `WinIslands-<version>-for-MacOS-Apple-Silicon.dmg`（Apple 芯片，支持 macOS 11+）
+- `WinIslands-<version>-for-MacOS-Intel.dmg`（Intel 芯片，支持 macOS 11+）
 - `WinIslands-<version>-sbom.cdx.json`
-- `WinIslands-<version>-signatures.json`（Windows 签名报告）
-- `WinIslands-<version>-macos-signatures.json`（macOS 签名与公证报告）
+
+Windows 与 macOS 的签名报告只作为构建审计产物保留，不随 Release 发布。
 
 下载后校验：
 
@@ -79,7 +80,8 @@ Get-FileHash ".\WinIslands-3.2.0-for-Windows.exe" -Algorithm SHA256
 
 ```bash
 # macOS
-shasum -a 256 "WinIslands-3.2.0-for-MacOS.dmg"
+shasum -a 256 "WinIslands-3.2.0-for-MacOS-Apple-Silicon.dmg"
+shasum -a 256 "WinIslands-3.2.0-for-MacOS-Intel.dmg"
 ```
 
 将结果与 `SHA256SUMS.txt` 中对应行比较。校验和文件本身也随 Release 发布。
@@ -88,8 +90,8 @@ shasum -a 256 "WinIslands-3.2.0-for-MacOS.dmg"
 
 发布流程支持 Windows 代码签名与 Apple 公证。配置完整凭据时，`release.yml` 会执行签名、公证和 Gatekeeper 校验；只配置部分凭据时会在构建开始前失败。证书、密码与 Apple 凭据只存放在 GitHub Actions Secrets，不进入仓库、日志或发布资产。
 
-- **Windows**：配置签名凭据后，对 x64 / ARM64 便携版与安装包统一执行 Authenticode 签名，验证证书链、签名状态与 RFC 3161 时间戳，并生成 `WinIslands-<version>-signatures.json` 签名报告。
-- **macOS**：配置公证凭据后，打包脚本使用 `--require-signing`，递归签名全部 Mach-O，启用 Hardened Runtime 与 entitlements，要求公证状态为 `Accepted`，对 App 与 DMG 执行 staple / validate 并通过 `spctl` 检查，生成 `WinIslands-<version>-macos-signatures.json` 公证报告。
+- **Windows**：配置签名凭据后，对 x64 / ARM64 便携版与安装包统一执行 Authenticode 签名，验证证书链、签名状态与 RFC 3161 时间戳，并生成 `WinIslands-<version>-signatures.json` 构建审计报告。
+- **macOS**：配置公证凭据后，打包脚本使用 `--require-signing`，递归签名全部 Mach-O，启用 Hardened Runtime 与 entitlements，要求公证状态为 `Accepted`，对 App 与 DMG 执行 staple / validate 并通过 `spctl` 检查，生成 `WinIslands-<version>-macos-signatures.json` 构建审计报告。
 
 证书、密码与 Apple 凭据只存放在 GitHub Actions Secrets，不进入仓库、日志或发布资产。
 
