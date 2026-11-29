@@ -21,7 +21,7 @@ REPO = "JudeKwong/WinIslands"
 ROOT = Path(__file__).resolve().parents[2]  # repo root
 JSON_PATH = ROOT / "website" / "data" / "releases.json"
 XML_PATH = ROOT / "website" / "releases.xml"
-MAX_RELEASES = 12
+MAX_RELEASES = 1
 
 
 def fetch_releases() -> list[dict]:
