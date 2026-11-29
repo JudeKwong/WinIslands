@@ -55,6 +55,7 @@ python3 tools/package_mac.py --flavor legacy
 未签名的构建只做 ad-hoc 签名，首次打开需要右键「打开」。正式发行需要 Apple Developer ID 以及公证凭据：
 
 - `MACOS_SIGN_IDENTITY`：例如 `Developer ID Application: Your Name (TEAMID)`
+- `MACOS_CERTIFICATE_BASE64`、`MACOS_CERTIFICATE_PASSWORD`：Developer ID Application 证书（.p12）的 Base64 与密码，工作流会导入临时钥匙串
 - `APPLE_ID`、`APPLE_TEAM_ID`、`APPLE_APP_PASSWORD`：用于 `notarytool`
 
 GitHub Actions 的 `release.yml` 分别以 `--require-signing --flavor modern` 和 `--require-signing --flavor legacy` 调用打包脚本。缺少任一凭据、签名失败、公证不是 `Accepted`、staple 或 Gatekeeper 校验失败都会让发布工作流失败，不会产出未公证的正式资产。
