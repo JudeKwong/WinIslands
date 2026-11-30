@@ -62,13 +62,13 @@
   <!-- macOS 11 (Big Sur) legacy build. .NET 7 is the last runtime whose host
        links against macOS 10.15, and Avalonia 11.0.x still ships net6.0 assets. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net7.0'">
-    <PackageReference Include="Avalonia" Version="11.0.13" />
+    <PackageReference Include="Avalonia" Version="11.3.23" />
     <!-- The macOS build only needs the native macOS backend and Skia renderer.
          Avoid Avalonia.Desktop here: its Linux X11/FreeDesktop graph would add
          unused DBus assemblies to the macOS 11 package. -->
     <PackageReference Include="Avalonia.Native" Version="11.0.13" />
     <PackageReference Include="Avalonia.Skia" Version="11.0.13" />
-    <PackageReference Include="Semi.Avalonia" Version="11.0.7.7" />
+    <PackageReference Include="Semi.Avalonia" Version="11.3.22" />
   </ItemGroup>
 
 
