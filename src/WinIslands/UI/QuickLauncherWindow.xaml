@@ -1,6 +1,7 @@
 <Window x:Class="WinIslands.UI.QuickLauncherWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:WinIslands.UI"
         Title="WinIslands Launcher" Width="620" Height="470"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
@@ -23,6 +24,7 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
+            <ui:FrostedGlassLayer x:Name="GlassSurface" CornerRadius="20" Intensity="1" Grid.RowSpan="99"/>
             <DockPanel Margin="14,14,14,6">
                 <TextBlock Text="&#xE71D;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center"
                            Margin="4,0,10,0" Opacity="0.8"/>

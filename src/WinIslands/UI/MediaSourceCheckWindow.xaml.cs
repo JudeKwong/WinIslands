@@ -48,6 +48,13 @@ public partial class MediaSourceCheckWindow : Window
         Resources["CheckBorderBrush"] = Tint(_theme.IsDark ? Colors.White : Colors.Black, _theme.IsDark ? (byte)0x28 : (byte)0x18);
         Resources["CheckControlBrush"] = Tint(_theme.IsDark ? Colors.White : Colors.Black, _theme.IsDark ? (byte)0x1E : (byte)0x0C);
         Resources["CheckBgBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC), 0xFF);
+        if (Frosted is not null)
+        {
+            var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+            glassTint.Freeze();
+            Frosted.TintBrush = glassTint;
+            Frosted.IsDark = _theme.IsDark;
+        }
         Foreground = _theme.TextPrimary;
     }
 

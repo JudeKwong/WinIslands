@@ -25,9 +25,8 @@ public partial class PluginNewWindow : Window
 
     private void ApplyTheme(bool dark)
     {
-        var bg = new SolidColorBrush(dark
-            ? Color.FromArgb(0xEE, 0x1B, 0x1B, 0x26)
-            : Color.FromArgb(0xEE, 0xF5, 0xF5, 0xFA));
+        var bg = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x26) : Color.FromRgb(0xF5, 0xF5, 0xFA));
+        bg.Freeze();
         var border = new SolidColorBrush(dark
             ? Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)
             : Color.FromArgb(0x66, 0x00, 0x00, 0x00));
@@ -35,7 +34,9 @@ public partial class PluginNewWindow : Window
         var secondary = new SolidColorBrush(dark ? Color.FromRgb(0xB8, 0xB8, 0xC8) : Color.FromRgb(0x5B, 0x5B, 0x68));
         var control = new SolidColorBrush(dark ? Color.FromArgb(0x35, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x18, 0x00, 0x00, 0x00));
         var controlBorder = new SolidColorBrush(dark ? Color.FromArgb(0x45, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x30, 0x00, 0x00, 0x00));
-        RootBorder.Background = bg;
+        RootBorder.Background = null;
+        GlassSurface.TintBrush = bg;
+        GlassSurface.IsDark = dark;
         RootBorder.BorderBrush = border;
         Foreground = text;
         Resources["TextPrimaryBrush"] = text;

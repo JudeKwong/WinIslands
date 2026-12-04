@@ -65,9 +65,12 @@ public partial class QuickLauncherWindow : Window
 
     private void ApplyTheme()
     {
-        Root.Background = _theme.CardBackground;
+        Root.Background = null;
+        var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+        glassTint.Freeze();
+        GlassSurface.TintBrush = glassTint;
+        GlassSurface.IsDark = _theme.IsDark;
         Root.BorderBrush = _theme.CardBorder;
-        Foreground = _theme.TextPrimary;
         Foreground = _theme.TextPrimary;
         SearchBox.Foreground = _theme.TextPrimary;
         SearchBox.CaretBrush = _theme.TextPrimary;

@@ -65,6 +65,15 @@ public partial class OnboardingWindow : Window
         Resources["OnbControlBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x30 : 0x1C));
         Resources["OnbBgBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC));
 
+        // 液态玻璃：10px 壁纸模糊 + 折射，由 FrostedGlassLayer 绘制。
+        if (Frosted is not null)
+        {
+            var glassTint = new SolidColorBrush(theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+            glassTint.Freeze();
+            Frosted.TintBrush = glassTint;
+            Frosted.IsDark = theme.IsDark;
+        }
+
         Foreground = theme.TextPrimary;
     }
 

@@ -37,11 +37,14 @@ foreach ($rid in $Runtime) {
     & $dotnet @restoreArgs
     if ($LASTEXITCODE -ne 0) { throw "restore failed for $rid" }
 
+    # Prerelease versions (for example 3.2.3-beta1) are valid NuGet versions but not
+    # valid assembly versions, so strip the suffix for the numeric assembly fields.
+    $numericVersion = ($Version -split '[-+]')[0]
     $publishArgs = @(
         'publish', $proj, '-c', 'Release', '-r', $rid, '--no-restore',
         "-p:Version=$Version",
-        "-p:AssemblyVersion=$Version.0",
-        "-p:FileVersion=$Version.0",
+        "-p:AssemblyVersion=$numericVersion.0",
+        "-p:FileVersion=$numericVersion.0",
         "-p:InformationalVersion=$Version",
         '-o', $out
     )

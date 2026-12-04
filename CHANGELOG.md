@@ -2,6 +2,33 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.3 Beta 1（测试版 / Beta）
+### 更新内容
+
+- 🧊 重新设计的液态玻璃材质：设置、首次引导、插件管理、插件市场、主题市场、插件配置、快捷启动器、迷你播放器和媒体源检查窗口统一采用通透玻璃表面
+- 🔍 玻璃材质包含 10px 壁纸模糊、低频噪声折射、主题着色、饱和度增强、1px 渐变内高光与顶部光泽，背景会随壁纸和系统主题变化
+- 🪟 玻璃层不参与鼠标命中测试，所有按钮、输入框和列表的点击区域保持原样；拖动或缩放窗口时使用缓存节流，避免逐帧重绘造成卡顿；大尺寸壁纸按 2048 宽解码，控制内存占用
+- ⚫ 灵动岛紧凑态与展开态继续保持纯黑外观，不叠加玻璃材质；歌词悬浮窗与全屏封面同样保持原有深色样式
+- 🎨 深色与浅色主题分别提供对应的玻璃着色和可读性蒙层，文字、图标与分隔线保持足够对比度
+- 🛠️ 发布脚本支持 `3.2.3-beta1` 形式的预发布版本号，程序集版本与文件版本自动取数字部分，避免非数字后缀导致构建失败
+
+### 校验
+
+- Release 编译 0 错误；设置、插件、主题市场、快捷启动器、迷你播放器等窗口完成冒烟检查；玻璃层为纯绘制层，不影响现有交互与快捷键。
+
+## WinIslands 3.2.3 Beta 1 (Beta)
+### What's New
+
+- 🧊 Redesigned liquid-glass material across Settings, onboarding, plugin manager, plugin market, theme market, plugin configuration, quick launcher, mini player and media-source check windows
+- 🔍 The surface combines a 10px wallpaper blur, low-frequency refractive distortion, theme tinting, vibrancy, a 1px gradient inner rim and a soft top sheen, and follows wallpaper and system-theme changes
+- 🪟 The glass layer is hit-test transparent, so every button, input and list keeps its original click target; backdrop sampling is throttled during drag and resize to avoid per-frame redraws, and large wallpapers are decoded at a bounded width to keep memory use in check
+- ⚫ The compact and expanded island keep their solid black look with no glass layer; the lyric overlay and full-screen cover also keep their existing dark styling
+- 🎨 Light and dark themes get separate tint and legibility layers so text, icons and dividers stay readable
+- 🛠️ The publish script now accepts prerelease versions such as `3.2.3-beta1`, deriving numeric assembly and file versions automatically
+
+### Verification
+
+- Release build completed with 0 errors; smoke checks passed for Settings, plugins, theme market, quick launcher and mini player; the glass layer is draw-only and does not change existing interaction or shortcuts.
 ---
 
 ## WinIslands 3.2.2（正式版 / Stable）

@@ -585,6 +585,8 @@ public partial class SettingsWindow : Window
             Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x9A, 0xFF, 0xFF, 0xFF)));
             Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)));
             Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x3C, 0xFF, 0xFF, 0xFF)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)));
         }
         else
         {
@@ -602,10 +604,25 @@ public partial class SettingsWindow : Window
             Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x66, 0x00, 0x00, 0x00)));
             Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x26, 0xF2, 0xF2, 0xF7)));
             Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x4A, 0x1D, 0x1D, 0x24)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x00, 0x00)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0x00, 0x00, 0x00)));
         }
 
         Add("AccentBrush", new SolidColorBrush(accent));
         Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B)));
+
+        // 液态玻璃：由 FrostedGlassLayer 采样桌面壁纸做 10px 模糊 + 低频折射，
+        // 这里只提供主题着色和明暗判定；灵动岛不使用该层。
+        if (FrostedEffect is not null)
+        {
+            var glassTint = new SolidColorBrush(dark
+                ? Color.FromRgb(0x14, 0x14, 0x1B)
+                : Color.FromRgb(0xF2, 0xF4, 0xFA));
+            glassTint.Freeze();
+            FrostedEffect.TintBrush = glassTint;
+            FrostedEffect.IsDark = dark;
+            FrostedEffect.Intensity = 1.0;
+        }
 
 
         // 根治文字颜色：Window.Foreground 的 DynamicResource 在属性继承链上可能不刷新，

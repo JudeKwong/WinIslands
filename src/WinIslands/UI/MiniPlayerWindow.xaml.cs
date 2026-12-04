@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using WinIslands.Services;
 
 namespace WinIslands.UI;
@@ -39,7 +40,11 @@ public partial class MiniPlayerWindow : Window
     /// <summary>应用主题刷子（圆角实色外壳 + 文字颜色）。</summary>
     private void ApplyTheme()
     {
-        Root.Background = _theme.CardBackground;
+        Root.Background = null;
+        var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+        glassTint.Freeze();
+        GlassSurface.TintBrush = glassTint;
+        GlassSurface.IsDark = _theme.IsDark;
         Root.BorderBrush = _theme.CardBorder;
         Resources["MiniHoverBrush"] = _theme.ButtonHoverBrush;
         Resources["MiniTextPrimary"] = _theme.TextPrimary;

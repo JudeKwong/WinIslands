@@ -243,9 +243,11 @@ public partial class PluginMarketWindow : Window
     private void ApplyTheme()
     {
         var dark = _theme.IsDark;
-        RootBorder.Background = new SolidColorBrush(dark
-            ? Color.FromArgb(0xEE, 0x1B, 0x1B, 0x26)
-            : Color.FromArgb(0xEE, 0xF5, 0xF5, 0xFA));
+        var glassTint = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x26) : Color.FromRgb(0xF5, 0xF5, 0xFA));
+        glassTint.Freeze();
+        RootBorder.Background = null;
+        GlassSurface.TintBrush = glassTint;
+        GlassSurface.IsDark = dark;
         RootBorder.BorderBrush = new SolidColorBrush(dark
             ? Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)
             : Color.FromArgb(0x66, 0x00, 0x00, 0x00));
