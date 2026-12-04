@@ -27,6 +27,11 @@ internal static class GlassBackdrop
     internal const double NoiseSoftness = 3.0;
     internal const double TintStrength = 0.50;
 
+    // Width of the edge band where refraction ramps up to full strength (CSS px),
+    // and the residual bend applied to the flat middle of the pane.
+    private const double LensBandCss = 44.0;
+    private const double InteriorBend = 0.18;
+
     private const int MaxTextureWidth = 1400;
     private const int MaxTextureHeight = 1000;
     private const int CacheLimit = 6;
@@ -260,7 +265,7 @@ internal static class GlassBackdrop
         // 3) Vibrancy: Apple-style glass saturates what it blurs, so the wallpaper's
         //    colour still reads through the tint instead of flattening to grey.
         pixels = Saturate(pixels, 1.55);
-        pixels = Refract(pixels, fullW, fullH, tex);
+        pixels = Refract(pixels, fullW, fullH, tex, pad, tw, th);
 
         var output = new byte[tw * th * 4];
         CropRounded(
@@ -278,7 +283,7 @@ internal static class GlassBackdrop
     /// total travel of <see cref="DisplacementScale"/> CSS pixels (+/- half either way),
     /// exactly matching feDisplacementMap scale=150.
     /// </summary>
-    private static byte[] Refract(byte[] source, int w, int h, double tex)
+    private static byte[] Refract(byte[] source, int w, int h, double tex, int pad, int cropW, int cropH)
     {
         var travel = DisplacementScale * tex;
         if (travel < 0.5 || w < 4 || h < 4)
@@ -334,8 +339,18 @@ internal static class GlassBackdrop
                 var r = Lerp(Lerp(nx[i00], nx[i10], fx), Lerp(nx[i01], nx[i11], fx), fy);
                 var g = Lerp(Lerp(ny[i00], ny[i10], fx), Lerp(ny[i01], ny[i11], fx), fy);
 
-                var sx = x + ((r - 0.5) * travel);
-                var sy = y + ((g - 0.5) * travel);
+                // Lens profile: the pane stays almost flat in the middle and bends
+                // progressively harder towards the rim, the way a real glass edge
+                // refracts. A uniform reference-scale displacement turned wallpaper
+                // photos into funhouse mirrors instead of a readable surface.
+                var edgeX = Math.Min(x - pad, (pad + cropW - 1) - x);
+                var edgeY = Math.Min(y - pad, (pad + cropH - 1) - y);
+                var edgePx = Math.Max(0, Math.Min(edgeX, edgeY));
+                var lens = 1.0 - SmoothStep(0.0, LensBandCss * tex, edgePx);
+                var bend = InteriorBend + ((1.0 - InteriorBend) * lens);
+
+                var sx = x + ((r - 0.5) * travel * bend);
+                var sy = y + ((g - 0.5) * travel * bend);
                 SampleBilinear(source, w, h, sx, sy, dst, row + (x * 4));
             }
         }
@@ -359,6 +374,14 @@ internal static class GlassBackdrop
         }
         return source;
     }
+
+    private static double SmoothStep(double edge0, double edge1, double x)
+    {
+        if (edge1 <= edge0) return x < edge0 ? 0 : 1;
+        var t = Math.Clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3.0 - (2.0 * t));
+    }
+
     private static double FractalNoise(double x, double y, int seed, int octaves)
     {
         var sum = 0.0;
@@ -528,9 +551,6 @@ internal static class GlassBackdrop
     private static void BoxHorizontal(byte[] src, byte[] dst, int w, int h, int radius)
     {
         var div = (radius * 2) + 1;
-        var clamp = new int[w + radius + radius + 1];
-        for (var i = 0; i < clamp.Length; i++)
-            clamp[i] = Math.Clamp(i - radius, 0, w - 1);
 
         for (var y = 0; y < h; y++)
         {
@@ -539,13 +559,17 @@ internal static class GlassBackdrop
             {
                 var sum = 0;
                 for (var i = -radius; i <= radius; i++)
-                    sum += src[row + (clamp[i + radius] * 4) + c];
+                    sum += src[row + (Math.Clamp(i, 0, w - 1) * 4) + c];
 
                 for (var x = 0; x < w; x++)
                 {
                     dst[row + (x * 4) + c] = (byte)(sum / div);
-                    sum += src[row + (clamp[x + radius + radius + 1] * 4) + c]
-                         - src[row + (clamp[x + radius] * 4) + c];
+                    // Slide the window: the pixel leaving is x-radius and the pixel
+                    // entering is x+radius+1. Removing x instead (the old bug) kept the
+                    // row's first pixel weighted into every sample, dragging the whole
+                    // blur towards the padded region's dark top-left corner.
+                    sum -= src[row + (Math.Clamp(x - radius, 0, w - 1) * 4) + c];
+                    sum += src[row + (Math.Clamp(x + radius + 1, 0, w - 1) * 4) + c];
                 }
             }
             for (var x = 0; x < w; x++)
@@ -556,9 +580,6 @@ internal static class GlassBackdrop
     private static void BoxVertical(byte[] src, byte[] dst, int w, int h, int radius)
     {
         var div = (radius * 2) + 1;
-        var clamp = new int[h + radius + radius + 1];
-        for (var i = 0; i < clamp.Length; i++)
-            clamp[i] = Math.Clamp(i - radius, 0, h - 1);
 
         for (var x = 0; x < w; x++)
         {
@@ -567,13 +588,13 @@ internal static class GlassBackdrop
             {
                 var sum = 0;
                 for (var i = -radius; i <= radius; i++)
-                    sum += src[((clamp[i + radius] * w * 4) + col) + c];
+                    sum += src[((Math.Clamp(i, 0, h - 1) * w * 4) + col) + c];
 
                 for (var y = 0; y < h; y++)
                 {
                     dst[((y * w * 4) + col) + c] = (byte)(sum / div);
-                    sum += src[((clamp[y + radius + radius + 1] * w * 4) + col) + c]
-                         - src[((clamp[y + radius] * w * 4) + col) + c];
+                    sum -= src[((Math.Clamp(y - radius, 0, h - 1) * w * 4) + col) + c];
+                    sum += src[((Math.Clamp(y + radius + 1, 0, h - 1) * w * 4) + col) + c];
                 }
             }
         }

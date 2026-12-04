@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using Point = System.Windows.Point;
@@ -82,6 +83,13 @@ public sealed class FrostedGlassLayer : FrameworkElement
             _host.LocationChanged += OnHostGeometryChanged;
             _host.SizeChanged += OnHostGeometryChanged;
         }
+
+        // Accessibility preferences are handled by the material itself, the same way
+        // Glisse folds reduced transparency and increased contrast into its glass:
+        // when the user turns transparency effects off (or runs high contrast), the
+        // surface becomes a solid theme panel instead of sampling the wallpaper.
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         InvalidateVisual();
     }
 
@@ -93,6 +101,8 @@ public sealed class FrostedGlassLayer : FrameworkElement
             _host.SizeChanged -= OnHostGeometryChanged;
             _host = null;
         }
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         _refreshTimer?.Stop();
         _refreshTimer = null;
         _lastSampleKey = null;
@@ -100,6 +110,18 @@ public sealed class FrostedGlassLayer : FrameworkElement
     }
 
     private void OnHostGeometryChanged(object? sender, EventArgs e) => InvalidateVisual();
+
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        GlassPreferences.Invalidate();
+        InvalidateVisual();
+    }
+
+    private void OnSystemParametersChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SystemParameters.HighContrast) or nameof(SystemParameters.ClientAreaAnimation))
+            InvalidateVisual();
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -123,9 +145,12 @@ public sealed class FrostedGlassLayer : FrameworkElement
         clip.Freeze();
         dc.PushClip(clip);
 
-        var sampled = TryDrawSampledBackdrop(dc, rect, w, h);
+        // Reduced transparency / high contrast: never sample the wallpaper and never
+        // add decorative light, just an opaque theme surface the content can sit on.
+        var reduced = GlassPreferences.ReducedTransparency;
+        var sampled = !reduced && TryDrawSampledBackdrop(dc, rect, w, h);
         if (!sampled)
-            DrawFallbackBody(dc, rect, tint, dark, w, h);
+            DrawFallbackBody(dc, rect, tint, dark, w, h, reduced);
 
         if (sampled)
         {
@@ -136,12 +161,15 @@ public sealed class FrostedGlassLayer : FrameworkElement
             dc.DrawRectangle(tintLayer, null, rect);
         }
 
-        // Very light legibility gradient: a full settings page needs a slightly denser
-        // lower half, but it must never turn the glass back into an opaque panel.
-        DrawLegibilityScrim(dc, rect, dark);
+        if (!reduced)
+        {
+            // Very light legibility gradient: a full settings page needs a slightly denser
+            // lower half, but it must never turn the glass back into an opaque panel.
+            DrawLegibilityScrim(dc, rect, dark);
 
-        // 1px inner rim + broad top sheen are what make the edge read as liquid glass.
-        DrawSpecularEdge(dc, rect, radius, dark);
+            // 1px inner rim + broad top sheen are what make the edge read as liquid glass.
+            DrawSpecularEdge(dc, rect, radius, dark);
+        }
 
         dc.Pop();
 
@@ -248,11 +276,19 @@ public sealed class FrostedGlassLayer : FrameworkElement
         _refreshTimer.Start();
     }
 
-    private void DrawFallbackBody(DrawingContext dc, Rect rect, Color tint, bool dark, double w, double h)
+    private void DrawFallbackBody(
+        DrawingContext dc,
+        Rect rect,
+        Color tint,
+        bool dark,
+        double w,
+        double h,
+        bool opaque)
     {
-        // Restricted sessions may not allow wallpaper sampling: keep a readable,
-        // completely flat tinted fallback with the same rounded shape.
-        var body = new SolidColorBrush(WithAlpha(tint, Alpha((dark ? 0.82 : 0.78) * 255)));
+        // Restricted sessions may not allow wallpaper sampling, and reduced
+        // transparency asks for a solid panel: keep a readable flat tint either way.
+        var body = new SolidColorBrush(WithAlpha(
+            tint, opaque ? (byte)0xFF : Alpha((dark ? 0.82 : 0.78) * 255)));
         body.Freeze();
         var radius = Math.Min(CornerRadius.TopLeft, Math.Min(w, h) * 0.5);
         dc.DrawRoundedRectangle(body, null, rect, radius, radius);
