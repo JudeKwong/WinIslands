@@ -6,14 +6,14 @@
     <atom:link href="https://winislands.judekwong.com/releases.xml" rel="self" type="application/rss+xml" />
     <description>WinIslands 正式版更新说明，与 GitHub Releases 同步。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
-      <title>WinIslands 3.2.2 — 3.2.2</title>
-      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2</link>
-      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
+      <title>WinIslands 3.2.3 — 3.2.3</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.3</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.3</guid>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
       <category>stable</category>
-      <description>WinIslands 3.2.2（正式版 / Stable） 🗂️ 设置结构重排：取消独立的“事件”页，原有选项按用途归入更合适的页面，左侧导航更短、更直观 🌙 新增“勿扰”页：手动勿扰、定时勿扰、当前状态、一键切换、起止时间与白名单集中在一页，打开即可完整看到 🔔 通知页扩展：蓝牙与设备连接、来电与消息检测、断网与磁盘提醒、日历与 RSS 订阅、邮件提醒统一收进“通知”页的可折叠分组 🔊 音量临时提示并入“通用”页，与低电量、充电、键盘提示等瞬时提示集中在一起 🎵 “Cider”并入“歌词”页：启用开关、端口与 API Token 集中在歌词来源下方，不再单独占用一个导航页 🖼️ “媒体信息展示”并入“媒体”页：展示开关、展开页分区、卡片样式与说明文字跟媒体来源放在一起 🧭 “关于”移到设置导航最后，导航项由 15 项精简为 13 项，顺序与右侧页面完全一致 🔍 修复设置搜索框：输入框为空且获得焦点时不再显示“搜索设置…”占位文字，光标不再与提示文字重叠</description>
+      <description>WinIslands 3.2.3（正式版 / Stable） 🪟 工具窗口重新设计为系统原生毛玻璃：模糊交给 Windows 合成器（Windows 11 亚克力 / Windows 10 模糊-behind），移除屏幕采集、折射着色器与壁纸纹理，界面更通透、资源占用更低 🚀 去掉液态玻璃后，窗口打开、拖动、滚动的合成开销明显下降，动画继续按 120 FPS 目标调度 🖼️ 首次打开设置、插件等工具窗口不再闪出 Windows 默认壁纸：窗口显示前先铺不透明中性保护色，确认模糊生效后才切换，任何情况下都不回退到系统壁纸 🎨 保留 24 DIP 圆角、顶部柔光与 1px 内描边；浅色与深色主题分别使用对应的主题底色 🧊 灵动岛保持纯黑外观，不受工具窗口材质变化影响 ⚡ 硬件加速（WPF Tier 1/2/3）下展开、收起、通知、页面切换与歌词滚动仍以 120 FPS 为目标；软件渲染、低功耗模式保持 60 FPS，电池省电与远程桌面为 30 FPS Release 编译 0 错误 排除本机端口占用的 IslandLanAuthTests 后，Windows 1088/1088 测试通过</description>
     </item>
   </channel>
 </rss>
