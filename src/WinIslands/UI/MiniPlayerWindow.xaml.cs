@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -25,6 +25,7 @@ public partial class MiniPlayerWindow : Window
         InitializeComponent();
         _theme.ThemeChanged += (_, _) => ApplyTheme();
         ApplyTheme();
+        ToolWindowBackdrop.Apply(this, GlassSurface, Root, _theme.IsDark);
 
         // 无边框窗口拖动（按钮点击已被按钮自身处理，不会触发拖动）
         MouseLeftButtonDown += (_, e) =>
@@ -41,7 +42,7 @@ public partial class MiniPlayerWindow : Window
     private void ApplyTheme()
     {
         Root.Background = null;
-        var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+        var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
         glassTint.Freeze();
         GlassSurface.TintBrush = glassTint;
         GlassSurface.IsDark = _theme.IsDark;

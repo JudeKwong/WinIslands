@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -72,6 +72,7 @@ public partial class ThemeMarketWindow : Window
         InitializeComponent();
         _theme.Apply(_settings.Current);
         ApplyTheme();
+        ToolWindowBackdrop.Apply(this, GlassSurface, RootBorder, _theme.IsDark);
         Loaded += async (_, _) => await RefreshAsync();
         Closed += (_, _) => _market.Dispose();
     }
@@ -216,7 +217,7 @@ public partial class ThemeMarketWindow : Window
     private void ApplyTheme()
     {
         var dark = _theme.IsDark;
-        var glassTint = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x26) : Color.FromRgb(0xF5, 0xF5, 0xFA));
+        var glassTint = new SolidColorBrush(dark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
         glassTint.Freeze();
         RootBorder.Background = null;
         GlassSurface.TintBrush = glassTint;

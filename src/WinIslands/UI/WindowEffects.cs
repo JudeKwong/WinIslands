@@ -1,4 +1,8 @@
+﻿using System;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Shell;
 using System.Windows.Media;
 using Color = System.Windows.Media.Color;
 using Microsoft.Win32;
@@ -41,6 +45,25 @@ public static class WindowEffects
     // ── DWM ──
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWA_BORDER_COLOR = 34;
+    private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+    private const int DWMWCP_DONOTROUND = 1;
+    private const int DWMWCP_ROUND = 2;
+    // DWMWA_COLOR_NONE: tells DWM not to paint the 1 px window frame at all.
+    private const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
+    private const int DWMSBT_TRANSIENTWINDOW = 3; // acrylic: blurs windows behind, not just the wallpaper
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Margins
+    {
+        public int Left;
+        public int Right;
+        public int Top;
+        public int Bottom;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -56,7 +79,7 @@ public static class WindowEffects
     private static extern bool DeleteObject(IntPtr hObject);
 
     /// <summary>Apply acrylic blur-behind with a tint color.</summary>
-    public static void ApplyAcrylic(IntPtr hwnd, Color tint, double opacity)
+    public static bool ApplyAcrylic(IntPtr hwnd, Color tint, double opacity)
     {
         try
         {
@@ -82,7 +105,7 @@ public static class WindowEffects
             try
             {
                 Marshal.StructureToPtr(accent, data.Data, false);
-                _ = SetWindowCompositionAttribute(hwnd, ref data);
+                return SetWindowCompositionAttribute(hwnd, ref data) != 0;
             }
             finally
             {
@@ -92,6 +115,112 @@ public static class WindowEffects
         catch (Exception ex)
         {
             Services.AppLogger.Warn($"ApplyAcrylic failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Native frosted backdrop for the tool windows (settings, plugins, market...).
+    ///
+    /// Windows 11 22H2+ can hand the whole job to DWM: the window remains an
+    /// ordinary hardware-composited HWND, DWM blurs whatever is behind it on the
+    /// GPU at monitor refresh, and WPF keeps hardware acceleration. No desktop
+    /// capture, snapshot texture, or custom shader is involved.
+    ///
+    /// Returns false when the OS cannot provide the material; callers then try
+    /// the Windows 10 blur-behind fallback, and finally keep an opaque theme
+    /// surface so the system wallpaper is never exposed.
+    /// </summary>
+    public static bool TryEnableSystemBackdrop(Window window)
+    {
+        if (window is null) return false;
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) return false;
+
+        try
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return false;
+
+            // The whole client area becomes "glass": DWM composites the frozen
+            // material behind the WPF content instead of us painting a bitmap.
+            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            if (DwmExtendFrameIntoClientArea(hwnd, ref margins) != 0) return false;
+
+            var backdrop = DWMSBT_TRANSIENTWINDOW;
+            if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int)) != 0)
+                return false;
+
+            var corner = DWMWCP_ROUND;
+            _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Services.AppLogger.Warn($"TryEnableSystemBackdrop failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Ask DWM for the native rounded silhouette independently of the backdrop
+    /// type. Matching the native corner avoids a square wedge between the custom
+    /// window region and the DWM-composited surface.
+    /// </summary>
+    public static bool TryEnableRoundedCorners(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
+
+        try
+        {
+            var corner = DWMWCP_ROUND;
+            return DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int)) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Remove the 1 px DWM frame stroke. Even a borderless window gets a default
+    /// light frame line from DWM on Windows 11; drawn on top of the frosted
+    /// surface it reads as a glowing halo around the silhouette.
+    /// </summary>
+    public static bool SuppressDwmBorder(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
+
+        try
+        {
+            var color = DWMWA_COLOR_NONE;
+            return DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref color, sizeof(int)) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Disable DWM's own rounded-corner arc. Tool windows already clip themselves
+    /// with a larger custom region; letting DWM round again would draw its stroke
+    /// on a different curve than the visible glass edge.
+    /// </summary>
+    public static bool SuppressDwmRounding(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
+
+        try
+        {
+            var corner = DWMWCP_DONOTROUND;
+            return DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int)) == 0;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -116,7 +245,10 @@ public static class WindowEffects
     {
         try
         {
-            var hrgn = CreateRoundRectRgn(x, y, x + width + 1, y + height + 1, Math.Max(1, radius), Math.Max(1, radius));
+            var diameter = Math.Max(1, radius * 2);
+            // CreateRoundRectRgn takes the ellipse WIDTH/HEIGHT, so twice the
+            // corner radius is required for the visible radius to match radius.
+            var hrgn = CreateRoundRectRgn(x, y, x + width + 1, y + height + 1, diameter, diameter);
             if (hrgn == IntPtr.Zero) return;
             if (SetWindowRgn(hwnd, hrgn, true) == 0)
                 DeleteObject(hrgn); // only delete when the system did not take ownership
@@ -125,6 +257,13 @@ public static class WindowEffects
         {
             Services.AppLogger.Warn($"SetRoundedRegion failed: {ex.Message}");
         }
+    }
+
+    /// <summary>Remove a window region (maximized state, or switching to DWM corners).</summary>
+    public static void ClearWindowRegion(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        try { SetWindowRgn(hwnd, IntPtr.Zero, true); } catch { }
     }
 }
 

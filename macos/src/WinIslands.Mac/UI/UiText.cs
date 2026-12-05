@@ -162,15 +162,6 @@ public static class UiText
             "Format: Ctrl+Alt+P, Cmd+Shift+Space; supports ⌘ ⌥ ⌃ ⇧. Leave empty to disable.",
         ["上一首"] = "Previous track",
         ["下一首"] = "Next track",
-        ["默认 Ctrl+Space 可能与输入法切换冲突；可改为 Cmd+Shift+L 等组合。"] =
-            "Default Ctrl+Space may conflict with input method switching; use combos such as Cmd+Shift+L.",
-        ["快速启动器"] = "Quick Launcher",
-        ["启用快速启动器"] = "Enable Quick Launcher",
-        ["启动器内置能力（全部在本机完成，不联网）"] = "Built-in launcher actions (all local, no network)",
-        ["算式求值（如 1+1、sqrt(16)）"] = "Calculator (e.g. 1+1, sqrt(16))",
-        ["单位换算（如 10 km to miles）"] = "Unit conversion (e.g. 10 km to miles)",
-        ["搜索剪贴板文本（只读取本机剪贴板）"] = "Search clipboard text (local clipboard only)",
-        ["切换已开窗口（读取窗口标题可能请求辅助功能权限）"] = "Switch open windows (reading window titles may request accessibility permission)",
         ["插件通过独立进程运行，主程序只读取 stdout 的 JSON 组件输出，不加载第三方代码。组件会显示在展开态底部的胶囊条。"] =
             "Plugins run in separate processes; the app only reads JSON component output from stdout and never loads third-party code. Components appear as capsules at the bottom of the expanded island.",
         ["导入插件包…"] = "Import plugin package…",

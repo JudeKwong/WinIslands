@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using WinIslands.Services;
@@ -19,13 +19,14 @@ public partial class PluginNewWindow : Window
         _onChanged = onChanged;
         InitializeComponent();
         ApplyTheme(dark);
+        ToolWindowBackdrop.Apply(this, GlassSurface, RootBorder, dark);
         TitleText.Text = "新建插件";
         IdBox.Focus();
     }
 
     private void ApplyTheme(bool dark)
     {
-        var bg = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x26) : Color.FromRgb(0xF5, 0xF5, 0xFA));
+        var bg = new SolidColorBrush(dark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
         bg.Freeze();
         var border = new SolidColorBrush(dark
             ? Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)

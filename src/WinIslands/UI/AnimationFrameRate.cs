@@ -5,7 +5,7 @@ namespace WinIslands.UI;
 
 /// <summary>
 /// Resolves a practical animation frame-rate ceiling for the current machine.
-/// High-tier GPUs get 120 FPS; integrated/legacy render tiers stay at 60 FPS.
+/// Any hardware-accelerated render tier (1 and above) requests 120 FPS; software tier 0 stays at 60 FPS.
 /// Low-power mode caps animations at 60 FPS; remote desktop and battery / Battery Saver drop to 30 FPS.
 /// </summary>
 internal static class AnimationFrameRate
@@ -35,7 +35,7 @@ internal static class AnimationFrameRate
     public static void Apply(Timeline timeline, bool lowPowerMode)
         => Timeline.SetDesiredFrameRate(timeline, Current(lowPowerMode));
 
-    internal static int Resolve(int renderTier) => (renderTier >> 16) >= 2 ? HighRefresh : Standard;
+    internal static int Resolve(int renderTier) => (renderTier >> 16) >= 1 ? HighRefresh : Standard;
 
     /// <summary>
     /// Advances a lightweight frame deadline. This prevents 144/165 Hz compositors from

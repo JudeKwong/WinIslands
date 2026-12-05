@@ -44,7 +44,7 @@ public sealed class SettingsMaintenanceTests : IDisposable
         Assert.Equal("en-US", s.Language);
         Assert.Equal(ThemeMode.Auto, s.Theme);
         Assert.False(s.WaveVisualizerEnabled);
-        Assert.True(s.LowPowerMode);
+        Assert.False(s.LowPowerMode);
         Assert.True(s.OnboardingCompleted);
         Assert.Equal(AppSettings.CurrentVersion, s.Version);
         Assert.True(s.Components.TimeWhenIdle);

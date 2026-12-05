@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,9 +12,9 @@
     <RootNamespace>WinIslands</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\winislands.ico</ApplicationIcon>
-    <Version>3.2.3-beta2</Version>
+    <Version>3.2.3</Version>
     <AssemblyVersion>3.2.3.0</AssemblyVersion>
-    <InformationalVersion>3.2.3-beta2</InformationalVersion>
+    <InformationalVersion>3.2.3</InformationalVersion>
     <FileVersion>3.2.3.0</FileVersion>
     <Authors>WinIslands</Authors>
     <Product>WinIslands</Product>

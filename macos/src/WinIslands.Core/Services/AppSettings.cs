@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using System.IO;
@@ -147,12 +147,6 @@ public sealed class AppSettings
     public string HotkeyNext { get; set; } = "Ctrl+Alt+Right";
     public string HotkeyPrev { get; set; } = "Ctrl+Alt+Left";
     public string HotkeyExpand { get; set; } = "Ctrl+Alt+Space";
-    public string HotkeyLauncher { get; set; } = "Ctrl+Space";          // 快速启动器（注意：Ctrl+Space 与中文输入法切换键冲突时可改其它组合）
-    public bool QuickLauncherEnabled { get; set; } = true;              // 快速启动器开关
-    public bool LauncherCalculatorEnabled { get; set; } = true;         // 启动器：算式求值（纯本地）
-    public bool LauncherUnitConvertEnabled { get; set; } = true;        // 启动器：单位换算（纯本地）
-    public bool LauncherClipboardEnabled { get; set; } = true;          // 启动器：搜索剪贴板文本（只读取、不上传）
-    public bool LauncherWindowSwitchEnabled { get; set; } = true;       // 启动器：切换到已开窗口（首次使用可能请求辅助功能权限）
     public int LowBatteryThreshold { get; set; } = 20;             // 低电量提醒阈值（%）
     public bool LowBatteryPersistentEnabled { get; set; } = true;   // 1.2.4 低电量常驻指示（右上角电量胶囊，常驻不反复弹通知）
     public bool ChargedNotifyEnabled { get; set; } = true;          // 充电完成提醒：连接电源且电量达到阈值时弹一次

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using WinIslands.Diagnostics;
@@ -22,6 +22,7 @@ public partial class MediaSourceCheckWindow : Window
         _theme = theme;
         InitializeComponent();
         ApplyPalette();
+        ToolWindowBackdrop.Apply(this, Frosted, Root, _theme.IsDark);
         SourceInitialized += (_, _) =>
         {
             try
@@ -50,7 +51,7 @@ public partial class MediaSourceCheckWindow : Window
         Resources["CheckBgBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC), 0xFF);
         if (Frosted is not null)
         {
-            var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+            var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
             glassTint.Freeze();
             Frosted.TintBrush = glassTint;
             Frosted.IsDark = _theme.IsDark;

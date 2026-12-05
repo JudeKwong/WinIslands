@@ -294,43 +294,6 @@ public sealed class MacOS11CompatibilityTests
         Assert.Contains("macOS", development);
     }
 
-    [Fact]
-    public void QuickLauncher_SupportsClipboardSearchAndWindowSwitchingOnMacOS11()
-    {
-        var launcher = ReadMac("src", "WinIslands.Mac", "Views", "QuickLauncherWindow.axaml.cs");
-        Assert.Contains("RowKind.ClipboardText", launcher, StringComparison.Ordinal);
-        Assert.Contains("RowKind.SwitchWindow", launcher, StringComparison.Ordinal);
-        Assert.Contains("MacWindowSwitchService.ListAsync", launcher, StringComparison.Ordinal);
-        Assert.Contains("MacWindowSwitchService.ActivateAsync", launcher, StringComparison.Ordinal);
-        Assert.Contains("EnsureClipboard", launcher, StringComparison.Ordinal);
-        Assert.Contains("TryGetTextAsync", launcher, StringComparison.Ordinal);
-
-        var service = ReadMac("src", "WinIslands.Mac", "Services", "MacWindowSwitchService.cs");
-        Assert.Contains("\"/usr/bin/osascript\"", service, StringComparison.Ordinal);
-        Assert.Contains("lsappinfo", service, StringComparison.Ordinal);
-        Assert.Contains("OperatingSystem.IsMacOS()", service, StringComparison.Ordinal);
-        Assert.Contains("WaitForExitAsync", service, StringComparison.Ordinal);
-        // 子进程必须异步等待，不能阻塞 UI 线程。
-        Assert.DoesNotContain(".WaitForExit()", service, StringComparison.Ordinal);
-        // macOS 12+ 专属 API 不得出现在 macOS 构建。
-        foreach (var banned in new[] { "ScreenCaptureKit", "SMAppService", "SCShareableContent", "NSWorkspace.OpenConfiguration" })
-            Assert.DoesNotContain(banned, service, StringComparison.Ordinal);
-
-        var settings = ReadMac("src", "WinIslands.Core", "Services", "AppSettings.cs");
-        foreach (var prop in new[]
-                 {
-                     "LauncherCalculatorEnabled", "LauncherUnitConvertEnabled",
-                     "LauncherClipboardEnabled", "LauncherWindowSwitchEnabled",
-                 })
-            Assert.Contains(prop, settings, StringComparison.Ordinal);
-
-        var settingsXaml = ReadMac("src", "WinIslands.Mac", "Views", "SettingsWindow.axaml");
-        Assert.Contains("LauncherClipboardBox", settingsXaml, StringComparison.Ordinal);
-        Assert.Contains("LauncherWindowSwitchBox", settingsXaml, StringComparison.Ordinal);
-
-        var docs = ReadRepo("docs", "FEATURE_PARITY.md");
-        Assert.Contains("窗口/应用切换", docs, StringComparison.Ordinal);
-    }
 
     [Fact]
     public void IslandHotPaths_AvoidBlockingIoOnUiThread()

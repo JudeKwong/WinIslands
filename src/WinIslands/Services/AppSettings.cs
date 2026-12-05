@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using System.IO;
@@ -82,7 +82,7 @@ public sealed class IslandPairedDevice
 /// <summary>Persisted user configuration. JSON at %APPDATA%\WinIslands\settings.json.</summary>
 public sealed class AppSettings
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -142,7 +142,7 @@ public sealed class AppSettings
     // -- 动效与性能（33 动效皮肤 / 37 低功耗模式）--
     public string AnimationStyle { get; set; } = "Spring";   // Spring | Soft | Elastic | Fade（动效皮肤）
     public int IslandAnimationDuration { get; set; } = 700;  // 展开/收起动画时长（毫秒，300~1400，越大越丝滑）
-    public bool LowPowerMode { get; set; } = true;           // 低功耗模式：降低帧率上限、简化动画（默认开启更轻量）
+    public bool LowPowerMode { get; set; } = false;       // Low-power mode: cap animation at 60 FPS (opt-in; 120 FPS by default)
 
     // -- 全局快捷键（自定义组合键，格式如 Ctrl+Alt+I；35 全局快捷键大全）--
     public string HotkeyToggleVisible { get; set; } = "Ctrl+Alt+I";
@@ -150,8 +150,6 @@ public sealed class AppSettings
     public string HotkeyNext { get; set; } = "Ctrl+Alt+Right";
     public string HotkeyPrev { get; set; } = "Ctrl+Alt+Left";
     public string HotkeyExpand { get; set; } = "Ctrl+Alt+Space";
-    public string HotkeyLauncher { get; set; } = "Ctrl+Space";          // 快速启动器（注意：Ctrl+Space 与中文输入法切换键冲突时可改其它组合）
-    public bool QuickLauncherEnabled { get; set; } = true;              // 快速启动器开关
     public int LowBatteryThreshold { get; set; } = 20;             // 低电量提醒阈值（%）
     public bool LowBatteryPersistentEnabled { get; set; } = true;   // 1.2.4 低电量常驻指示（右上角电量胶囊，常驻不反复弹通知）
     public bool ChargedNotifyEnabled { get; set; } = true;          // 充电完成提醒：连接电源且电量达到阈值时弹一次
@@ -286,11 +284,6 @@ public sealed class AppSettings
     public string MqttBaseTopic { get; set; } = "winislands";
     public bool HomeAssistantDiscoveryEnabled { get; set; } = true;
 
-    // ── 启动器增强 ──
-    public bool LauncherCalculatorEnabled { get; set; } = true;
-    public bool LauncherUnitConvertEnabled { get; set; } = true;
-    public bool LauncherWindowSwitchEnabled { get; set; } = true;
-    public bool LauncherClipboardEnabled { get; set; } = true;
 
     // ── 主题市场 ──
     public string ThemeMarketUrl { get; set; } = "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/themes/index.json";
@@ -534,6 +527,20 @@ public sealed class AppSettings
         return true;
     }
 
+    /// <summary>
+    /// Settings version 9 -> 10: stop forcing the legacy lightweight profile.
+    /// Earlier builds enabled low-power mode by default, which silently capped
+    /// every animation at 60 FPS. High-refresh animation is now the default;
+    /// users can still opt back into low-power mode from Settings.
+    /// </summary>
+    internal static bool ApplyHighRefreshDefaultsV10(AppSettings s)
+    {
+        if (s.Version >= 10) return false;
+        s.LowPowerMode = false;
+        s.Version = 10;
+        return true;
+    }
+
     /// <summary>判定组件是否仍是 3.1.2 及以前的默认组合（用于安全迁移）。</summary>
     private static bool LooksLikeLegacyComponentDefaults(ComponentFlags c) =>
         c.TimeWhenIdle && !c.TimeWhenPlaying
@@ -671,6 +678,8 @@ public sealed class SettingsService
                     migrated |= AppSettings.ApplyOnboardingV8(loaded);
                     // 3.2：天气增强、局域网配对、Webhook/MQTT 与启动器/市场设置
                     migrated |= AppSettings.ApplyIntegrationsV9(loaded);
+                    // 3.2.3-beta13: high-refresh defaults (120 FPS on hardware acceleration)
+                    migrated |= AppSettings.ApplyHighRefreshDefaultsV10(loaded);
                     if (migrated)
                     {
                         AppLogger.Info("Settings migrated: lean components + Daozai black skin");

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -42,6 +42,7 @@ public partial class PluginConfigWindow : Window
         _onChanged = onChanged;
         InitializeComponent();
         ApplyTheme(theme.IsDark);
+        ToolWindowBackdrop.Apply(this, GlassSurface, RootBorder, theme.IsDark);
         TitleText.Text = manifest.Name + " · 参数";
         SubtitleText.Text = manifest.Id;
         BuildFields();
@@ -210,7 +211,7 @@ public partial class PluginConfigWindow : Window
 
     private void ApplyTheme(bool dark)
     {
-        var bg = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x26) : Color.FromRgb(0xF5, 0xF5, 0xFA));
+        var bg = new SolidColorBrush(dark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
         bg.Freeze();
         var border = new SolidColorBrush(dark
             ? Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)

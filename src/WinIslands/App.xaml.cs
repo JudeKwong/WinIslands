@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -36,9 +36,9 @@ public partial class App : Application
     private SystemNotificationMonitor? _systemNotifications;
     private NetworkStatusMonitor? _network;
     private GlobalHotkeyService? _hotkeys;
-    private QuickLauncherWindow? _launcher;
     private PluginService? _plugins;
     private PluginManagerWindow? _pluginManager;
+    private SettingsWindow? _settingsWindow;
     private IslandApiServer? _islandApi;
     private MediaAppRegistry? _mediaApps;
     private FullScreenMonitor? _fullScreenMonitor;
@@ -84,6 +84,10 @@ public partial class App : Application
         public int Bottom;
     }
 
+    private static bool WantsSettings(string[] args) =>
+        args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)
+                   || a.Equals("-s", StringComparison.OrdinalIgnoreCase));
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -101,6 +105,11 @@ public partial class App : Application
         // 窗口创建前强制 PerMonitorV2，避免启动瞬间按系统缩放渲染导致文字先大后恢复正常
         try { SetProcessDpiAwarenessContext(DpiAwarenessPerMonitorV2); }
         catch { /* manifest 已声明，忽略 */ }
+
+        // Tool windows are ordinary, non-layered HWNDs composited by DWM;
+        // keep WPF on the default hardware render tier.
+        System.Windows.Media.RenderOptions.ProcessRenderMode =
+            System.Windows.Interop.RenderMode.Default;
 
         // 3.1.8 可访问性：为所有窗口补齐自动化名称，并跟踪最近窗口用于读屏播报
         WinIslands.UI.Accessibility.Register();
@@ -155,6 +164,8 @@ AppPaths.EnsureDirectories();
 
         // ── Single instance ──
         _singleInstance = new SingleInstance();
+        if (WantsSettings(e.Args))
+            _singleInstance.Request = "settings";
         if (!_singleInstance.TryAcquire())
         {
             AppLogger.Info("Another instance is running; signaling show and exiting.");
@@ -163,6 +174,7 @@ AppPaths.EnsureDirectories();
         }
 
         _singleInstance.ShowRequested += (_, _) => Dispatcher.BeginInvoke(() => _vm?.ForceShow());
+        _singleInstance.SettingsRequested += (_, _) => Dispatcher.BeginInvoke(OpenSettings);
 
         // ── UI 健康监测：心跳延迟 / 卡死时写诊断，不打断用户 ──
         _healthMonitor = new AppHealthMonitor(Dispatcher);
@@ -465,12 +477,6 @@ AppPaths.EnsureDirectories();
         {
             if (_vm is not null) _vm.IsExpanded = !_vm.IsExpanded; // 展开/收起
         };
-        // 快速启动器与剪贴板面板按需创建，避免未使用窗口占用启动内存。
-        _hotkeys.LauncherPressed += () => Dispatcher.BeginInvoke(() =>
-        {
-            _launcher ??= new QuickLauncherWindow(_theme, _settings);
-            _launcher.Toggle();
-        });
         _hotkeys.SetEnabled(_settings.Current.GlobalHotkeysEnabled);
 
         // ── Settings changed → re-apply live ──

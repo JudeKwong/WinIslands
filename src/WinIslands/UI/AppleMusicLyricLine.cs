@@ -71,7 +71,9 @@ public sealed class AppleMusicLyricLine : System.Windows.Controls.Control
     }
 
     private readonly List<WordBox> _boxes = new();
-    private readonly DispatcherTimer _timer;
+    private bool _renderingSubscribed;
+    private double _nextFrameTime;
+    private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private bool _layoutDirty = true;
     private double _layoutWidth = double.NaN;
     private double _desiredHeight;
@@ -85,11 +87,9 @@ public sealed class AppleMusicLyricLine : System.Windows.Controls.Control
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-        _timer.Tick += OnTick;
         Loaded += (_, _) => UpdateTimerState();
-        Unloaded += (_, _) => _timer.Stop();
-        IsVisibleChanged += (_, _) => { if (!IsVisible) _timer.Stop(); else UpdateTimerState(); };
+        Unloaded += (_, _) => StopAnimation();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopAnimation(); else UpdateTimerState(); };
     }
 
     public IReadOnlyList<TtmlWord>? Words
@@ -172,7 +172,7 @@ public sealed class AppleMusicLyricLine : System.Windows.Controls.Control
     {
         if (!IsLoaded || !IsVisible || !IsPlaying || IsEmpty || Words is not { Count: > 0 } words)
         {
-            _timer.Stop();
+            StopAnimation();
             return;
         }
 
@@ -182,27 +182,47 @@ public sealed class AppleMusicLyricLine : System.Windows.Controls.Control
         // ?? 0.4s ??????????????????????????
         if (pos >= first - 0.4 && pos <= last + 0.05)
         {
-            if (!_timer.IsEnabled) _timer.Start();
+            StartAnimation();
         }
         else
         {
-            _timer.Stop();
+            StopAnimation();
         }
     }
 
-    private void OnTick(object? sender, EventArgs e)
+    /// <summary>CompositionTarget.Rendering 订阅：跟随显示器刷新率（上限 120 FPS，低功耗 60 FPS）。</summary>
+    private void StartAnimation()
+    {
+        if (_renderingSubscribed) return;
+        _renderingSubscribed = true;
+        _nextFrameTime = 0;
+        CompositionTarget.Rendering += OnRenderingFrame;
+    }
+
+    private void StopAnimation()
+    {
+        if (!_renderingSubscribed) return;
+        _renderingSubscribed = false;
+        CompositionTarget.Rendering -= OnRenderingFrame;
+    }
+
+    private void OnRenderingFrame(object? sender, EventArgs e)
     {
         if (!IsPlaying || !IsVisible)
         {
-            _timer.Stop();
+            StopAnimation();
             return;
         }
+        var now = (double)_frameClock.ElapsedTicks / Stopwatch.Frequency;
+        if (!AnimationFrameRate.ShouldProcessFrame(
+                now, ref _nextFrameTime, AnimationFrameRate.Current(LyricEmphasis.LowPowerModeOverride)))
+            return;
 
         var elapsed = (Stopwatch.GetTimestamp() - _baseTicks) / (double)Stopwatch.Frequency;
         if (elapsed > StallStopSeconds)
         {
             // ???????????????????????????
-            _timer.Stop();
+            StopAnimation();
             InvalidateVisual();
             return;
         }
@@ -210,18 +230,18 @@ public sealed class AppleMusicLyricLine : System.Windows.Controls.Control
         var pos = _basePosition + Math.Min(Math.Max(0.0, elapsed), WallClockLeadCap);
         if (Words is { Count: > 0 } words)
         {
-            if (pos < words[0].BeginSec - 0.05 || pos >= words[^1].EndSec) _timer.Stop();
+            if (pos < words[0].BeginSec - 0.05 || pos >= words[^1].EndSec) StopAnimation();
         }
         else
         {
-            _timer.Stop();
+            StopAnimation();
         }
         InvalidateVisual();
     }
 
     private double RenderPosition()
     {
-        if (!_timer.IsEnabled) return _basePosition;
+        if (!_renderingSubscribed) return _basePosition;
         var elapsed = (Stopwatch.GetTimestamp() - _baseTicks) / (double)Stopwatch.Frequency;
         return _basePosition + Math.Min(Math.Max(0.0, elapsed), WallClockLeadCap);
     }

@@ -1,40 +1,242 @@
-# WinIslands 更新日志
+﻿# WinIslands 更新日志
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
-## WinIslands 3.2.3 Beta 2（测试版 / Beta）
+## WinIslands 3.2.3（正式版 / Stable）
 ### 更新内容
 
-- 🧊 重新设计的液态玻璃材质：设置、首次引导、插件管理、插件市场、主题市场、插件配置、快捷启动器、迷你播放器和媒体源检查窗口统一采用通透玻璃表面
-- 🔍 玻璃材质包含 10px 壁纸模糊、低频噪声折射、主题着色、饱和度增强、1px 渐变内高光与顶部光泽，背景会随壁纸和系统主题变化
-- 🪞 修正玻璃采样：模糊的滑动窗口此前会把纹理拉向窗口左上角的暗色背景，导致玻璃整体发灰、失去通透感；现在颜色与明暗都会如实跟随壁纸
-- 🔭 折射改为镜片式分布：面板中部保持轻微弯曲，靠近边缘的 44px 内逐渐增强，既保留玻璃厚度感，也不会把壁纸扭成哈哈镜
-- ♿ 遵循系统无障碍设置：关闭 Windows「透明效果」或开启高对比度时，玻璃自动降级为不透明主题面板，并实时响应设置变化
-- 🪟 玻璃层不参与鼠标命中测试，所有按钮、输入框和列表的点击区域保持原样；拖动或缩放窗口时使用缓存节流，避免逐帧重绘；大尺寸壁纸按 2048 宽解码，控制内存占用
-- ⚫ 灵动岛紧凑态与展开态继续保持纯黑外观，不叠加玻璃材质；歌词悬浮窗与全屏封面同样保持原有深色样式
-- 🎨 深色与浅色主题分别提供对应的玻璃着色和可读性蒙层，文字、图标与分隔线保持足够对比度
+- 🪟 工具窗口重新设计为系统原生毛玻璃：模糊交给 Windows 合成器（Windows 11 亚克力 / Windows 10 模糊-behind），移除屏幕采集、折射着色器与壁纸纹理，界面更通透、资源占用更低
+- 🚀 去掉液态玻璃后，窗口打开、拖动、滚动的合成开销明显下降，动画继续按 120 FPS 目标调度
+- 🖼️ 首次打开设置、插件等工具窗口不再闪出 Windows 默认壁纸：窗口显示前先铺不透明中性保护色，确认模糊生效后才切换，任何情况下都不回退到系统壁纸
+- 🎨 保留 24 DIP 圆角、顶部柔光与 1px 内描边；浅色与深色主题分别使用对应的主题底色
+- 🧊 灵动岛保持纯黑外观，不受工具窗口材质变化影响
+- ⚡ 硬件加速（WPF Tier 1/2/3）下展开、收起、通知、页面切换与歌词滚动仍以 120 FPS 为目标；软件渲染、低功耗模式保持 60 FPS，电池省电与远程桌面为 30 FPS
 
 ### 校验
 
-- Debug / Release 编译 0 错误；单元测试 1121/1124 通过，3 个失败为本机 HttpListener 环境限制的既有用例
-- 使用合成壁纸离线渲染玻璃纹理，逐项校验模糊亮度、折射分布、主题着色与面板文字可读性
+- Release 编译 0 错误
+- 排除本机端口占用的 IslandLanAuthTests 后，Windows 1088/1088 测试通过
+- 独立实例冒烟：设置窗口亚克力生效，首帧不含壁纸纹理
 
-## WinIslands 3.2.3 Beta 2 (Beta)
+## WinIslands 3.2.3 (Stable)
 ### What's New
 
-- 🧊 Redesigned liquid-glass material across Settings, onboarding, plugin manager, plugin market, theme market, plugin configuration, quick launcher, mini player and media-source check windows
-- 🔍 The surface combines a 10px wallpaper blur, low-frequency refractive distortion, theme tinting, vibrancy, a 1px gradient inner rim and a soft top sheen, and follows wallpaper and system-theme changes
-- 🪞 Fixed backdrop sampling: the blur's sliding window used to drag every texture towards the dark top-left padding, which greyed out the whole pane and killed the sense of depth; the glass now keeps the wallpaper's true colour and brightness
-- 🔭 Refraction follows a lens profile: a gentle bend in the middle of the pane, ramping up to full strength within 44px of the rim, so the glass reads thick without warping the wallpaper
-- ♿ System accessibility preferences are honoured: turning Windows transparency effects off or enabling high contrast swaps the material for an opaque theme panel, live
-- 🪟 The glass layer is hit-test transparent, so every button, input and list keeps its original click target; backdrop sampling is throttled during drag and resize, and large wallpapers are decoded at a bounded width to keep memory use in check
-- ⚫ The compact and expanded island keep their solid black look with no glass layer; the lyric overlay and full-screen cover also keep their existing dark styling
-- 🎨 Light and dark themes get separate tint and legibility layers so text, icons and dividers stay readable
+- 🪟 Tool windows are redesigned around native system blur: the blur is handed to the Windows compositor (Windows 11 acrylic / Windows 10 blur-behind), and screen capture, refraction shaders and wallpaper textures are removed, so the UI looks cleaner and uses fewer resources
+- 🚀 With the layered glass removed, opening, dragging and scrolling windows costs far less compositing work, while animations keep their 120 FPS target
+- 🖼️ Settings, plugin and other tool windows no longer flash the Windows desktop wallpaper on first open: an opaque neutral guard colour is painted before the window appears and only swapped once blur is confirmed, with no fallback to the system wallpaper in any case
+- 🎨 A 24 DIP corner radius, a soft top highlight and a 1 px inner stroke are kept; light and dark themes use their own base colours
+- 🧊 The island itself stays pure black and is unaffected by the tool-window material change
+- ⚡ With hardware acceleration (WPF Tier 1/2/3), expand, collapse, notifications, page switching and lyric scrolling still target 120 FPS; software rendering and low-power mode stay at 60 FPS, battery saver and Remote Desktop at 30 FPS
+
+### Verification
+
+- Release build completed with 0 errors
+- 1088/1088 Windows tests passed after excluding IslandLanAuthTests, which need the local port
+- Isolated smoke test: acrylic active on the settings window, first frame contains no wallpaper texture
+
+
+## WinIslands 3.2.3 Beta 13（测试版 / Beta）
+### 更新内容
+
+- 🎨 玻璃观感回到用户认可的 Beta 9 版本：恢复该版本的折射强度、边缘唇线、体内磨砂与高光层次，工具窗口重新通透、有厚度
+- 🪟 修复首次打开设置 / 插件等工具窗口时闪出 Windows 默认壁纸：窗口显示前先铺不透明中性保护底色，首帧同步抓取真实桌面，抓屏不可用时也不会回退系统壁纸
+- ⚡ 动画目标帧率提升至 120 FPS：硬件加速（WPF Tier 1/2/3）下展开、收起、通知、页面切换与涟漪统一按 120 FPS 调度；软件渲染保持 60 FPS
+- 🎵 歌词滚动与逐词卡拉 OK 改为渲染帧驱动，跟随显示器刷新率（上限 120 FPS），滚动和高亮扫过更顺滑，低功耗模式仍限制 60 FPS
+- 🚀 玻璃合成间隔收紧到 8.33 ms，配合首帧预热与纹理预算，减少掉帧和卡顿
+- 🔋 安装后默认关闭低功耗限制，旧配置升级时自动解除，避免高刷屏被限制在低帧率
+
+### 校验
+
+- Release 编译 0 错误
+- 排除本机端口占用的 IslandLanAuthTests 后，Windows 1088/1088 测试通过
+- 离线玻璃渲染对比 Beta 9：平均像素差 0.450，差异大于 4 的像素仅 0.78%，观感一致
+- 首帧自检：同步抓屏成功时首帧即含真实桌面；抓屏不可用时使用中性底色，无壁纸闪出
+
+## WinIslands 3.2.3 Beta 12（测试版 / Beta）
+### 更新内容
+
+- 💧 重新设计液态玻璃：按圆角法线模型重写像素着色器，边缘沿圆角方向弯曲背景，肩部折射更自然
+- 🔍 玻璃体改为全分辨率盒式磨砂，只保留大致色块与明暗层次，不再出现像素块或稀疏采样重影
+- 🌈 色散只出现在真正发生折射的边缘肩部，中心保持干净
+- ✨ 重做抛光唇线与方向高光，暗部加入厚度阴影，玻璃更有体积感
+- ⚡ 磨砂改用滑动窗口，半径增大不再增加 CPU 成本；GPU 仍为 ps_3_0 硬件路径，保持 WPF Tier 2
+- 🧹 移除旧的重度 CPU 模糊与多重高光叠加，降低每帧合成压力
+
+### 校验
+
+- Release 编译 0 错误
+- 排除本机端口占用的 IslandLanAuthTests 后，Windows 1087/1087 测试通过
+- 离线 GPU 探针（OpenGL 3.3 硬件）验证：圆角边缘折射、体内磨砂、无窗外光晕
+
+## WinIslands 3.2.3 Beta 11（测试版 / Beta）
+### 更新内容
+
+- 🌟 修复工具窗口外圈的光晕：关闭 DWM 自带的 1px 边框与 8 DIP 圆角弧线，只保留 24 DIP 自定义圆角，消除双重轮廓造成的白圈
+- ✨ 调低玻璃边缘肩部高光与边缘溢色，窗口边缘不再泛出彩色亮边
+- ⚡ 像素着色器精简为 5 次纹理采样（原约 9 次），删除溢色、色散与多重高光叠加，GPU 单帧开销明显下降
+- 🚀 抓屏刷新间隔放宽至约 9Hz，模糊由 3 轮减为 2 轮，实时纹理预算由 160 万像素降至 70 万像素，背景跟随更省资源
+- 🧠 修复玻璃层重复绘制与重复着色器常量上传，同一帧只绘制一次带色玻璃，减少 WPF 合成压力
+- 🖥 保持硬件加速：WPF Tier 2、ps_3_0 着色器直通 GPU，窗口仍为非分层硬件合成路径
+
+### 校验
+
+- Release 编译 0 错误
+- 排除本机端口占用的 IslandLanAuthTests 后，Windows 1086/1086 测试通过
+- 离线玻璃渲染自检：GPU 着色器可用，外圈无白边或彩色光晕
+
+## WinIslands 3.2.3 Beta 10（测试版 / Beta）
+### 更新内容
+
+- 🪟 窗口圆角整体加强到 24 DIP，并修正原生窗口区域计算，设置、插件、主题市场等工具窗口的圆角更明显、更稳定
+- 🌫 加强毛玻璃背景模糊：只保留大致色块与明暗层次，背景细节不再清晰可辨，文字对比度同步调整
+- ⚡ 工具窗口改为普通非分层窗口并显式使用硬件渲染模式，减少整窗逐帧上传，拖动与滚动更流畅
+- 🖼 修复打开设置窗口时闪出 Windows 默认壁纸的问题：首帧采集未就绪时改用系统亚克力与中性底色，不再回退系统壁纸
+
+### 校验
+
+- Release 编译 0 错误
+- 排除本机端口占用的 IslandLanAuthTests 后，Windows 1086/1086 测试通过
+- 离线玻璃渲染自检：模糊后仅保留色块与明暗，圆角清晰
+
+## WinIslands 3.2.3 Beta 9（测试版 / Beta）
+### 更新内容
+
+- 🗑 移除 Ctrl+Space 快速启动器/搜索框，不再注册该全局热键
+- 🧹 删除启动器相关的计算、单位换算、窗口切换与剪贴板入口，以及设置页残留选项
+- 🍎 macOS 端同步删除对应窗口、托盘入口与设置项，保持两端功能一致
+- 📄 更新 README 与功能对照文档，不再宣传已删除的启动器功能
+
+### 校验
+
+- Windows / macOS Debug 编译均为 0 错误
+- 排除本机端口占用的 `IslandLanAuthTests` 后，Windows 1086/1086、macOS 347/347 测试通过
+
+## WinIslands 3.2.3 Beta 6（测试版 / Beta）
+### 更新内容
+
+- ⚡ 液态玻璃改为 GPU 着色器渲染：模糊、圆角折射、边缘色散、着色与边光合并为一次像素着色器处理，不再用 CPU 逐像素运算
+- 🚀 工具窗口拖动、缩放以及背景变化时，玻璃跟随更及时，采样刷新由约 10Hz 提升至约 18Hz
+- 🧠 CPU 端只保留桌面画面的轻量裁剪与拷贝；显卡不可用或系统处于软件渲染时自动回退到原有 CPU 管线
+- 🎛 玻璃观感保持不变：中心通透、边缘聚拢窗外景物，边光、色散与圆角参数沿用上一版
+- ⚫ 灵动岛收起态、展开态、歌词悬浮窗与全屏封面保持纯黑样式
+
+### 校验
+
+- Debug / Release 编译均为 0 错误
+- 着色器源码单独放在 `UI/Shaders/LiquidGlass.fx`，由 `build/compile-shader.ps1` 生成 `LiquidGlass.ps`（ps_3_0，3032 字节），已核对一致
+
+## WinIslands 3.2.3 Beta 6 (Beta)
+### What's New
+
+- ⚡ Liquid glass now renders through a GPU pixel shader: blur, rounded refraction, edge dispersion, tinting and the lit rim are combined into a single shader pass instead of per-pixel CPU loops
+- 🚀 Glass follows window drags, resizes and backdrop changes far more smoothly; sampling refresh moves from about 10 Hz to about 18 Hz
+- 🧠 The CPU only performs a light desktop crop and copy; machines without a usable GPU or running in software rendering automatically fall back to the previous CPU pipeline
+- 🎛 The look is unchanged: a clear centre, the scene gathered at the rim, with the same edge light, dispersion and corner parameters
+- ⚫ The island (compact and expanded), lyrics overlay and full-screen cover keep their pure-black styling
+
+### Checks
+
+- Debug / Release builds finish with 0 errors
+- Shader source now lives in `UI/Shaders/LiquidGlass.fx` and is compiled to `LiquidGlass.ps` by `build/compile-shader.ps1` (ps_3_0, 3032 bytes); both were verified in sync
+
+## WinIslands 3.2.3 Beta 5（测试版 / Beta）
+### 更新内容
+
+- 🧊 工具窗口玻璃重新设计：恢复对桌面与壁纸的实时采样，玻璃不再是一层平灰色底
+- 🔭 圆角位置按距离场弯曲背景，窗外景物在边缘处被聚拢进来，形成真实的厚玻璃弯折
+- 💡 去掉外层阴影留白，窗口轮廓与系统圆角对齐，四个角不再出现方形缝隙
+- 🪟 统一所有弹窗与工具窗口的玻璃圆角为 10px，标题栏与内容区合成同一张玻璃
+- ⚡ 提高实时采样刷新频率并放大采样尺寸，拖动窗口时玻璃跟随更及时
+- 🧩 Windows 10 没有原生圆角时，用窗口区域裁剪同样保持圆角外形
+- ⚫ 灵动岛收起态、展开态、歌词悬浮窗与全屏封面继续保持纯黑样式
+
+### 校验
+
+- Debug / Release 编译均为 0 错误
+
+## WinIslands 3.2.3 Beta 5 (Beta)
+### What's New
+
+- 🧊 Redesigned glass for tool windows: live desktop/wallpaper sampling is restored, so the surface is no longer a flat grey sheet
+- 🔭 The rounded shoulder bends the backdrop by distance field, pulling the scene outside the window into the rim for a real thick-glass bend
+- 💡 Removed the outer shadow margin so the window silhouette matches the system rounded corners without square gaps
+- 🪟 Unified the glass corner radius to 10px across popups and tool windows, with title bar and content reading as one sheet
+- ⚡ Faster live sampling refresh and a larger sample area, so the glass follows window drags without lag
+- 🧩 On Windows 10, a window region clip reproduces the rounded silhouette
+- ⚫ The island (compact and expanded), lyrics overlay and full-screen cover keep their pure-black styling
+
+### Checks
+
+- Debug / Release builds finish with 0 errors
+## WinIslands 3.2.3 Beta 4（测试版 / Beta）
+### 更新内容
+
+- 🧊 设置页、插件页等窗口的玻璃材质重做：按真实厚玻璃的光学模型实现，中心保持清晰通透，只有边缘参与弯折
+- 🔭 边缘折射改为向轮廓外取样，圆角斜面会把窗外的壁纸聚拢进玻璃边缘，形成连续弯折，而不是模糊色块
+- 💡 重新标定边光：只保留受光侧一条细亮边与背光侧的微弱反光，去掉覆盖整面的白色高光，不再发蓝、发灰
+- 🪟 降低主体着色与饱和度，并加入轻微可读性压暗：壁纸的纹理与颜色能直接透出来，长段文字仍然清楚
+- 🧩 统一各弹窗、工具窗口的玻璃圆角与强度，标题栏和内容区连成同一张玻璃
+- ⚡ 修正折射采样边距：中间纹理从约 2740×2740 降到约 990×990，设置窗口打开和拖动不再长时间卡顿
+- ⚫ 灵动岛收起态、展开态与歌词悬浮窗保持原有纯黑样式，不参与玻璃效果
+
+### 校验
+
+- Debug / Release 编译均为 0 错误
+- 真实系统壁纸 + 彩色条纹测试：中心通透，边缘能看到条纹弯折与轻微色散，圆角轮廓完整
+- 使用独立测试实例实测设置窗口的打开与截图，未影响正在运行的正式版
+
+## WinIslands 3.2.3 Beta 4 (Beta)
+### What's New
+
+- 🧊 Retuned the glass on the settings, plugin and tool windows with a real thick-glass optical model: the centre stays clear and only the rim bends the backdrop
+- 🔭 The rim now samples outward past the outline, so the rounded shoulder gathers the wallpaper from beyond the window into a continuous bend instead of a soft colour block
+- 💡 Recalibrated the edge light: a single fine lit rim on the source side plus a faint counter-catch on the shaded side, with the full-surface white wash removed
+- 🪟 Lower body tint and saturation with a light readability shade: the wallpaper texture and colour show straight through while long text stays legible
+- 🧩 Unified corner radius and strength across popups and tool windows so the title bar and content read as one sheet of glass
+- ⚡ Fixed the refraction sampling margin: the intermediate texture drops from about 2740×2740 to about 990×990, so the settings window no longer stalls while opening or being dragged
+- ⚫ The island in both compact and expanded states and the lyrics overlay keep their original pure-black styling
+
+### Checks
+
+- Debug / Release builds finish with 0 errors
+- Tested against the real wallpaper and a colour-stripe pattern: clear centre, visible stripe bending and slight dispersion at the rim, intact rounded outline
+- Opened and captured the settings window in an isolated test instance without touching the running stable build
+
+## WinIslands 3.2.3 Beta 3（测试版 / Beta）
+### 更新内容
+
+- 🧊 液态玻璃材质按真实厚玻璃镜片重建：面板中心保持通透，只在圆角斜面区域产生折射，壁纸的图案、颜色与明暗可以直接透出
+- 🔍 背景模糊由 10px 降到 4px，玻璃内部使用统一焦点，不再出现“中心糊、边缘锐”的割裂感
+- 🔭 边缘沿圆角法线向外取样，把玻璃外侧的壁纸聚拢进斜面，形成可见的厚玻璃透镜感，并带少量红蓝分色的棱镜边缘
+- 💡 圆角高光按左上方向光重新计算：朝向光源的边缘更亮，背光侧保留柔和反光，配合 1px 内描边形成清晰的玻璃轮廓
+- 🎨 大幅减淡玻璃上方的黑色渐变遮罩、顶部白纱与斜向光带，避免盖住折射；深色与浅色主题的可读性改由材质内部按亮度逐像素处理
+- 🪞 修复玻璃纹理的写入坐标错位：此前折射结果没有写进圆角裁切区域，导致面板发黑、只剩一条错位条纹
+- 🪟 修复动画期间的纹理复用：尺寸相近但位置不同的窗口不会再互相借用壁纸切片，只有尺寸与位置都接近时才复用缓存
+- ♿ 关闭 Windows「透明效果」或开启高对比度时，玻璃自动降级为不透明主题面板，并实时响应设置变化
+- ⚫ 灵动岛紧凑态与展开态保持纯黑外观，歌词悬浮窗与全屏封面保持原有深色样式
+
+### 校验
+
+- Debug / Release 编译 0 错误；单元测试 1121/1124 通过，3 个失败为既有 HttpListener 环境限制用例
+- 使用真实系统壁纸与合成网格壁纸离线渲染：中心纹理清晰，边缘线条向外弯折聚拢，圆角高光集中在左上方
+
+## WinIslands 3.2.3 Beta 3 (Beta)
+### What's New
+
+- 🧊 The liquid-glass material is rebuilt as a thick glass lens: the pane stays clear through the middle and only the rounded bevel refracts, so the wallpaper's pattern, colour and brightness show straight through
+- 🔍 Backdrop blur drops from 10px to 4px, and the whole pane keeps one focus instead of a soft centre with a sharpened rim
+- 🔭 The rim samples outwards along the rounded normal, gathering the wallpaper beyond the edge into the bevel for a visible thick-glass lens with a faint red/blue prism fringe
+- 💡 Rounded rim lighting is recomputed from an upper-left light: edges facing the light are brighter, the far side keeps a soft catch, and a 1px inner stroke completes the outline
+- 🎨 The dark legibility scrim, top sheen and diagonal sweep are much lighter so they no longer cover the refraction; readability is handled per pixel inside the material for dark and light themes
+- 🪞 Fixed a texture write offset: the refraction used to miss the rounded crop, leaving most of the pane dark with a single misplaced streak
+- 🪟 Fixed texture reuse during animation: nearby windows of similar size no longer borrow each other's wallpaper slice; a cached frame is only reused when size and position both match closely
+- ♿ Turning Windows transparency effects off or enabling high contrast still swaps the material for an opaque theme panel, live
+- ⚫ The compact and expanded island stay solid black; the lyric overlay and full-screen cover keep their dark styling
 
 ### Verification
 
 - Debug / Release builds completed with 0 errors; 1121/1124 tests pass, with the 3 failures being pre-existing cases limited by the local HttpListener environment
-- The glass texture was rendered offline over a synthetic wallpaper to check blur brightness, refraction distribution, tinting and on-panel text contrast
+- Rendered offline over the real system wallpaper and a synthetic grid: the middle stays sharp, edge lines bend outwards into the rim, and the corner highlight sits in the upper left
 
 ## WinIslands 3.2.2（正式版 / Stable）
 ### 更新内容

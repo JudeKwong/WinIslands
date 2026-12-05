@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -72,8 +72,6 @@ public sealed class GlobalHotkeyService : IDisposable
     public event Action? ToggleVisibilityPressed;
     /// <summary>展开 / 收起灵动岛（35 全局快捷键大全新增）。</summary>
     public event Action? ExpandPressed;
-    /// <summary>打开 / 收起快速启动器（Ctrl+Space，Spotlight 风格）。</summary>
-    public event Action? LauncherPressed;
     /// <summary>音量增大。</summary>
     /// <summary>音量减小。</summary>
     /// <summary>静音切换。</summary>
@@ -97,7 +95,6 @@ public sealed class GlobalHotkeyService : IDisposable
         AddBinding(next, 0xC013, settings.HotkeyPrev, PreviousPressed);
         AddBinding(next, 0xC014, settings.HotkeyToggleVisible, ToggleVisibilityPressed);
         AddBinding(next, 0xC015, settings.HotkeyExpand, ExpandPressed);
-        AddBinding(next, 0xC016, settings.QuickLauncherEnabled ? settings.HotkeyLauncher : "", LauncherPressed);
 
         // 设置窗口的 AutoApply 会频繁调用 Apply：配置完全没变时不要重复 RegisterHotKey，
         // 否则每次都会返回 1409（已注册）并刷日志，还会放大设置变更的开销。

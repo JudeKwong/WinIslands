@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -29,6 +29,7 @@ public partial class OnboardingWindow : Window
         InitializeComponent();
 
         ApplyPalette(theme);
+        ToolWindowBackdrop.Apply(this, Frosted, Root, theme.IsDark);
         ChkCider.IsChecked = settings.Current.CiderEnabled;
         ChkOnlineLyrics.IsChecked = settings.Current.OnlineLyricsEnabled;
         ChkNotifications.IsChecked = settings.Current.NotificationTakeoverEnabled;
@@ -65,10 +66,10 @@ public partial class OnboardingWindow : Window
         Resources["OnbControlBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x30 : 0x1C));
         Resources["OnbBgBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC));
 
-        // 液态玻璃：10px 壁纸模糊 + 折射，由 FrostedGlassLayer 绘制。
+        // 毛玻璃着色：模糊由系统亚克力完成，由 FrostedGlassLayer 叠主题色。
         if (Frosted is not null)
         {
-            var glassTint = new SolidColorBrush(theme.IsDark ? Color.FromRgb(0x14, 0x14, 0x1B) : Color.FromRgb(0xF2, 0xF4, 0xFA));
+            var glassTint = new SolidColorBrush(theme.IsDark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
             glassTint.Freeze();
             Frosted.TintBrush = glassTint;
             Frosted.IsDark = theme.IsDark;

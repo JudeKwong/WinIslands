@@ -6,7 +6,7 @@ public sealed class AnimationFrameRateTests
 {
     [Theory]
     [InlineData(0x00000000, 60)]
-    [InlineData(0x00010000, 60)]
+    [InlineData(0x00010000, 120)]
     [InlineData(0x00020000, 120)]
     [InlineData(0x00030000, 120)]
     public void Resolve_UsesHardwareTier(int tier, int expected)

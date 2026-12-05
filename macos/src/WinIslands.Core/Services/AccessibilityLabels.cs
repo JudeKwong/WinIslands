@@ -139,12 +139,6 @@ public static class AccessibilityLabels
             ["HotkeyNextBox"] = new("下一首的快捷键"),
             ["HotkeyPrevBox"] = new("上一首的快捷键"),
             ["HotkeyExpandBox"] = new("展开或收起的快捷键"),
-            ["QuickLauncherEnabledBox"] = new("启用快速启动器"),
-            ["LauncherCalculatorBox"] = new("启动器支持算式求值"),
-            ["LauncherUnitConvertBox"] = new("启动器支持单位换算"),
-            ["LauncherClipboardBox"] = new("启动器支持搜索剪贴板"),
-            ["LauncherWindowSwitchBox"] = new("启动器支持切换窗口"),
-            ["HotkeyLauncherBox"] = new("快速启动器的快捷键"),
 
             // —— 设置：关于与更新 ——
             ["AutoUpdateBox"] = new("启动时检查新版本"),
@@ -184,7 +178,7 @@ public static class AccessibilityLabels
             ["SeekBackButton"] = new("后退一秒"),
             ["SeekForwardButton"] = new("前进一秒"),
 
-            // —— 插件市场 / 主题市场 / 快速启动器 ——
+            // —— 插件市场 / 主题市场 ——
             ["SearchBox"] = new("搜索"),
             ["MarketList"] = new("市场列表"),
             ["HomepageButton"] = new("打开项目主页"),

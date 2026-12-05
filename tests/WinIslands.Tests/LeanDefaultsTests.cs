@@ -34,7 +34,7 @@ public class LeanDefaultsTests : IDisposable
         Assert.False(s.WaveVisualizerEnabled);
         Assert.False(s.WaveSyncEnabled);
         Assert.False(s.AmllTtmlEnabled);
-        Assert.True(s.LowPowerMode);
+        Assert.False(s.LowPowerMode);
         Assert.Equal("Daozai", s.ThemePreset);
         Assert.True(s.NotificationTakeoverEnabled);
         Assert.Equal(NotificationAppFilterMode.All, s.NotificationAppFilterMode);
@@ -176,7 +176,7 @@ public class LeanDefaultsTests : IDisposable
         Assert.Equal("Daozai", service.Current.ThemePreset);
         Assert.False(service.Current.Components.DateWhenIdle);
         Assert.False(service.Current.WaveVisualizerEnabled);
-        Assert.True(service.Current.LowPowerMode);
+        Assert.False(service.Current.LowPowerMode);
         Assert.Equal("Time,Weather", service.Current.WidgetOrder);
 
         // 迁移后已落盘：再读取一次仍是当前版本，不会重复迁移
@@ -184,5 +184,24 @@ public class LeanDefaultsTests : IDisposable
         Assert.Equal(AppSettings.CurrentVersion, again.Current.Version);
         Assert.True(again.Current.OnboardingCompleted);
         Assert.False(again.Current.Components.DateWhenIdle);
+    }
+
+    [Fact]
+    public void PerformanceV10_ClearsLegacyLowPowerDefault()
+    {
+        var s = new AppSettings { Version = 9, LowPowerMode = true };
+
+        Assert.True(AppSettings.ApplyHighRefreshDefaultsV10(s));
+        Assert.Equal(10, s.Version);
+        Assert.False(s.LowPowerMode);
+    }
+
+    [Fact]
+    public void PerformanceV10_IsNoOp_OnCurrentVersion()
+    {
+        var s = new AppSettings { Version = 10, LowPowerMode = true };
+
+        Assert.False(AppSettings.ApplyHighRefreshDefaultsV10(s));
+        Assert.True(s.LowPowerMode);
     }
 }

@@ -433,20 +433,6 @@
             <TextBlock Text="展开 / 收起" FontSize="12" Opacity="0.7"/>
             <TextBox Name="HotkeyExpandBox" Width="260"/>
           </StackPanel>
-          <CheckBox Name="QuickLauncherEnabledBox" Content="启用快速启动器"/>
-          <StackPanel Spacing="6" Margin="0,2,0,0">
-            <TextBlock Text="启动器内置能力（全部在本机完成，不联网）" FontSize="12" Opacity="0.7"/>
-            <CheckBox Name="LauncherCalculatorBox" Content="算式求值（如 1+1、sqrt(16)）"/>
-            <CheckBox Name="LauncherUnitConvertBox" Content="单位换算（如 10 km to miles）"/>
-            <CheckBox Name="LauncherClipboardBox" Content="搜索剪贴板文本（只读取本机剪贴板）"/>
-            <CheckBox Name="LauncherWindowSwitchBox" Content="切换已开窗口（读取窗口标题可能请求辅助功能权限）"/>
-          </StackPanel>
-          <StackPanel Spacing="4">
-            <TextBlock Text="快速启动器" FontSize="12" Opacity="0.7"/>
-            <TextBox Name="HotkeyLauncherBox" Width="260"/>
-            <TextBlock Text="默认 Ctrl+Space 可能与输入法切换冲突；可改为 Cmd+Shift+L 等组合。"
-                       FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
-          </StackPanel>
         </StackPanel>
 
         <!-- 关于 -->

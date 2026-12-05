@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using WinIslands.Mac.UI;
@@ -18,7 +18,7 @@ public sealed class TrayService : IDisposable
     private bool _manuallyHidden;
 
     public TrayService(Application app, IslandViewModel vm, Func<IReadOnlyList<Window>> windowsProvider,
-        Action openSettings, Action openLyricsEditor, Action openNotificationHistory, Action openLauncher, Action quit)
+        Action openSettings, Action openLyricsEditor, Action openNotificationHistory, Action quit)
     {
         _vm = vm;
         _windows = windowsProvider;
@@ -44,7 +44,6 @@ public sealed class TrayService : IDisposable
         menu.Add(new NativeMenuItemSeparator());
         menu.Add(MakeItem("逐字歌词编辑器…", openLyricsEditor));
         menu.Add(MakeItem("通知历史…", openNotificationHistory));
-        menu.Add(MakeItem("快速启动器…", openLauncher));
         menu.Add(MakeItem("设置…", openSettings));
         menu.Add(new NativeMenuItemSeparator());
         menu.Add(MakeItem("退出 WinIslands", quit));

@@ -1,28 +1,21 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
-using Microsoft.Win32;
-using Brush = System.Windows.Media.Brush;
-using Color = System.Windows.Media.Color;
-using Point = System.Windows.Point;
 
 namespace WinIslands.UI;
 
 /// <summary>
-/// WPF liquid-glass surface: the wallpaper behind the window is blurred (10px),
-/// refracted by a low-frequency noise displacement map, tinted with the theme colour
-/// and finished with a 1px inner highlight plus a broad top sheen. Backdrop sampling
-/// is CPU-rendered and cached; the island itself never uses this layer.
+/// 工具窗口的毛玻璃着色层。
+///
+/// 真正的模糊由 DWM 负责（Windows 11 亚克力 / Windows 10 模糊-behind），
+/// 这一层只负责叠一层半透明主题色、顶部柔光和 1px 内描边，让亚克力表面
+/// 有可读的底色和干净的边缘。它不做屏幕抓取、不持有壁纸纹理、不使用
+/// 像素着色器，因此首帧不会闪出系统壁纸，也没有额外的合成开销。
+///
+/// 灵动岛不使用这一层，保持纯黑外观。
 /// </summary>
 public sealed class FrostedGlassLayer : FrameworkElement
 {
-    private Window? _host;
-    private DispatcherTimer? _refreshTimer;
-    private string? _lastSampleKey;
-    private bool _refreshQueued;
-
     public static readonly DependencyProperty TintBrushProperty = DependencyProperty.Register(
         nameof(TintBrush), typeof(Brush), typeof(FrostedGlassLayer),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -33,12 +26,21 @@ public sealed class FrostedGlassLayer : FrameworkElement
 
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
         nameof(CornerRadius), typeof(CornerRadius), typeof(FrostedGlassLayer),
-        new FrameworkPropertyMetadata(new CornerRadius(22), FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(new CornerRadius(24), FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty IntensityProperty = DependencyProperty.Register(
         nameof(Intensity), typeof(double), typeof(FrostedGlassLayer),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender),
         static value => value is double d && d >= 0 && d <= 2);
+
+    // 55% 的主题色覆盖量：再高会盖住亚克力的模糊层次，再低文字对比度不足。
+    private const double WashAlpha = 0x8C;
+
+    public FrostedGlassLayer()
+    {
+        IsHitTestVisible = false;
+        SnapsToDevicePixels = true;
+    }
 
     public Brush? TintBrush
     {
@@ -46,7 +48,7 @@ public sealed class FrostedGlassLayer : FrameworkElement
         set => SetValue(TintBrushProperty, value);
     }
 
-    /// <summary>Null means infer from the tint luminance.</summary>
+    /// <summary>Null 时按系统浅色主题推断。</summary>
     public bool? IsDark
     {
         get => (bool?)GetValue(IsDarkProperty);
@@ -59,256 +61,68 @@ public sealed class FrostedGlassLayer : FrameworkElement
         set => SetValue(CornerRadiusProperty, value);
     }
 
-    /// <summary>0..2. 1.0 keeps the default 55% frosted tint strength.</summary>
+    /// <summary>0..2。1.0 为标准毛玻璃浓度。</summary>
     public double Intensity
     {
         get => (double)GetValue(IntensityProperty);
         set => SetValue(IntensityProperty, value);
     }
 
-    public FrostedGlassLayer()
-    {
-        IsHitTestVisible = false;
-        SnapsToDevicePixels = true;
-        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
-    }
-
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        _host = Window.GetWindow(this);
-        if (_host is not null)
-        {
-            _host.LocationChanged += OnHostGeometryChanged;
-            _host.SizeChanged += OnHostGeometryChanged;
-        }
-
-        // Accessibility preferences are handled by the material itself, the same way
-        // Glisse folds reduced transparency and increased contrast into its glass:
-        // when the user turns transparency effects off (or runs high contrast), the
-        // surface becomes a solid theme panel instead of sampling the wallpaper.
-        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
-        InvalidateVisual();
-    }
-
-    private void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        if (_host is not null)
-        {
-            _host.LocationChanged -= OnHostGeometryChanged;
-            _host.SizeChanged -= OnHostGeometryChanged;
-            _host = null;
-        }
-        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
-        _refreshTimer?.Stop();
-        _refreshTimer = null;
-        _lastSampleKey = null;
-        _refreshQueued = false;
-    }
-
-    private void OnHostGeometryChanged(object? sender, EventArgs e) => InvalidateVisual();
-
-    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        GlassPreferences.Invalidate();
-        InvalidateVisual();
-    }
-
-    private void OnSystemParametersChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(SystemParameters.HighContrast) or nameof(SystemParameters.ClientAreaAnimation))
-            InvalidateVisual();
-    }
-
     protected override void OnRender(DrawingContext dc)
     {
-        base.OnRender(dc);
-
-        var w = ActualWidth;
-        var h = ActualHeight;
-        if (!(w > 0.5) || !(h > 0.5))
+        var width = ActualWidth;
+        var height = ActualHeight;
+        if (width <= 0 || height <= 0)
             return;
 
-        var intensity = Math.Clamp(Intensity, 0, 2);
-        if (intensity <= 0.001)
-            return;
+        var dark = IsDark ?? ThemeHelper.IsSystemDark();
+        var radius = Math.Max(0, Math.Min(
+            Math.Min(CornerRadius.TopLeft, CornerRadius.TopRight),
+            Math.Min(CornerRadius.BottomLeft, CornerRadius.BottomRight)));
+        radius = Math.Min(radius, Math.Min(width, height) / 2);
 
-        var tint = ResolveTintColor(TintBrush);
-        var dark = IsDark ?? IsColorDark(tint);
-        var radius = Math.Max(0, CornerRadius.TopLeft);
-        radius = Math.Min(radius, Math.Min(w, h) * 0.5);
-        var rect = new Rect(0, 0, w, h);
-        var clip = new RectangleGeometry(rect, radius, radius);
+        var scale = Math.Clamp(Intensity, 0, 2);
+        var alpha = (byte)Math.Clamp(WashAlpha * scale, 0, 0xE6);
+        var baseColor = ResolveTintColor(dark);
+        var wash = new SolidColorBrush(Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
+        wash.Freeze();
+
+        var bounds = new Rect(0, 0, width, height);
+        dc.DrawRoundedRectangle(wash, null, bounds, radius, radius);
+
+        // 顶部柔光：一条很淡的白色渐变，模拟磨砂表面受光后向上变亮。
+        var sheenHeight = Math.Min(height * 0.42, 180);
+        var sheen = new LinearGradientBrush(
+            Color.FromArgb(dark ? (byte)0x12 : (byte)0x1A, 0xFF, 0xFF, 0xFF),
+            Colors.Transparent,
+            new Point(0.5, 0),
+            new Point(0.5, 1));
+        sheen.Freeze();
+
+        var clip = new RectangleGeometry(bounds, radius, radius);
         clip.Freeze();
         dc.PushClip(clip);
+        dc.DrawRectangle(sheen, null, new Rect(0, 0, width, sheenHeight));
 
-        // Reduced transparency / high contrast: never sample the wallpaper and never
-        // add decorative light, just an opaque theme surface the content can sit on.
-        var reduced = GlassPreferences.ReducedTransparency;
-        var sampled = !reduced && TryDrawSampledBackdrop(dc, rect, w, h);
-        if (!sampled)
-            DrawFallbackBody(dc, rect, tint, dark, w, h, reduced);
-
-        if (sampled)
-        {
-            // 50% theme tint over the refracted backdrop (reference tintStrength=50).
-            var tintAlpha = Alpha(255.0 * GlassBackdrop.TintStrength * Math.Min(intensity, 1.0));
-            var tintLayer = new SolidColorBrush(WithAlpha(tint, tintAlpha));
-            tintLayer.Freeze();
-            dc.DrawRectangle(tintLayer, null, rect);
-        }
-
-        if (!reduced)
-        {
-            // Very light legibility gradient: a full settings page needs a slightly denser
-            // lower half, but it must never turn the glass back into an opaque panel.
-            DrawLegibilityScrim(dc, rect, dark);
-
-            // 1px inner rim + broad top sheen are what make the edge read as liquid glass.
-            DrawSpecularEdge(dc, rect, radius, dark);
-        }
-
-        dc.Pop();
-
-    }
-
-    private static void DrawLegibilityScrim(DrawingContext dc, Rect rect, bool dark)
-    {
-        var top = dark ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x0C, 255, 255, 255);
-        var bottom = dark ? Color.FromArgb(0x34, 0, 0, 0) : Color.FromArgb(0x10, 255, 255, 255);
-        var brush = new LinearGradientBrush(top, bottom, 90);
-        brush.Freeze();
-        dc.DrawRectangle(brush, null, rect);
-    }
-
-    private static void DrawSpecularEdge(DrawingContext dc, Rect rect, double radius, bool dark)
-    {
-        // 1px inner rim: brighter on the top/left edge where light hits the glass,
-        // dimmer along the bottom/right so the surface still reads as a solid lens.
-        var rim = new LinearGradientBrush(
-            Color.FromArgb((byte)(dark ? 0x3D : 0x4A), 255, 255, 255),
-            Color.FromArgb((byte)(dark ? 0x14 : 0x1C), 255, 255, 255),
-            45);
-        rim.StartPoint = new Point(0, 0);
-        rim.EndPoint = new Point(1, 1);
+        // 1px 内描边：给亚克力边缘一个干净收口，不再有旧版折射的光晕。
+        var rim = new Pen(
+            new SolidColorBrush(dark
+                ? Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)
+                : Color.FromArgb(0x14, 0x00, 0x00, 0x00)),
+            1.0);
         rim.Freeze();
-        var rimPen = new Pen(rim, 1.0);
-        rimPen.Freeze();
-        var inset = new Rect(0.5, 0.5, Math.Max(0, rect.Width - 1), Math.Max(0, rect.Height - 1));
-        var r = Math.Max(0, radius - 0.5);
-        dc.DrawRoundedRectangle(null, rimPen, inset, r, r);
-
-        // Broad top sheen, fading out by ~32% height.
-        var sheen = new LinearGradientBrush(
-            Color.FromArgb((byte)(dark ? 0x26 : 0x30), 255, 255, 255),
-            Color.FromArgb(0x00, 255, 255, 255),
-            90);
-        sheen.GradientStops.Insert(1, new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 0.32));
-        sheen.Freeze();
-        dc.DrawRectangle(sheen, null, rect);
-
-        // Diagonal specular sweep: the soft reflection band that makes a flat panel
-        // read as a curved glass surface rather than an opaque card.
-        var sweep = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0.75, 1) };
-        sweep.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 0.00));
-        sweep.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(dark ? 0x0E : 0x14), 255, 255, 255), 0.22));
-        sweep.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 0.48));
-        sweep.Freeze();
-        dc.DrawRectangle(sweep, null, rect);
+        dc.DrawRoundedRectangle(null, rim, new Rect(0.5, 0.5, width - 1, height - 1), radius, radius);
+        dc.Pop();
     }
 
-    private bool TryDrawSampledBackdrop(DrawingContext dc, Rect rect, double w, double h)
+    private Color ResolveTintColor(bool dark)
     {
-        try
-        {
-            if (!IsVisible || PresentationSource.FromVisual(this) is null)
-                return false;
-
-            var p0 = PointToScreen(new Point(0, 0));
-            var p1 = PointToScreen(new Point(w, h));
-            var sw = p1.X - p0.X;
-            var sh = p1.Y - p0.Y;
-            if (!(sw > 4) || !(sh > 4) || sw > 6000 || sh > 6000)
-                return false;
-
-            var dpi = VisualTreeHelper.GetDpi(this);
-            var radius = Math.Min(CornerRadius.TopLeft, Math.Min(w, h) * 0.5);
-            var bitmap = GlassBackdrop.Render(
-                new Rect(p0.X, p0.Y, sw, sh), dpi.DpiScaleX, radius, Intensity, out var key);
-            if (bitmap is null)
-                return false;
-
-            dc.DrawImage(bitmap, rect);
-            if (!string.Equals(key, _lastSampleKey, StringComparison.Ordinal))
-            {
-                _lastSampleKey = key;
-                QueueSampledRefresh();
-            }
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        if (TintBrush is SolidColorBrush solid)
+            return solid.Color;
+        if (TintBrush is GradientBrush gradient && gradient.GradientStops.Count > 0)
+            return gradient.GradientStops[0].Color;
+        return dark
+            ? Color.FromRgb(0x14, 0x14, 0x1B)
+            : Color.FromRgb(0xF2, 0xF4, 0xFA);
     }
-
-    private void QueueSampledRefresh()
-    {
-        // During animated resizes the sampled key changes every frame. One debounced
-        // refresh is enough to rebuild the final texture; a matching key never
-        // schedules another render, so this cannot become an idle redraw loop.
-        if (_refreshQueued) return;
-        _refreshQueued = true;
-        _refreshTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
-        {
-            Interval = TimeSpan.FromMilliseconds(150),
-        };
-        _refreshTimer.Tick += (_, _) =>
-        {
-            _refreshTimer?.Stop();
-            _refreshTimer = null;
-            _refreshQueued = false;
-            InvalidateVisual();
-        };
-        _refreshTimer.Start();
-    }
-
-    private void DrawFallbackBody(
-        DrawingContext dc,
-        Rect rect,
-        Color tint,
-        bool dark,
-        double w,
-        double h,
-        bool opaque)
-    {
-        // Restricted sessions may not allow wallpaper sampling, and reduced
-        // transparency asks for a solid panel: keep a readable flat tint either way.
-        var body = new SolidColorBrush(WithAlpha(
-            tint, opaque ? (byte)0xFF : Alpha((dark ? 0.82 : 0.78) * 255)));
-        body.Freeze();
-        var radius = Math.Min(CornerRadius.TopLeft, Math.Min(w, h) * 0.5);
-        dc.DrawRoundedRectangle(body, null, rect, radius, radius);
-    }
-
-    private static byte Alpha(double value) => (byte)Math.Clamp(Math.Round(value), 0, 255);
-
-    private static Color ResolveTintColor(Brush? brush) => brush switch
-    {
-        SolidColorBrush solid => solid.Color,
-        GradientBrush gradient when gradient.GradientStops.Count > 0 => gradient.GradientStops[0].Color,
-        _ => Color.FromRgb(0x1C, 0x1C, 0x20),
-    };
-
-    private static bool IsColorDark(Color color)
-    {
-        var luma = (0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B);
-        return luma < 132;
-    }
-
-    private static Color WithAlpha(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
-
 }

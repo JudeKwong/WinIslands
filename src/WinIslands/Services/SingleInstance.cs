@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Text;
 
 namespace WinIslands.Services;
@@ -32,13 +32,18 @@ public sealed class SingleInstance : IDisposable
     /// <summary>Raised when another instance asked us to show the island.</summary>
     public event EventHandler? ShowRequested;
 
+    /// <summary>Raised when another instance asked us to open the settings window.</summary>
+    public event EventHandler? SettingsRequested;
+
+    private string _request = "show";
+
     public bool TryAcquire()
     {
         _mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
         IsFirstInstance = createdNew;
         if (!createdNew)
         {
-            NotifyFirstInstance();
+            NotifyFirstInstance(_request);
             _mutex.Dispose();
             _mutex = null;
             return false;
@@ -48,13 +53,20 @@ public sealed class SingleInstance : IDisposable
         return true;
     }
 
-    private static void NotifyFirstInstance()
+    /// <summary>Command sent to a running instance on the next launch attempt.</summary>
+    public string Request
+    {
+        get => _request;
+        set => _request = string.IsNullOrWhiteSpace(value) ? "show" : value.Trim();
+    }
+
+    private static void NotifyFirstInstance(string command)
     {
         try
         {
             using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.Asynchronous);
             client.Connect(1000);
-            var bytes = Encoding.UTF8.GetBytes("show");
+            var bytes = Encoding.UTF8.GetBytes(command);
             client.Write(bytes, 0, bytes.Length);
         }
         catch
@@ -73,8 +85,12 @@ public sealed class SingleInstance : IDisposable
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
                 await server.WaitForConnectionAsync(_cts.Token);
                 var buffer = new byte[16];
-                _ = await server.ReadAsync(buffer, 0, buffer.Length, _cts.Token);
-                ShowRequested?.Invoke(this, EventArgs.Empty);
+                var read = await server.ReadAsync(buffer, 0, buffer.Length, _cts.Token);
+                var command = read > 0 ? Encoding.UTF8.GetString(buffer, 0, read).Trim() : "show";
+                if (command.Equals("settings", StringComparison.OrdinalIgnoreCase))
+                    SettingsRequested?.Invoke(this, EventArgs.Empty);
+                else
+                    ShowRequested?.Invoke(this, EventArgs.Empty);
             }
             catch (OperationCanceledException)
             {

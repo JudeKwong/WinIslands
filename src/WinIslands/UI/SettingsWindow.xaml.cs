@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -15,6 +15,7 @@ using DragEventArgs = System.Windows.DragEventArgs;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using DragDropEffects = System.Windows.DragDropEffects;
 using System.Windows.Interop;
+using System.Windows.Shell;
 using System.Windows.Media;
 using Microsoft.Win32;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
@@ -77,6 +78,7 @@ public partial class SettingsWindow : Window
         _openPluginGuide = openPluginGuide;
         DataContext = vm;
         InitializeComponent();
+        ToolWindowBackdrop.Apply(this, FrostedEffect, Root, ThemeHelper.IsSystemDark());
         _onSettingsChanged = (_, settings) =>
         {
             try
@@ -561,7 +563,6 @@ public partial class SettingsWindow : Window
         };
         WindowEffects.ApplyDarkMode(hwnd, dark);
         ApplyPalette(dark);
-
     }
 
     private void ApplyPalette(bool dark)
@@ -572,47 +573,47 @@ public partial class SettingsWindow : Window
         if (dark)
         {
             Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x1F)));
-            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)));
             Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0x1F, 0x1F, 0x27)));
-            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)));
+            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF)));
             Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
             Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB8, 0xE0, 0xE0, 0xEA)));
-            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF)));
+            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
             Add("ControlBgBrush", new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF)));
-            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x3C, 0xFF, 0xFF, 0xFF)));
-            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x5E, 0xFF, 0xFF, 0xFF)));
+            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)));
+            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
             Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF)));
-            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x9A, 0xFF, 0xFF, 0xFF)));
-            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)));
-            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x3C, 0xFF, 0xFF, 0xFF)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)));
+            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)));
+            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF)));
+            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)));
         }
         else
         {
             Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFC)));
-            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0x00, 0x00)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x16, 0x00, 0x00, 0x00)));
             Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
-            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x3A, 0xFF, 0xFF, 0xFF)));
+            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
             Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x24)));
             Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB0, 0x48, 0x48, 0x52)));
-            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x2E, 0x00, 0x00, 0x00)));
-            Add("ControlBgBrush", new SolidColorBrush(Color.FromArgb(0x92, 0xFF, 0xFF, 0xFF)));
-            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0x00, 0x00, 0x00)));
+            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x00, 0x00)));
+            Add("ControlBgBrush", new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)));
+            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x1C, 0x00, 0x00, 0x00)));
             Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x50, 0x00, 0x00, 0x00)));
             Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x18, 0x00, 0x00, 0x00)));
             Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x66, 0x00, 0x00, 0x00)));
-            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x26, 0xF2, 0xF2, 0xF7)));
-            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x4A, 0x1D, 0x1D, 0x24)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x00, 0x00)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x30, 0x00, 0x00, 0x00)));
+            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x12, 0xF2, 0xF2, 0xF7)));
+            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x33, 0x1D, 0x1D, 0x24)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x18, 0x00, 0x00, 0x00)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0x00, 0x00, 0x00)));
         }
 
         Add("AccentBrush", new SolidColorBrush(accent));
         Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B)));
 
-        // 液态玻璃：由 FrostedGlassLayer 采样桌面壁纸做 10px 模糊 + 低频折射，
-        // 这里只提供主题着色和明暗判定；灵动岛不使用该层。
+        // 毛玻璃着色：模糊由系统亚克力完成，这里只提供主题底色和明暗判定；
+        // 灵动岛不使用该层。
         if (FrostedEffect is not null)
         {
             var glassTint = new SolidColorBrush(dark
@@ -1026,7 +1027,6 @@ public partial class SettingsWindow : Window
             (Localization.Get("General_HotkeyNext"), _vm.Working.HotkeyNext),
             (Localization.Get("General_HotkeyPrev"), _vm.Working.HotkeyPrev),
             (Localization.Get("General_HotkeyExpand"), _vm.Working.HotkeyExpand),
-            (Localization.Get("General_HotkeyLauncher"), _vm.Working.QuickLauncherEnabled ? _vm.Working.HotkeyLauncher : string.Empty),
         };
         var conflicts = HotkeyConflictDetector.FindConflicts(bindings);
         var invalid = HotkeyConflictDetector.FindInvalid(bindings);
@@ -1396,11 +1396,6 @@ public partial class SettingsWindow : Window
         LblHotkeyNext.Text = Localization.Get("General_HotkeyNext");
         LblHotkeyPrev.Text = Localization.Get("General_HotkeyPrev");
         LblHotkeyExpand.Text = Localization.Get("General_HotkeyExpand");
-        ChkQuickLauncher.Content = Localization.Get("General_QuickLauncher");
-        ChkLauncherCalculator.Content = Localization.Get("Launcher_Calculator");
-        ChkLauncherUnitConvert.Content = Localization.Get("Launcher_UnitConvert");
-        ChkLauncherWindowSwitch.Content = Localization.Get("Launcher_WindowSwitch");
-        ChkLauncherClipboard.Content = Localization.Get("Launcher_Clipboard");
         LblIntegrationsTitle.Text = Localization.Get("Integrations_Title");
         TxtIntegrationsIntro.Text = Localization.Get("Integrations_Intro");
         ChkWebhook.Content = Localization.Get("Webhook_Enable");
@@ -1416,7 +1411,6 @@ public partial class SettingsWindow : Window
         ChkHaDiscovery.Content = Localization.Get("Mqtt_DiscoveryLabel");
         BtnTestMqtt.Content = Localization.Get("Mqtt_Test");
         TxtIntegrationsFoot.Text = Localization.Get("Integrations_Foot");
-        LblHotkeyLauncher.Text = Localization.Get("General_HotkeyLauncher");
         LblLowBattery.Text = Localization.Get("General_LowBattery");
         TxtLowBatteryHint.Text = Localization.Get("General_LowBatteryHint");
         ChkLowBatteryPersist.Content = Localization.Get("General_LowBatteryPersist");

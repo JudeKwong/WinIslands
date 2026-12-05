@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -266,13 +266,38 @@ public partial class App : Application
     private void OpenSettings()
     {
         if (_settings is null) return;
+
+        // ShowDialog runs a nested dispatcher loop. A tray click, island shortcut or
+        // a queued --settings activation can therefore re-enter this method while the
+        // first settings window is still open. Reuse that window instead of stacking
+        // another live-glass surface on top of it.
+        if (_settingsWindow is { IsLoaded: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized)
+                existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            existing.Focus();
+            return;
+        }
+
         var vm = new SettingsViewModel(_settings, _mediaApps, _plugins);
         var win = new SettingsWindow(vm, _settings, _cider,
             _updater, _vm, _plugins, OpenPluginManager, OpenPluginFolder, OpenPluginGuide,
             OpenPluginMarket, _integrations);
-        win.ShowDialog();
+        _settingsWindow = win;
+        win.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_settingsWindow, win)) _settingsWindow = null;
+        };
+        try
+        {
+            win.ShowDialog();
+        }
+        finally
+        {
+            if (ReferenceEquals(_settingsWindow, win)) _settingsWindow = null;
+        }
     }
-
     /// <summary>#9 断开蓝牙设备：解除配对即断开；失败则回退打开蓝牙设置页。</summary>
     private void DisconnectBluetooth(string deviceName)
     {

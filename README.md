@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/winislands-logo.png" width="104" alt="WinIslands" />
 
@@ -53,7 +53,7 @@ WinIslands 是一款开源的 Windows 灵动岛组件。平时收起在屏幕顶
 | --- | --- |
 | 今天的时间和天气 | 时间、日期、农历、节气与天气组件，单行或多行排列 |
 | 电脑现在怎么样 | CPU、GPU、内存、磁盘、网络、电量和音频波纹状态 |
-| 常用操作快一点 | 快捷开关、快速启动器、媒体控制与系统状态 |
+| 常用操作快一点 | 快捷开关、媒体控制与系统状态 |
 | 只看自己需要的 | 组件显隐、图标、排序、播放 / 空闲状态分别配置 |
 
 组件支持拖拽排序、单行 / 多行模式、自定义图标和字体缩放。完整布局可以在 **设置 → 组件** 中调整。
@@ -120,7 +120,7 @@ macOS 安装包按芯片拆分为 `WinIslands-版本号-for-MacOS-Apple-Silicon.
 
 **升级与卸载**：直接从新版本安装包覆盖安装即可保留设置和数据；卸载默认保留 `%APPDATA%\WinIslands` 中的个人配置。
 
-Release 页面只提供上面三个安装包，不额外附带校验和或 SBOM 文件；需要确认来源时可执行 `gh attestation verify WinIslands-3.2.2-for-Windows.exe --repo JudeKwong/WinIslands`。
+Release 页面提供上面三个安装包，并为两个 macOS 安装包附带 .sha256 校验文件；需要确认来源时可执行 `gh attestation verify WinIslands-3.2.3-for-Windows.exe --repo JudeKwong/WinIslands`。
 
 <details>
 <summary id="快速上手"><b>快速上手</b></summary>
@@ -139,7 +139,6 @@ Release 页面只提供上面三个安装包，不额外附带校验和或 SBOM 
 | `Ctrl+Alt+←` / `Ctrl+Alt+→` | 上一首 / 下一首 |
 | `Ctrl+Alt+I` | 显示 / 隐藏灵动岛 |
 | `Ctrl+Alt+Space` | 展开 / 收起 |
-| `Ctrl+Space` | 快速启动器 |
 
 常用命令行参数：`--demo` 演示模式 · `--diagnose` 输出诊断报告 · `--settings` 启动时打开设置。
 
@@ -194,7 +193,7 @@ hello-world/
 $body = @{
     id = "download-1"
     title = "正在下载"
-    body = "WinIslands-3.2.2-for-Windows.exe"
+    body = "WinIslands-3.2.3-for-Windows.exe"
     progress = 0.65
     type = "info"
 } | ConvertTo-Json

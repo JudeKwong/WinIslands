@@ -1,4 +1,4 @@
-namespace WinIslands.UI;
+﻿namespace WinIslands.UI;
 
 /// <summary>
 /// Lightweight in-app localization (Simplified Chinese default + English).
@@ -616,11 +616,6 @@ public static partial class Localization
         ["General_HotkeyNext"] = "下一首",
         ["General_HotkeyPrev"] = "上一首",
         ["General_HotkeyExpand"] = "展开 / 收起",
-        ["General_QuickLauncher"] = "快速启动器（Ctrl+Space 搜索启动）",
-        ["Launcher_Calculator"] = "计算器（输入 12*8+5 直接计算）",
-        ["Launcher_UnitConvert"] = "单位换算（长度 / 质量 / 体积 / 速度 / 温度）",
-        ["Launcher_WindowSwitch"] = "窗口切换（搜索并切换到已打开窗口）",
-        ["Launcher_Clipboard"] = "剪贴板文本搜索（匹配最近复制的文本）",
         ["Integrations_Title"] = "自动化集成",
         ["Integrations_Intro"] = "推送事件与状态可转发到 Webhook / MQTT，并自动生成 Home Assistant 实体。",
         ["Webhook_Enable"] = "启用 Webhook",
@@ -645,10 +640,6 @@ public static partial class Localization
         ["Mqtt_NotConfigured"] = "未配置",
         ["Mqtt_Connected"] = "已连接",
         ["Mqtt_Retrying"] = "连接中 / 自动重试",
-        ["General_HotkeyLauncher"] = "快速启动器快捷键",
-        ["Launcher_Placeholder"] = "搜索应用或输入网址…",
-        ["Launcher_Empty"] = "输入关键词搜索已安装应用 / 开始菜单程序，或直接输入网址后回车打开。",
-        ["Launcher_Foot"] = "↑↓ 选择 · Enter 打开 · Esc 关闭",
         ["General_ClipboardPanel"] = "剪贴板历史面板（Ctrl+Alt+V）",
         ["General_HotkeyClipboard"] = "剪贴板面板快捷键",
         ["ClipPanel_Title"] = "剪贴板历史",
@@ -943,11 +934,6 @@ public static partial class Localization
                 ["Comp_Date"] = "Date",
         ["Comp_Cpu"] = "CPU usage",
         ["Comp_Ram"] = "Memory usage",
-        ["General_QuickLauncher"] = "Quick launcher (Ctrl+Space)",
-        ["Launcher_Calculator"] = "Calculator (type 12*8+5 to evaluate)",
-        ["Launcher_UnitConvert"] = "Unit conversion (length / mass / volume / speed / temperature)",
-        ["Launcher_WindowSwitch"] = "Window switcher (search open windows)",
-        ["Launcher_Clipboard"] = "Clipboard text search (match recently copied text)",
         ["Integrations_Title"] = "Automation integrations",
         ["Integrations_Intro"] = "Forward push events and status to Webhook / MQTT, with automatic Home Assistant discovery.",
         ["Webhook_Enable"] = "Enable Webhook",
@@ -972,11 +958,7 @@ public static partial class Localization
         ["Mqtt_NotConfigured"] = "Not configured",
         ["Mqtt_Connected"] = "Connected",
         ["Mqtt_Retrying"] = "Connecting / retrying",
-        ["General_HotkeyLauncher"] = "Quick launcher hotkey",
         ["General_HotkeyExpand"] = "Expand / collapse",
-        ["Launcher_Placeholder"] = "Search apps or type a URL…",
-        ["Launcher_Empty"] = "Type to search installed apps / Start Menu programs, or enter a URL and press Enter.",
-        ["Launcher_Foot"] = "↑↓ select · Enter open · Esc close",
         ["General_ClipboardPanel"] = "Clipboard history panel (Ctrl+Alt+V)",
         ["General_HotkeyClipboard"] = "Clipboard panel hotkey",
         ["ClipPanel_Title"] = "Clipboard history",

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -28,7 +28,6 @@ public partial class App : Application
     private SettingsService? _settings;
     private Views.SettingsWindow? _settingsWindow;
     private Views.LyricsEditorWindow? _lyricsEditorWindow;
-    private Views.QuickLauncherWindow? _launcherWindow;
     private readonly List<Views.IslandWindow> _islandWindows = new();
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private (MonitorSelection Monitor, int Index) _monitorConfig;
@@ -116,15 +115,14 @@ public partial class App : Application
                 playPause: () => _vm?.PlayPauseCommand.Execute(null),
                 next: () => _vm?.NextCommand.Execute(null),
                 previous: () => _vm?.PreviousCommand.Execute(null),
-                expand: () => _vm?.ToggleExpandCommand.Execute(null),
-                launcher: ShowQuickLauncher);
+                expand: () => _vm?.ToggleExpandCommand.Execute(null));
             _hotkeys.Apply(settings.Current);
 
             settings.Changed += OnSettingsChanged;
 
             _tray = new TrayService(this, _vm,
                 () => _islandWindows.Cast<Window>().ToList(), ShowSettings,
-                ShowLyricsEditor, () => ShowSettings(4), ShowQuickLauncher, () => Quit(desktop));
+                ShowLyricsEditor, () => ShowSettings(4), () => Quit(desktop));
 
             // 菜单栏常驻：仅通过托盘「退出」结束进程（窗口关闭一律改写为隐藏）
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -438,14 +436,6 @@ public partial class App : Application
         _lyricsEditorWindow.Activate();
     }
 
-    private void ShowQuickLauncher()
-    {
-        if (_settings is null) return;
-        if (_launcherWindow is null)
-            _launcherWindow = new Views.QuickLauncherWindow(_settings);
-        _launcherWindow.ShowOrToggle();
-    }
-
     private void ShowSettings() => ShowSettings(0);
     private void ShowSettings(int pageIndex)
     {
@@ -459,7 +449,6 @@ public partial class App : Application
     {
         _settingsWindow?.CloseForQuit();
         _lyricsEditorWindow?.Close();
-        _launcherWindow?.Close();
         foreach (var window in _islandWindows) window.CloseForQuit();
         desktop.Shutdown();
     }

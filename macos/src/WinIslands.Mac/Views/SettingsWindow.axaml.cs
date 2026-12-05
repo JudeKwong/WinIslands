@@ -56,12 +56,11 @@ public partial class SettingsWindow : Window
     private CheckBox? _cpuIdleBox, _cpuPlayingBox, _ramIdleBox, _ramPlayingBox;
     private CheckBox? _gpuIdleBox, _gpuPlayingBox, _netIdleBox, _netPlayingBox;
     private CheckBox? _diskIdleBox, _diskPlayingBox, _batteryIdleBox, _batteryPlayingBox;
-    private CheckBox? _hotkeysEnabledBox, _quickLauncherEnabledBox;
+    private CheckBox? _hotkeysEnabledBox;
     private CheckBox? _autoLowPowerBox;
     private CheckBox? _autoRestartOnHangBox;
     private CheckBox? _reduceMotionBox;
-    private CheckBox? _launcherCalculatorBox, _launcherUnitConvertBox, _launcherClipboardBox, _launcherWindowSwitchBox;
-    private TextBox? _hotkeyToggleBox, _hotkeyPlayPauseBox, _hotkeyNextBox, _hotkeyPrevBox, _hotkeyExpandBox, _hotkeyLauncherBox;
+    private TextBox? _hotkeyToggleBox, _hotkeyPlayPauseBox, _hotkeyNextBox, _hotkeyPrevBox, _hotkeyExpandBox;
     private Slider? _animDurSlider;
     private TextBlock? _animDurLabel;
     private CheckBox? _hideNoMediaBox, _alwaysVisibleBox, _hoverExpandBox;
@@ -182,15 +181,9 @@ public partial class SettingsWindow : Window
         _hotkeyNextBox = this.FindControl<TextBox>("HotkeyNextBox");
         _hotkeyPrevBox = this.FindControl<TextBox>("HotkeyPrevBox");
         _hotkeyExpandBox = this.FindControl<TextBox>("HotkeyExpandBox");
-        _hotkeyLauncherBox = this.FindControl<TextBox>("HotkeyLauncherBox");
-        _quickLauncherEnabledBox = this.FindControl<CheckBox>("QuickLauncherEnabledBox");
         _autoLowPowerBox = this.FindControl<CheckBox>("AutoLowPowerBox");
         _autoRestartOnHangBox = this.FindControl<CheckBox>("AutoRestartOnHangBox");
         _reduceMotionBox = this.FindControl<CheckBox>("ReduceMotionBox");
-        _launcherCalculatorBox = this.FindControl<CheckBox>("LauncherCalculatorBox");
-        _launcherUnitConvertBox = this.FindControl<CheckBox>("LauncherUnitConvertBox");
-        _launcherClipboardBox = this.FindControl<CheckBox>("LauncherClipboardBox");
-        _launcherWindowSwitchBox = this.FindControl<CheckBox>("LauncherWindowSwitchBox");
         _animBox = this.FindControl<ComboBox>("AnimBox");
         _doubleClickBox = this.FindControl<ComboBox>("DoubleClickBox");
         _animDurSlider = this.FindControl<Slider>("AnimDurSlider");
@@ -525,14 +518,11 @@ public partial class SettingsWindow : Window
 
         if (_hotkeysEnabledBox is not null)
             _hotkeysEnabledBox.IsCheckedChanged += (_, _) => Apply(() => _settings.Current.GlobalHotkeysEnabled = _hotkeysEnabledBox.IsChecked == true);
-        if (_quickLauncherEnabledBox is not null)
-            _quickLauncherEnabledBox.IsCheckedChanged += (_, _) => Apply(() => _settings.Current.QuickLauncherEnabled = _quickLauncherEnabledBox.IsChecked == true);
         BindTextBox(_hotkeyToggleBox, v => _settings.Current.HotkeyToggleVisible = v.Trim());
         BindTextBox(_hotkeyPlayPauseBox, v => _settings.Current.HotkeyPlayPause = v.Trim());
         BindTextBox(_hotkeyNextBox, v => _settings.Current.HotkeyNext = v.Trim());
         BindTextBox(_hotkeyPrevBox, v => _settings.Current.HotkeyPrev = v.Trim());
         BindTextBox(_hotkeyExpandBox, v => _settings.Current.HotkeyExpand = v.Trim());
-        BindTextBox(_hotkeyLauncherBox, v => _settings.Current.HotkeyLauncher = v.Trim());
 
         if (_lyricsSourceBox is not null)
             _lyricsSourceBox.SelectionChanged += (_, _) => Apply(() => _settings.Current.LyricsPreferredSource = _lyricsSourceBox.SelectedIndex switch
@@ -1202,14 +1192,8 @@ public partial class SettingsWindow : Window
         if (_hotkeyNextBox is not null) _hotkeyNextBox.Text = s.HotkeyNext;
         if (_hotkeyPrevBox is not null) _hotkeyPrevBox.Text = s.HotkeyPrev;
         if (_hotkeyExpandBox is not null) _hotkeyExpandBox.Text = s.HotkeyExpand;
-        if (_hotkeyLauncherBox is not null) _hotkeyLauncherBox.Text = s.HotkeyLauncher;
-        if (_quickLauncherEnabledBox is not null) _quickLauncherEnabledBox.IsChecked = s.QuickLauncherEnabled;
         if (_autoLowPowerBox is not null) _autoLowPowerBox.IsChecked = s.AutoLowPowerOnBattery;
         if (_reduceMotionBox is not null) _reduceMotionBox.IsChecked = s.ReduceMotion;
-        if (_launcherCalculatorBox is not null) _launcherCalculatorBox.IsChecked = s.LauncherCalculatorEnabled;
-        if (_launcherUnitConvertBox is not null) _launcherUnitConvertBox.IsChecked = s.LauncherUnitConvertEnabled;
-        if (_launcherClipboardBox is not null) _launcherClipboardBox.IsChecked = s.LauncherClipboardEnabled;
-        if (_launcherWindowSwitchBox is not null) _launcherWindowSwitchBox.IsChecked = s.LauncherWindowSwitchEnabled;
         if (_animBox is not null) _animBox.SelectedIndex = (s.AnimationStyle ?? "Spring") switch
         {
             "Soft" => 1,

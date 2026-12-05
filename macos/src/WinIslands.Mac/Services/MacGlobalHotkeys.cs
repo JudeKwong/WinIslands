@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Avalonia.Threading;
@@ -58,7 +58,7 @@ public sealed class MacGlobalHotkeys : IDisposable
     private static extern int GetEventParameter(IntPtr inEvent, uint inName, uint inType, IntPtr outActualType,
         uint inBufferSize, out uint outActualSize, ref EventHotKeyID outData);
 
-    private readonly Action _toggleVisible, _playPause, _next, _previous, _expand, _launcher;
+    private readonly Action _toggleVisible, _playPause, _next, _previous, _expand;
     private readonly Dictionary<uint, Action> _actions = new();
     private readonly List<IntPtr> _refs = new();
     private EventHandlerProc? _handler; // keep the delegate rooted for the native callback
@@ -66,14 +66,13 @@ public sealed class MacGlobalHotkeys : IDisposable
     private bool _installed;
     private bool _disposed;
 
-    public MacGlobalHotkeys(Action toggleVisible, Action playPause, Action next, Action previous, Action expand, Action launcher)
+    public MacGlobalHotkeys(Action toggleVisible, Action playPause, Action next, Action previous, Action expand)
     {
         _toggleVisible = toggleVisible;
         _playPause = playPause;
         _next = next;
         _previous = previous;
         _expand = expand;
-        _launcher = launcher;
     }
 
     /// <summary>Re-register every hotkey from settings (safe to call repeatedly).</summary>
@@ -89,7 +88,6 @@ public sealed class MacGlobalHotkeys : IDisposable
         Register(settings.HotkeyNext, _next);
         Register(settings.HotkeyPrev, _previous);
         Register(settings.HotkeyExpand, _expand);
-        if (settings.QuickLauncherEnabled) Register(settings.HotkeyLauncher, _launcher);
     }
 
     private bool EnsureHandler()

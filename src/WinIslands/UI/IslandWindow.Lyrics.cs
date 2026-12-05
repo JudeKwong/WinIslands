@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Diagnostics;
 using Brush = System.Windows.Media.Brush;
 using Point = System.Windows.Point;
 using WinIslands.Services;
@@ -25,7 +26,8 @@ public partial class IslandWindow
 
     private bool _lyricsScrollQueued;
     // ── LiquidMusic 歌词滚动移植：ease-out cubic tween（180~520ms）──
-    private DispatcherTimer? _lyricsTweenTimer;
+    private bool _lyricsTweenRendering;
+    private double _nextLyricsFrameSeconds;
     private double _lyricsTweenFrom;
     private double _lyricsTweenTo;
     private long _lyricsTweenStartMs;
@@ -146,16 +148,21 @@ public partial class IslandWindow
         _lyricsTweenTo = to;
         _lyricsTweenStartMs = Environment.TickCount64;
         _lyricsTweenDurationMs = Math.Max(1, durationMs);
-        if (_lyricsTweenTimer is null)
+        _nextLyricsFrameSeconds = 0;
+        if (!_lyricsTweenRendering)
         {
-            _lyricsTweenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
-            _lyricsTweenTimer.Tick += OnLyricsTweenTick;
+            _lyricsTweenRendering = true;
+            CompositionTarget.Rendering += OnLyricsTweenFrame;
         }
-        if (!_lyricsTweenTimer.IsEnabled) _lyricsTweenTimer.Start();
     }
 
-    private void OnLyricsTweenTick(object? sender, EventArgs e)
+    private void OnLyricsTweenFrame(object? sender, EventArgs e)
     {
+        var frameNow = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+        if (!AnimationFrameRate.ShouldProcessFrame(
+                frameNow, ref _nextLyricsFrameSeconds,
+                AnimationFrameRate.Current(_settings.Current.LowPowerMode)))
+            return;
         if (LyricsScroll is null || LyricsList.Items.Count == 0 || !_vm.IsExpanded || !IsVisible || !IsLoaded)
         {
             StopLyricsScroll();
@@ -221,7 +228,9 @@ public partial class IslandWindow
     /// <summary>停止歌词滚动（收起/隐藏/列表变化时）。</summary>
     private void StopLyricsScroll()
     {
-        _lyricsTweenTimer?.Stop();
+        if (!_lyricsTweenRendering) return;
+        _lyricsTweenRendering = false;
+        CompositionTarget.Rendering -= OnLyricsTweenFrame;
     }
 
 
