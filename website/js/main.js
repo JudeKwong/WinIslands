@@ -9,22 +9,19 @@
   const links = document.getElementById('navLinks');
   if (toggle && links) {
     toggle.addEventListener('click', function () {
-      const open = links.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.setAttribute('aria-label', open ? '关闭导航' : '打开导航');
+      links.classList.toggle('open');
     });
     links.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') {
-        links.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (e.target.tagName === 'A') links.classList.remove('open');
     });
   }
 
-  /* 导航滚动时的背景加深 */
+  /* 导航加滚动阴影 */
   const nav = document.getElementById('nav');
   const onScroll = function () {
-    if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 8);
+    if (nav) nav.style.background = window.scrollY > 8
+      ? 'rgba(5,7,13,.82)'
+      : 'rgba(5,7,13,.55)';
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -32,7 +29,7 @@
 
 /* ---------- 滚动渐入 ---------- */
 (function () {
-  const els = document.querySelectorAll('.feature, .dl-card, .visual-card, .metrics, .section-head, .release, .code-card, .api-visual');
+  const els = document.querySelectorAll('.card, .dl-card, .shot, .spec, .section-head, .api-text, .api-code');
   if (!('IntersectionObserver' in window)) {
     els.forEach(function (el) { el.classList.add('in'); });
     return;
@@ -47,11 +44,9 @@
     });
   }, { threshold: 0.12 });
   els.forEach(function (el) { io.observe(el); });
-  // 兜底：极端情况下（如打印、无滚动事件）也要保证内容可见
-  window.setTimeout(function () { els.forEach(function (el) { el.classList.add('in'); }); }, 4000);
 })();
 
-/* ---------- 灵动岛演示（页面内联演示存在时才启用） ---------- */
+/* ---------- 灵动岛演示 ---------- */
 (function () {
   var island = document.getElementById('demoIsland');
   var fill = document.getElementById('lyrFill');
@@ -71,6 +66,7 @@
     });
   }
 
+  /* 卡拉OK逐字歌词：从 0 到 100% 循环推进 */
   var startTime = null;
   var CYCLE_MS = 9000;
   function frame(ts) {
