@@ -60,16 +60,16 @@ public partial class OnboardingWindow : Window
         Resources["OnbTextBrush"] = theme.TextPrimary;
         Resources["OnbMutedBrush"] = theme.TextSecondary;
         Resources["OnbAccentBrush"] = theme.AccentBrush;
-        Resources["OnbCardBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x1C : 0x0E));
-        Resources["OnbCardBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x28 : 0x18));
-        Resources["OnbControlBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x1E : 0x0C));
-        Resources["OnbControlBorderBrush"] = Tint(theme.IsDark ? Colors.White : Colors.Black, (byte)(theme.IsDark ? 0x30 : 0x1C));
-        Resources["OnbBgBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC));
+        Resources["OnbCardBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x2C, 0x2C, 0x2E) : Color.FromRgb(0xFF, 0xFF, 0xFF));
+        Resources["OnbCardBorderBrush"] = Tint(theme.IsDark ? Color.FromRgb(0x54, 0x54, 0x58) : Color.FromRgb(0x3C, 0x3C, 0x43), (byte)(theme.IsDark ? 0x8C : 0x2E));
+        Resources["OnbControlBrush"] = Tint(theme.IsDark ? Color.FromRgb(0x78, 0x78, 0x80) : Color.FromRgb(0x78, 0x78, 0x80), (byte)(theme.IsDark ? 0x3D : 0x1F));
+        Resources["OnbControlBorderBrush"] = Tint(theme.IsDark ? Color.FromRgb(0x54, 0x54, 0x58) : Color.FromRgb(0x3C, 0x3C, 0x43), (byte)(theme.IsDark ? 0xA6 : 0x2E));
+        Resources["OnbBgBrush"] = Solid(theme.IsDark ? Color.FromRgb(0x1C, 0x1C, 0x1E) : Color.FromRgb(0xF2, 0xF2, 0xF7));
 
         // 毛玻璃着色：模糊由系统亚克力完成，由 FrostedGlassLayer 叠主题色。
         if (Frosted is not null)
         {
-            var glassTint = new SolidColorBrush(theme.IsDark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
+            var glassTint = new SolidColorBrush(theme.IsDark ? Color.FromRgb(0x1C, 0x1C, 0x1E) : Color.FromRgb(0xF2, 0xF2, 0xF7));
             glassTint.Freeze();
             Frosted.TintBrush = glassTint;
             Frosted.IsDark = theme.IsDark;

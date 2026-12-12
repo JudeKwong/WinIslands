@@ -32,8 +32,8 @@ public sealed class ThemeService
     public Brush ButtonHoverBrush { get; private set; } = Brushes.Transparent;
     public Brush SliderTrackBrush { get; private set; } = Brushes.Gray;
     public Brush SliderThumbBrush { get; private set; } = Brushes.White;
-    public Color AccentColor { get; private set; } = Colors.Indigo;
-    public Color TintColor { get; private set; } = Color.FromRgb(0x1E, 0x1E, 0x2E);
+    public Color AccentColor { get; private set; } = Color.FromRgb(0x00, 0x7A, 0xFF);
+    public Color TintColor { get; private set; } = Color.FromRgb(0x1A, 0x1A, 0x1D);
     public double Opacity { get; private set; } = 0.92;
 
     // ── 经典黑皮肤专用色板：按设计稿逐像素取色 ──
@@ -45,7 +45,7 @@ public sealed class ThemeService
     public Brush DaozaiGreenBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58));
     public Brush DaozaiRedBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0xFD, 0x68, 0x5C));
     public Brush DaozaiBlueBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0x3E, 0xAC, 0xF8));
-    public Brush DaozaiPurpleBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0x79, 0x55, 0xB8));
+    public Brush DaozaiPurpleBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0x00, 0x7A, 0xFF));
     public Brush DaozaiCardBrush { get; private set; } = new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x18));
 
     public event EventHandler? ThemeChanged;
@@ -144,7 +144,7 @@ public sealed class ThemeService
         };
         IsDark = dark;
         Opacity = Math.Clamp(settings.Opacity, 0.3, 1.0);
-        AccentColor = ThemeHelper.ParseColor(settings.AccentColor, Color.FromRgb(0x6C, 0x5C, 0xE7));
+        AccentColor = ThemeHelper.ParseColor(settings.AccentColor, Color.FromRgb(0x00, 0x7A, 0xFF));
 
         // 主题预设（皮肤）：覆盖强调色与背景色调；Default 使用用户自定义强调色 + 默认底色
         var preset = settings.ThemePreset;
@@ -165,7 +165,7 @@ public sealed class ThemeService
         // Default（或未知预设）：强调色保持用户自定义，背景色用下面的明暗默认值
         if (IsDaozai)
         {
-            AccentColor = Color.FromRgb(0x79, 0x55, 0xB8);
+            AccentColor = Color.FromRgb(0x00, 0x7A, 0xFF);
             TintColor = dark ? Colors.Black : Color.FromRgb(0xF2, 0xF2, 0xF7);
             tintResolved = true;
         }

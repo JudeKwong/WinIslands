@@ -4,7 +4,7 @@
         Title="插件市场" Width="840" Height="610" MinWidth="700" MinHeight="480"
         WindowStartupLocation="CenterScreen">
   <Grid RowDefinitions="Auto,Auto,*,Auto">
-    <Border Grid.Row="0" Padding="22,18,22,14" Background="#0D808080">
+    <Border Grid.Row="0" Padding="22,18,22,14" Background="{DynamicResource AppToolbarBrush}">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="4">
           <TextBlock Text="插件市场" FontSize="24" FontWeight="Bold"/>
@@ -22,8 +22,8 @@
                  VerticalAlignment="Center" Margin="12,0,0,0"/>
     </Grid>
 
-    <Border Grid.Row="2" Margin="22,12,22,0" BorderBrush="#22808080" BorderThickness="1"
-            CornerRadius="12" ClipToBounds="True" Background="#08FFFFFF">
+    <Border Grid.Row="2" Margin="22,12,22,0" BorderBrush="{DynamicResource AppSeparatorBrush}" BorderThickness="1"
+            CornerRadius="12" ClipToBounds="True" Background="{DynamicResource AppCardBrush}">
       <Grid>
         <ListBox Name="MarketList" Background="Transparent" BorderThickness="0">
           <ListBox.ItemTemplate>
@@ -33,7 +33,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    <Border Background="#16808080" CornerRadius="8" Padding="7,2"
+                    <Border Background="{DynamicResource AppSubtleFillBrush}" CornerRadius="8" Padding="7,2"
                             IsVisible="{Binding HasBadge}" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Badge}" FontSize="10" Opacity="0.72"/>
                     </Border>
@@ -59,13 +59,13 @@
                    TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Margin="30" TextAlignment="Center"/>
         <Border Name="LoadingIndicator" IsVisible="False" VerticalAlignment="Top" HorizontalAlignment="Center"
-                Margin="0,12,0,0" Background="#18808080" CornerRadius="9" Padding="12,5">
+                Margin="0,12,0,0" Background="{DynamicResource AppSubtleFillBrush}" CornerRadius="9" Padding="12,5">
           <TextBlock Text="正在加载…" FontSize="11"/>
         </Border>
       </Grid>
     </Border>
 
-    <Border Grid.Row="3" Padding="22,12" Background="#0D808080" Margin="0,14,0,0">
+    <Border Grid.Row="3" Padding="22,12" Background="{DynamicResource AppToolbarBrush}" Margin="0,14,0,0">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Name="StatusText" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
                    VerticalAlignment="Center" Margin="0,0,14,0"/>

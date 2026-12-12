@@ -6,16 +6,16 @@
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         AllowsTransparency="False" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False"
-        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Microsoft YaHei"
         Foreground="{DynamicResource CheckTextBrush}">
     <Window.Resources>
-        <SolidColorBrush x:Key="CheckBgBrush" Color="#17171F"/>
-        <SolidColorBrush x:Key="CheckTextBrush" Color="#F5F5F7"/>
-        <SolidColorBrush x:Key="CheckMutedBrush" Color="#A7A7B0"/>
-        <SolidColorBrush x:Key="CheckAccentBrush" Color="#7955B8"/>
-        <SolidColorBrush x:Key="CheckCardBrush" Color="#18FFFFFF"/>
-        <SolidColorBrush x:Key="CheckBorderBrush" Color="#28FFFFFF"/>
-        <SolidColorBrush x:Key="CheckControlBrush" Color="#22FFFFFF"/>
+        <SolidColorBrush x:Key="CheckBgBrush" Color="#1C1C1E"/>
+        <SolidColorBrush x:Key="CheckTextBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="CheckMutedBrush" Color="#99EBEBF5"/>
+        <SolidColorBrush x:Key="CheckAccentBrush" Color="#007AFF"/>
+        <SolidColorBrush x:Key="CheckCardBrush" Color="#2C2C2E"/>
+        <SolidColorBrush x:Key="CheckBorderBrush" Color="#8C545458"/>
+        <SolidColorBrush x:Key="CheckControlBrush" Color="#3D787880"/>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource CheckTextBrush}"/>
         </Style>

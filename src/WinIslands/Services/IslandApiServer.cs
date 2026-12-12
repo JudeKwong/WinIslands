@@ -224,7 +224,7 @@ public sealed class IslandApiServer : IDisposable
                 {
                     status = "ok",
                     app = "WinIslands",
-                    version = typeof(IslandApiServer).Assembly.GetName().Version?.ToString(3) ?? "3.2.2",
+                    version = typeof(IslandApiServer).Assembly.GetName().Version?.ToString(3) ?? "3.2.4",
                     lan = _settings.Current.IslandApiAllowLan,
                     pair_required = NeedsToken(ctx)
                 }, ct);

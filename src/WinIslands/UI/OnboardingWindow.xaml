@@ -6,18 +6,18 @@
         WindowStartupLocation="CenterScreen" WindowStyle="None"
         AllowsTransparency="False" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False"
-        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Microsoft YaHei"
         TextOptions.TextFormattingMode="Ideal"
         Foreground="{DynamicResource OnbTextBrush}">
     <Window.Resources>
-        <SolidColorBrush x:Key="OnbBgBrush" Color="#17171F"/>
-        <SolidColorBrush x:Key="OnbTextBrush" Color="#F5F5F7"/>
-        <SolidColorBrush x:Key="OnbMutedBrush" Color="#A7A7B0"/>
-        <SolidColorBrush x:Key="OnbAccentBrush" Color="#7955B8"/>
-        <SolidColorBrush x:Key="OnbCardBrush" Color="#18FFFFFF"/>
-        <SolidColorBrush x:Key="OnbCardBorderBrush" Color="#26FFFFFF"/>
+        <SolidColorBrush x:Key="OnbBgBrush" Color="#1C1C1E"/>
+        <SolidColorBrush x:Key="OnbTextBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="OnbMutedBrush" Color="#99EBEBF5"/>
+        <SolidColorBrush x:Key="OnbAccentBrush" Color="#007AFF"/>
+        <SolidColorBrush x:Key="OnbCardBrush" Color="#2C2C2E"/>
+        <SolidColorBrush x:Key="OnbCardBorderBrush" Color="#8C545458"/>
         <SolidColorBrush x:Key="OnbControlBrush" Color="#26FFFFFF"/>
-        <SolidColorBrush x:Key="OnbControlBorderBrush" Color="#34FFFFFF"/>
+        <SolidColorBrush x:Key="OnbControlBorderBrush" Color="#A6545458"/>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource OnbTextBrush}"/>
         </Style>

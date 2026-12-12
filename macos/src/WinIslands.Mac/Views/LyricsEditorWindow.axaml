@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen">
   <DockPanel>
     <!-- 顶部工具栏 -->
-    <Border DockPanel.Dock="Top" Padding="14,10" Background="#0D808080">
+    <Border DockPanel.Dock="Top" Padding="14,10" Background="{DynamicResource AppToolbarBrush}">
       <StackPanel Spacing="8">
         <StackPanel Orientation="Horizontal" Spacing="10">
           <TextBlock Text="逐字歌词编辑器" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -17,7 +17,7 @@
           <Button Name="SaveTtmlButton" Content="导出 TTML…"/>
           <Button Name="SaveTextButton" Content="导出纯文本…"/>
           <Button Name="SaveToFolderButton" Content="保存到歌词文件夹"/>
-          <Border Width="1" Background="#22808080" Margin="4,2"/>
+          <Border Width="1" Background="{DynamicResource AppSeparatorBrush}" Margin="4,2"/>
           <Button Name="SortButton" Content="按时间排序"/>
           <Button Name="FixButton" Content="修正结束时间"/>
           <Button Name="OpenFolderButton" Content="打开歌词文件夹"/>
@@ -32,7 +32,7 @@
     </Border>
 
     <!-- 底部播放控制 -->
-    <Border DockPanel.Dock="Bottom" Padding="14,8" Background="#0D808080">
+    <Border DockPanel.Dock="Bottom" Padding="14,8" Background="{DynamicResource AppToolbarBrush}">
       <StackPanel Spacing="5">
         <Grid ColumnDefinitions="64,*,64,Auto" VerticalAlignment="Center">
           <TextBlock Name="PositionText" Grid.Column="0" Text="00:00.00" FontSize="12" VerticalAlignment="Center"/>
@@ -59,7 +59,7 @@
           <Button Name="AddLineButton" Content="+ 新增行"/>
           <Button Name="RemoveLineButton" Content="删除行"/>
         </StackPanel>
-        <Border Grid.Row="2" BorderBrush="#22808080" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource AppSeparatorBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
           <ListBox Name="LineList" Background="Transparent" BorderThickness="0">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -79,7 +79,7 @@
       <!-- 右：预览 + 行编辑 + 逐字 -->
       <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
         <!-- 实时预览 -->
-        <Border Grid.Row="0" Background="#0D808080" CornerRadius="10" Padding="16,12">
+        <Border Grid.Row="0" Background="{DynamicResource AppCardBrush}" CornerRadius="10" Padding="16,12">
           <StackPanel Spacing="6">
             <TextBlock Text="实时预览" FontSize="11" Opacity="0.55"/>
             <TextBlock Name="PreviewCurrent" Text="（导入歌词或新增一行开始）" FontSize="24"
@@ -89,7 +89,7 @@
         </Border>
 
         <!-- 当前行编辑 -->
-        <Border Grid.Row="1" BorderBrush="#22808080" BorderThickness="1" CornerRadius="10"
+        <Border Grid.Row="1" BorderBrush="{DynamicResource AppSeparatorBrush}" BorderThickness="1" CornerRadius="10"
                 Padding="12,10" Margin="0,10,0,0">
           <StackPanel Spacing="7">
             <TextBlock Text="当前行" FontSize="12" FontWeight="SemiBold"/>
@@ -113,7 +113,7 @@
         <Grid Grid.Row="2" ColumnDefinitions="*,12,250" Margin="0,10,0,0">
           <Grid Grid.Column="0" RowDefinitions="Auto,*">
             <TextBlock Text="逐字时间片（可直接编辑文本与时间）" FontSize="12" FontWeight="SemiBold"/>
-            <Border Grid.Row="1" BorderBrush="#22808080" BorderThickness="1" CornerRadius="8"
+            <Border Grid.Row="1" BorderBrush="{DynamicResource AppSeparatorBrush}" BorderThickness="1" CornerRadius="8"
                     ClipToBounds="True" Margin="0,6,0,0">
               <ListBox Name="WordList" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemTemplate>
@@ -129,7 +129,7 @@
             </Border>
           </Grid>
 
-          <Border Grid.Column="2" Background="#0D808080" CornerRadius="10" Padding="12,10">
+          <Border Grid.Column="2" Background="{DynamicResource AppCardBrush}" CornerRadius="10" Padding="12,10">
             <StackPanel Spacing="7">
               <TextBlock Text="逐字打轴" FontSize="12" FontWeight="SemiBold"/>
               <Button Name="StampWordButton" Content="选中字开始 = 当前位置"/>

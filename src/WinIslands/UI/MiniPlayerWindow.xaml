@@ -20,7 +20,7 @@
         <SolidColorBrush x:Key="MiniTextSecondary" Color="#AAF5F5FA"/>
         <SolidColorBrush x:Key="MiniTrackBrush" Color="#33FFFFFF"/>
         <SolidColorBrush x:Key="MiniBarBrush" Color="#CCFFFFFF"/>
-        <SolidColorBrush x:Key="MiniCoverBg" Color="#6C5CE7"/>
+        <SolidColorBrush x:Key="MiniCoverBg" Color="#007AFF"/>
 
         <Style x:Key="MiniIconButton" TargetType="Button">
             <Setter Property="Width" Value="30"/>

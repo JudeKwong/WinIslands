@@ -35,7 +35,7 @@ public static class IslandTheme
     };
 
     private static readonly Color DefaultTint = Color.Parse("#141417");
-    private static readonly Color DefaultAccent = Color.Parse("#6C5CE7");
+    private static readonly Color DefaultAccent = Color.Parse("#007AFF");
 
     /// <summary>解析当前皮肤：返回岛体底色与强调色。</summary>
     public static (Color Tint, Color Accent) Resolve(AppSettings settings)
@@ -57,7 +57,7 @@ public static class IslandTheme
         else if (string.Equals(preset, "Daozai", StringComparison.OrdinalIgnoreCase))
         {
             tint = Color.Parse("#161618");
-            accent = Color.Parse("#7955B8");
+            accent = Color.Parse("#007AFF");
         }
 
         return (tint, accent);

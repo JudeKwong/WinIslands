@@ -21,13 +21,13 @@
 
     <RootNamespace>WinIslands.Mac</RootNamespace>
 
-    <Version>3.2.2</Version>
+    <Version>3.2.4</Version>
 
-    <AssemblyVersion>3.2.2.0</AssemblyVersion>
+    <AssemblyVersion>3.2.4.0</AssemblyVersion>
 
-    <InformationalVersion>3.2.2</InformationalVersion>
+    <InformationalVersion>3.2.4</InformationalVersion>
 
-    <FileVersion>3.2.2.0</FileVersion>
+    <FileVersion>3.2.4.0</FileVersion>
 
     <Product>WinIslands</Product>
 

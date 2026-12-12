@@ -5,18 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>404 — 页面不存在 | WinIslands</title>
 <link rel="canonical" href="https://winislands.judekwong.com/" />
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=3" />
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#05070d;color:#eef2f8;text-align:center}
-  .box{padding:40px}
-  h1{font-size:72px;margin:0;background:linear-gradient(135deg,#6c8cff,#8f6cff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  p{color:#9aa7bd;font-size:16px}
-  a{display:inline-block;margin-top:18px;padding:12px 26px;border-radius:12px;background:#6c8cff;color:#fff;text-decoration:none;font-weight:600}
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f2f7;
+    --text: #1d1d1f;
+    --text-dim: rgba(60, 60, 67, .73);
+    --accent: #0071ec;
+    --accent-hover: #0069db;
+    --focus: #007aff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --text: #ffffff;
+      --text-dim: rgba(235, 235, 245, .60);
+      --accent: #0974df;
+      --accent-hover: #0a84ff;
+      --focus: #0a84ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+                 "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--text); text-align: center;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  .box { max-width: 420px; }
+  h1 { margin: 0 0 10px; font-size: 68px; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+  p { margin: 0; color: var(--text-dim); font-size: 1rem; line-height: 1.7; }
+  a {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; margin-top: 26px; padding: 0 22px; border-radius: 12px;
+    background: var(--accent); color: #fff; text-decoration: none;
+    font-size: .9375rem; font-weight: 600;
+    transition: background .2s ease;
+  }
+  a:hover { background: var(--accent-hover); }
+  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>
 </head>
 <body>
 <div class="box">
 <h1>404</h1>
-<p>抱歉，这个页面不存在。</p>
+<p>这个页面不存在，或已经被移动。</p>
 <a href="https://winislands.judekwong.com/">返回 WinIslands 首页</a>
 </div>
 </body>

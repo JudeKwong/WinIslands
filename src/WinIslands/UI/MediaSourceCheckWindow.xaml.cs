@@ -45,13 +45,13 @@ public partial class MediaSourceCheckWindow : Window
         Resources["CheckTextBrush"] = _theme.TextPrimary;
         Resources["CheckMutedBrush"] = _theme.TextSecondary;
         Resources["CheckAccentBrush"] = _theme.AccentBrush;
-        Resources["CheckCardBrush"] = Tint(_theme.IsDark ? Colors.White : Colors.Black, _theme.IsDark ? (byte)0x1C : (byte)0x0E);
-        Resources["CheckBorderBrush"] = Tint(_theme.IsDark ? Colors.White : Colors.Black, _theme.IsDark ? (byte)0x28 : (byte)0x18);
-        Resources["CheckControlBrush"] = Tint(_theme.IsDark ? Colors.White : Colors.Black, _theme.IsDark ? (byte)0x1E : (byte)0x0C);
-        Resources["CheckBgBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x17, 0x17, 0x1F) : Color.FromRgb(0xF7, 0xF8, 0xFC), 0xFF);
+        Resources["CheckCardBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x2C, 0x2C, 0x2E) : Color.FromRgb(0xFF, 0xFF, 0xFF), 0xFF);
+        Resources["CheckBorderBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x54, 0x54, 0x58) : Color.FromRgb(0x3C, 0x3C, 0x43), _theme.IsDark ? (byte)0x8C : (byte)0x2E);
+        Resources["CheckControlBrush"] = Tint(Color.FromRgb(0x78, 0x78, 0x80), _theme.IsDark ? (byte)0x3D : (byte)0x1F);
+        Resources["CheckBgBrush"] = Tint(_theme.IsDark ? Color.FromRgb(0x1C, 0x1C, 0x1E) : Color.FromRgb(0xF2, 0xF2, 0xF7), 0xFF);
         if (Frosted is not null)
         {
-            var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
+            var glassTint = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(0x1C, 0x1C, 0x1E) : Color.FromRgb(0xF2, 0xF2, 0xF7));
             glassTint.Freeze();
             Frosted.TintBrush = glassTint;
             Frosted.IsDark = _theme.IsDark;

@@ -2,7 +2,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:semi="https://irihi.tech/semi"
              x:Class="WinIslands.Mac.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AppWindowBrush" Color="#F2F2F7" />
+          <SolidColorBrush x:Key="AppSidebarBrush" Color="#E9E9EE" />
+          <SolidColorBrush x:Key="AppCardBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AppToolbarBrush" Color="#ECECF0" />
+          <SolidColorBrush x:Key="AppSubtleFillBrush" Color="#E8E8ED" />
+          <SolidColorBrush x:Key="AppSeparatorBrush" Color="#2E3C3C43" />
+          <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#B83C3C43" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AppWindowBrush" Color="#1C1C1E" />
+          <SolidColorBrush x:Key="AppSidebarBrush" Color="#242426" />
+          <SolidColorBrush x:Key="AppCardBrush" Color="#2C2C2E" />
+          <SolidColorBrush x:Key="AppToolbarBrush" Color="#242426" />
+          <SolidColorBrush x:Key="AppSubtleFillBrush" Color="#3A545458" />
+          <SolidColorBrush x:Key="AppSeparatorBrush" Color="#99545458" />
+          <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#99EBEBF5" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <semi:SemiTheme Locale="zh-CN" />
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="SF Pro Text,SF Pro Display,Helvetica Neue,PingFang SC,Microsoft YaHei UI,Microsoft YaHei" />
+      <Setter Property="Background" Value="{DynamicResource AppWindowBrush}" />
+    </Style>
   </Application.Styles>
 </Application>

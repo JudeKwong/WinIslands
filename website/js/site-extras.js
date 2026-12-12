@@ -106,7 +106,9 @@
     var highlights = releaseHighlights(r);
     if (highlights.length) {
       var ul = el('ul', 'release-list');
-      highlights.forEach(function (h) { ul.appendChild(el('li', null, h)); });
+      highlights.forEach(function (h) {
+        ul.appendChild(el('li', null, String(h).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u, '')));
+      });
       article.appendChild(ul);
     }
 

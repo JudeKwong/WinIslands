@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
@@ -104,7 +104,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private static readonly Brush WeChatBadgeBrush = MakeFrozenBrush(0x46, 0xCB, 0x7B);
     private static readonly Brush QqBadgeBrush = MakeFrozenBrush(0x12, 0xB7, 0xF5);
     private static readonly Brush BluetoothBadgeBrush = MakeFrozenBrush(0x0A, 0x84, 0xFF);
-    private static readonly Brush DefaultBadgeBrush = MakeFrozenBrush(0x6C, 0x5C, 0xE7);
+    private static readonly Brush DefaultBadgeBrush = MakeFrozenBrush(0x00, 0x7A, 0xFF);
 
     private static Brush MakeFrozenBrush(byte r, byte g, byte b)
     {
@@ -121,7 +121,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public ObservableCollection<IslandPage> Pages => _pages;
     public IslandPage? ActivePage => _pages.FirstOrDefault(p => p.IsActive);
     public string ActivePageTitle => ActivePage?.Title ?? "音乐";
-    public Brush ActivePageAccentBrush => ActivePage?.AccentBrush ?? new SolidColorBrush(Color.FromRgb(0x79, 0x55, 0xB8));
+    public Brush ActivePageAccentBrush => ActivePage?.AccentBrush ?? new SolidColorBrush(Color.FromRgb(0x00, 0x7A, 0xFF));
     public bool HasMultiplePages => _pages.Count > 1;
     public bool IsMusicPage => ActivePage?.Key == "Music";
     public RelayCommand PrevPageCommand { get; }

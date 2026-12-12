@@ -567,58 +567,62 @@ public partial class SettingsWindow : Window
 
     private void ApplyPalette(bool dark)
     {
-        var accent = ThemeHelper.ParseColor(_service.Current.AccentColor, Color.FromRgb(0x6C, 0x5C, 0xE7));
+        var accent = ThemeHelper.ParseColor(_service.Current.AccentColor, Color.FromRgb(0x00, 0x7A, 0xFF));
         void Add(string key, Brush b) { b.Freeze(); Resources[key] = b; }
 
         if (dark)
         {
-            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x1F)));
-            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)));
-            Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0x1F, 0x1F, 0x27)));
-            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF)));
-            Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
-            Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB8, 0xE0, 0xE0, 0xEA)));
-            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
-            Add("ControlBgBrush", new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF)));
-            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)));
-            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
-            Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF)));
-            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)));
-            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF)));
-            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)));
+            // Apple 深色语义色：分组背景 #1C1C1E，卡片 #2C2C2E，分隔线低对比。
+            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x8C, 0x54, 0x54, 0x58)));
+            Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E)));
+            Add("CardBgBrush", new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E)));
+            Add("ControlBgBrush", new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E)));
+            Add("FieldBgBrush", new SolidColorBrush(Color.FromArgb(0x3D, 0x78, 0x78, 0x80)));
+            Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
+            Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0x99, 0xEB, 0xEB, 0xF5)));
+            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)));
+            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0xA6, 0x54, 0x54, 0x58)));
+            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
+            Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF)));
+            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)));
+            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x00, 0x00, 0x00, 0x00)));
+            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF)));
         }
         else
         {
-            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFC)));
-            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x16, 0x00, 0x00, 0x00)));
+            // Apple 浅色语义色：分组背景 #F2F2F7，卡片纯白，蓝 #007AFF 作唯一强调色。
+            Add("WindowBgBrush", new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
+            Add("WindowBorderBrush", new SolidColorBrush(Color.FromArgb(0x2E, 0x3C, 0x3C, 0x43)));
             Add("PopupBgBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
-            Add("CardBgBrush", new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
-            Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x24)));
-            Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xB0, 0x48, 0x48, 0x52)));
-            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x00, 0x00)));
-            Add("ControlBgBrush", new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)));
-            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x1C, 0x00, 0x00, 0x00)));
-            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x50, 0x00, 0x00, 0x00)));
-            Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x18, 0x00, 0x00, 0x00)));
-            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x66, 0x00, 0x00, 0x00)));
-            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x12, 0xF2, 0xF2, 0xF7)));
-            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x33, 0x1D, 0x1D, 0x24)));
-            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x18, 0x00, 0x00, 0x00)));
-            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0x00, 0x00, 0x00)));
+            Add("CardBgBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
+            Add("ControlBgBrush", new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
+            Add("FieldBgBrush", new SolidColorBrush(Color.FromArgb(0x1F, 0x78, 0x78, 0x80)));
+            Add("TextPrimaryBrush", new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x1F)));
+            Add("TextSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xBA, 0x3C, 0x3C, 0x43)));
+            Add("HoverBrush", new SolidColorBrush(Color.FromArgb(0x0D, 0x00, 0x00, 0x00)));
+            Add("ControlBorderBrush", new SolidColorBrush(Color.FromArgb(0x2E, 0x3C, 0x3C, 0x43)));
+            Add("TrackBrush", new SolidColorBrush(Color.FromArgb(0x29, 0x00, 0x00, 0x00)));
+            Add("ScrollTrackBrush", new SolidColorBrush(Color.FromArgb(0x14, 0x00, 0x00, 0x00)));
+            Add("ScrollThumbBrush", new SolidColorBrush(Color.FromArgb(0x47, 0x00, 0x00, 0x00)));
+            Add("SidebarBrush", new SolidColorBrush(Color.FromArgb(0x00, 0x00, 0x00, 0x00)));
+            Add("NavSelectedBrush", new SolidColorBrush(Color.FromArgb(0x0F, 0x00, 0x00, 0x00)));
+            Add("GlassOuterRimBrush", new SolidColorBrush(Color.FromArgb(0x0F, 0x00, 0x00, 0x00)));
+            Add("GlassBorderBrush", new SolidColorBrush(Color.FromArgb(0x1A, 0x00, 0x00, 0x00)));
         }
 
         Add("AccentBrush", new SolidColorBrush(accent));
-        Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B)));
+        Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x38, accent.R, accent.G, accent.B)));
 
         // 毛玻璃着色：模糊由系统亚克力完成，这里只提供主题底色和明暗判定；
         // 灵动岛不使用该层。
         if (FrostedEffect is not null)
         {
             var glassTint = new SolidColorBrush(dark
-                ? Color.FromRgb(0x14, 0x14, 0x1B)
-                : Color.FromRgb(0xF2, 0xF4, 0xFA));
+                ? Color.FromRgb(0x1C, 0x1C, 0x1E)
+                : Color.FromRgb(0xF2, 0xF2, 0xF7));
             glassTint.Freeze();
             FrostedEffect.TintBrush = glassTint;
             FrostedEffect.IsDark = dark;
@@ -628,7 +632,7 @@ public partial class SettingsWindow : Window
 
         // 根治文字颜色：Window.Foreground 的 DynamicResource 在属性继承链上可能不刷新，
         // 导致深色模式下继承了默认黑色前景的文字看不清。资源构建完成后直接写入确定的前景色
-        // （深色主题=白 #F2F2F7，浅色主题=深 #1D1D24），所有依赖继承的文本立即生效。
+        // （深色主题=白 #FFFFFF，浅色主题=深 #1D1D1F），所有依赖继承的文本立即生效。
         Foreground = (Brush)Resources["TextPrimaryBrush"];
     }
 

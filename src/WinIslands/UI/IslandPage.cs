@@ -1,4 +1,4 @@
-﻿using System.Windows.Media;
+using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 
@@ -32,7 +32,7 @@ public sealed class IslandPage : ObservableObject
 
     private static Brush MakeBrush(string hex)
     {
-        var color = Color.FromRgb(0x79, 0x55, 0xB8);
+        var color = Color.FromRgb(0x00, 0x7A, 0xFF);
         try
         {
             var h = (hex ?? string.Empty).TrimStart('#');

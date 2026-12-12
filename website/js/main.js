@@ -8,20 +8,29 @@
   const toggle = document.getElementById('navToggle');
   const links = document.getElementById('navLinks');
   if (toggle && links) {
+    const setOpen = function (open) {
+      links.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    setOpen(false);
     toggle.addEventListener('click', function () {
-      links.classList.toggle('open');
+      setOpen(!links.classList.contains('open'));
     });
     links.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') links.classList.remove('open');
+      if (e.target.closest('a')) setOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && links.classList.contains('open')) {
+        setOpen(false);
+        toggle.focus();
+      }
     });
   }
 
-  /* 导航加滚动阴影 */
+  /* 导航滚动状态交给 CSS 语义色处理 */
   const nav = document.getElementById('nav');
   const onScroll = function () {
-    if (nav) nav.style.background = window.scrollY > 8
-      ? 'rgba(5,7,13,.82)'
-      : 'rgba(5,7,13,.55)';
+    if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 8);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();

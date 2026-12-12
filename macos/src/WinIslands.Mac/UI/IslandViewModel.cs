@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -1521,7 +1521,7 @@ public sealed class IslandViewModel : ObservableObject, IDisposable
             "success" => Color.FromRgb(0x2E, 0xCC, 0x71),
             "warning" => Color.FromRgb(0xF1, 0xC4, 0x0F),
             "error" => Color.FromRgb(0xE7, 0x4C, 0x3C),
-            _ => Color.FromRgb(0x6C, 0x5C, 0xE7),
+            _ => Color.FromRgb(0x00, 0x7A, 0xFF),
         };
         var accent = (push?.Accent ?? "").Trim();
         if (accent.StartsWith("#") && TryParseColor(accent, out var c)) return new SolidColorBrush(c);

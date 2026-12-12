@@ -89,7 +89,7 @@ public sealed class AppSettings
     public bool ThemeScheduledEnabled { get; set; } = false;   // 明暗主题定时切换（仅 Theme=Auto 时生效）
     public int ThemeScheduleDarkStartHour { get; set; } = 19;  // 定时切换：深色开始小时
     public int ThemeScheduleDarkEndHour { get; set; } = 7;     // 定时切换：深色结束小时
-    public string AccentColor { get; set; } = "#6C5CE7";
+    public string AccentColor { get; set; } = "#007AFF";
     public IslandPosition Position { get; set; } = IslandPosition.Center;
     public MonitorSelection Monitor { get; set; } = MonitorSelection.Primary;
     public int MonitorIndex { get; set; } = 0;

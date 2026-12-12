@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen">
   <Grid ColumnDefinitions="200,*">
     <!-- 左：导航 -->
-    <Border Grid.Column="0" Background="#14000000">
+    <Border Grid.Column="0" Background="{DynamicResource AppSidebarBrush}">
       <StackPanel Margin="10,14">
         <TextBlock Text="设置" FontSize="19" FontWeight="Bold" Margin="10,0,0,12"/>
         <ListBox Name="NavList" SelectedIndex="0" Background="Transparent" BorderThickness="0">
@@ -167,7 +167,7 @@
           </StackPanel>
           <TextBlock Name="ApiStatusText" FontSize="12" Opacity="0.7"/>
 
-          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <Border Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,6"/>
           <TextBlock Text="局域网与手机" FontSize="13" FontWeight="SemiBold"/>
           <CheckBox Name="ApiLanBox" Content="允许局域网访问（手机 / 平板，需配对）"/>
           <StackPanel Spacing="6">
@@ -184,7 +184,7 @@
           </StackPanel>
           <TextBlock Text="已配对设备（选中后可移除）" FontSize="12" Opacity="0.7"/>
           <Grid ColumnDefinitions="*,Auto">
-            <ListBox Name="PairedDevicesList" Grid.Column="0" Height="112" Background="#0A000000" BorderThickness="0" Margin="0,0,8,0">
+            <ListBox Name="PairedDevicesList" Grid.Column="0" Height="112" Background="Transparent" BorderThickness="0" Margin="0,0,8,0">
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel Spacing="1" Margin="2,3">
@@ -197,7 +197,7 @@
             <Button Name="ButtonRemoveDevice" Grid.Column="1" Content="移除" VerticalAlignment="Top"/>
           </Grid>
 
-          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <Border Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,6"/>
           <TextBlock Text="Webhook" FontSize="13" FontWeight="SemiBold"/>
           <TextBlock Text="推送 / 状态变化时向指定 URL 发送 JSON（可选 HMAC-SHA256 签名）。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
           <CheckBox Name="WebhookEnabledBox" Content="启用 Webhook"/>
@@ -214,7 +214,7 @@
             <TextBlock Name="WebhookStatusText" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextWrapping="Wrap"/>
           </StackPanel>
 
-          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <Border Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,6"/>
           <TextBlock Text="MQTT / Home Assistant" FontSize="13" FontWeight="SemiBold"/>
           <TextBlock Text="通过 MQTT 发布状态并接收命令；可自动发布 Home Assistant MQTT Discovery。纯托管实现，兼容 macOS 11+。"
                      FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
@@ -267,7 +267,7 @@
             <TextBlock Text="本地歌词文件夹（.lrc；留空使用默认位置）" FontSize="12" Opacity="0.7"/>
             <TextBox Name="LyricsFolderBox" Width="360"/>
           </StackPanel>
-          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <Border Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,6"/>
           <TextBlock Text="逐字歌词编辑器" FontSize="13" FontWeight="SemiBold"/>
           <TextBlock Text="导入 LRC / TTML 或纯文本，逐行、逐字打轴，导出增强 LRC / TTML。兼容 macOS 11+。"
                      FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
@@ -302,9 +302,9 @@
           <TextBlock Text="勿扰期间新的推送卡片会暂缓显示，勿扰结束后自动补上；媒体控制不受影响。"
                      FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
-          <Border Height="1" Background="#22000000" Margin="0,6"/>
+          <Border Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,6"/>
           <TextBlock Text="通知历史（仅本次运行，最多 50 条；相同 Id 只更新不重复）" FontSize="13" FontWeight="SemiBold"/>
-          <ListBox Name="HistoryList" Height="170" Background="#0A000000" BorderThickness="0">
+          <ListBox Name="HistoryList" Height="170" Background="Transparent" BorderThickness="0">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <Grid ColumnDefinitions="52,*" Margin="2,3">
@@ -376,7 +376,7 @@
           <TextBlock Text="插件" FontSize="17" FontWeight="Bold"/>
           <TextBlock Text="插件通过独立进程运行，主程序只读取 stdout 的 JSON 组件输出，不加载第三方代码。组件会显示在展开态底部的胶囊条。"
                      FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-          <ListBox Name="PluginsList" Height="150" Background="#0AFFFFFF" BorderBrush="#1FFFFFFF"
+          <ListBox Name="PluginsList" Height="150" Background="Transparent" BorderBrush="{DynamicResource AppSeparatorBrush}"
                    BorderThickness="1" CornerRadius="10">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -443,7 +443,7 @@
           <TextBlock Text="媒体控制 · 逐字歌词 · 上岛 API · 菜单栏常驻" FontSize="12" Opacity="0.7"/>
           <TextBlock Text="开源许可：MIT License" FontSize="12" Opacity="0.7"/>
           <TextBlock Text="本地优先：无遥测、无默认联网；在线歌词/天气等均为可选开关。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-          <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,6,0,0">
+          <Border Background="{DynamicResource AppCardBrush}" BorderBrush="{DynamicResource AppSeparatorBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,6,0,0">
             <StackPanel Spacing="7">
               <TextBlock Text="更新" FontSize="13" FontWeight="SemiBold"/>
               <CheckBox Name="AutoUpdateBox" Content="启动时检查 GitHub 新版本（默认关，需联网）"/>

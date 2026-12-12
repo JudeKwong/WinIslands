@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -48,7 +48,7 @@ public sealed class ThemeMarketEntryViewModel
             && byte.TryParse(value.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber, null, out var g)
             && byte.TryParse(value.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber, null, out var b))
             return Color.FromRgb(r, g, b);
-        return Color.FromRgb(0x6C, 0x5C, 0xE7);
+        return Color.FromRgb(0x00, 0x7A, 0xFF);
     }
 }
 

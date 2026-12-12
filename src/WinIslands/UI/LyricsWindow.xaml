@@ -9,7 +9,7 @@
         <Style x:Key="LyricText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{Binding LyricsFontSize, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=16}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#F2F2F7"/>
+            <Setter Property="Foreground" Value="#F2F2F2"/>
             <Setter Property="TextAlignment" Value="Center"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -21,16 +21,16 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <Border CornerRadius="16" Background="#CC101018" BorderBrush="#33FFFFFF" BorderThickness="1" ClipToBounds="True">
+    <Border CornerRadius="16" Background="#CC101012" BorderBrush="#33FFFFFF" BorderThickness="1" ClipToBounds="True">
         <Grid Margin="14,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <TextBlock Text="{Binding Title}" FontSize="11" Foreground="#DDDDEE"/>
-                <TextBlock Text=" — " FontSize="11" Foreground="#8888AA"/>
-                <TextBlock Text="{Binding Artist}" FontSize="11" Foreground="#DDDDEE"/>
+                <TextBlock Text="{Binding Title}" FontSize="11" Foreground="#D8D8D8"/>
+                <TextBlock Text=" — " FontSize="11" Foreground="#8A8A8A"/>
+                <TextBlock Text="{Binding Artist}" FontSize="11" Foreground="#D8D8D8"/>
             </StackPanel>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="0,6,0,0">
                 <ItemsControl ItemsSource="{Binding LyricLines}">

@@ -263,8 +263,8 @@ public sealed class SettingsViewModel : ObservableObject
 
         PresetColors = new[]
         {
-            "#6C5CE7", "#5B8DEF", "#00B894", "#E17055", "#E84393", "#FDCB6E",
-            "#00CEC9", "#A29BFE", "#FD79A8", "#55EFC4", "#74B9FF", "#DFE6E9",
+            "#007AFF", "#8A8A93", "#DFE6E9", "#00B894", "#E17055", "#E84393",
+            "#FDCB6E", "#00CEC9", "#A29BFE", "#FD79A8", "#55EFC4", "#74B9FF",
         };
     }
 

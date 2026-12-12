@@ -4,7 +4,7 @@
 
 ## 版本与渠道
 
-- 正式版本使用三段式版本号 `MAJOR.MINOR.PATCH`，Git 标签为 `v3.2.2`。
+- 正式版本使用三段式版本号 `MAJOR.MINOR.PATCH`，Git 标签为 `v3.2.4`。
 - 测试版本通过工作流手动构建并标记为预发布，Beta 渠道会同时接收预发布与正式版本。
 - 稳定版用户只接收最新的非预发布版本。
 - 发布标签必须是 `v<major>.<minor>.<patch>`，Release 工作流会拒绝其他格式。
@@ -26,10 +26,10 @@
 
 ```bash
 git add -A
-git commit -m "release: WinIslands 3.2.2"
+git commit -m "release: WinIslands 3.2.4"
 git push origin main
-git tag v3.2.2
-git push origin v3.2.2
+git tag v3.2.4
+git push origin v3.2.4
 ```
 
 推送标签后，Release 工作流会：
@@ -61,7 +61,7 @@ WinIslands-<version>-for-MacOS-Intel.dmg
 WinIslands-<version>-for-MacOS-Intel.dmg.sha256
 ```
 
-示例：`WinIslands-3.2.2-for-Windows.exe`、`WinIslands-3.2.2-for-MacOS-Apple-Silicon.dmg`、`WinIslands-3.2.2-for-MacOS-Intel.dmg`。macOS 按芯片提供两个独立 DMG，每个 DMG 只包含对应芯片的一个 App。Windows 与 macOS 的签名报告只作为构建审计产物，不随 Release 发布。
+示例：`WinIslands-3.2.4-for-Windows.exe`、`WinIslands-3.2.4-for-MacOS-Apple-Silicon.dmg`、`WinIslands-3.2.4-for-MacOS-Intel.dmg`。macOS 按芯片提供两个独立 DMG，每个 DMG 只包含对应芯片的一个 App。Windows 与 macOS 的签名报告只作为构建审计产物，不随 Release 发布。
 
 发布后逐项核对：
 

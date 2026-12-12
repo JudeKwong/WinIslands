@@ -79,7 +79,7 @@ try {
   check('three platform cards present', initial.cards === 3, String(initial.cards));
   check('Windows card recommended in Windows browser', initial.recommended === 1 && initial.recommendedOs === 'windows', initial.recommendedOs);
   check(expectedReleases + ' releases rendered', initial.releases === expectedReleases, String(initial.releases));
-  check('newest release is 3.2.2', initial.firstVersion === 'v3.2.2', initial.firstVersion);
+  check('newest release is 3.2.4', initial.firstVersion === 'v3.2.4', initial.firstVersion);
   check('release updated date rendered', initial.updated.includes('数据更新于'), initial.updated);
 
   await evaluate(`(() => { const i = document.getElementById('releaseSearch'); i.value = 'macOS 11'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);

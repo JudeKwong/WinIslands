@@ -32,7 +32,7 @@ public static class AccessibilityLabels
             ["ThemeBox"] = new("外观主题"),
             ["ThemePresetBox"] = new("主题皮肤"),
             ["ThemeMarketButton"] = new("打开主题市场"),
-            ["AccentColorBox"] = new("强调色", "十六进制颜色，例如 #4C8DFF"),
+            ["AccentColorBox"] = new("强调色", "十六进制颜色，例如 #007AFF"),
             ["CornerRadiusSlider"] = new("岛体圆角", "单位像素，范围 16 到 40"),
             ["PosBox"] = new("灵动岛位置"),
             ["MonitorBox"] = new("显示器选择"),

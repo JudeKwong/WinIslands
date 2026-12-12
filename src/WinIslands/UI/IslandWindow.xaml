@@ -47,7 +47,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NoticeButtonBg" Property="Background" Value="#38383C"/>
+                                <Setter TargetName="NoticeButtonBg" Property="Background" Value="#383838"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="NoticeButtonBg" Property="RenderTransform">
@@ -80,7 +80,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NoticeDetailBg" Property="Background" Value="#38383C"/>
+                                <Setter TargetName="NoticeDetailBg" Property="Background" Value="#383838"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="NoticeDetailBg" Property="RenderTransform">
@@ -132,7 +132,7 @@
                             <Border x:Name="Track" Height="4" CornerRadius="2"
                                     Background="{Binding SliderTrackBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#66FFFFFF}"/>
                             <Border x:Name="Fill" Height="4" CornerRadius="2" HorizontalAlignment="Left"
-                                    Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}"/>
+                                    Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Opacity="0"/>
@@ -142,7 +142,7 @@
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
                                                 <Ellipse x:Name="thumb" Fill="{Binding SliderThumbBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}"
-                                                         Stroke="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}" StrokeThickness="2"/>
+                                                         Stroke="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}" StrokeThickness="2"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -209,7 +209,7 @@
         <Border x:Name="Card" Width="360" Height="72" CornerRadius="28"
                 HorizontalAlignment="Center" VerticalAlignment="Top"
                 ClipToBounds="True"
-                Background="{Binding CardBackground, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#101018}"
+                Background="{Binding CardBackground, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#101010}"
                 BorderBrush="{Binding CardBorder, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#33FFFFFF}"
                 BorderThickness="1"
                 AllowDrop="True" PreviewMouseWheel="Card_PreviewMouseWheel" PreviewKeyDown="Card_PreviewKeyDown"
@@ -286,12 +286,12 @@
                                            Foreground="White" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Canvas.Left="44" Canvas.Top="22" Width="154" Height="16"
-                                           Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2BA"
+                                           Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2B2"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding ActivePushHasSummary, Converter={StaticResource BoolToVis}}"/>
                                 <TextBlock Canvas.Left="166" Canvas.Top="5" Width="36" Height="20"
                                            Text="{Binding ActivePushGroupText}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="#B2B2BA" TextAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="#B2B2B2" TextAlignment="Right" VerticalAlignment="Center"
                                            Visibility="{Binding ActivePushHasGroupCount, Converter={StaticResource BoolToVis}}"/>
                                 <Button Canvas.Left="206" Canvas.Top="12" Width="52" Style="{StaticResource NoticeCapsuleButton}"
                                         Click="ViewPushMessenger_Click">
@@ -310,12 +310,12 @@
                                            Foreground="White" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Canvas.Left="16" Canvas.Top="22" Width="198" Height="16"
-                                           Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2BA"
+                                           Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2B2"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding ActivePushHasSummary, Converter={StaticResource BoolToVis}}"/>
                                 <TextBlock Canvas.Left="184" Canvas.Top="5" Width="36" Height="20"
                                            Text="{Binding ActivePushGroupText}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="#B2B2BA" TextAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="#B2B2B2" TextAlignment="Right" VerticalAlignment="Center"
                                            Visibility="{Binding ActivePushHasGroupCount, Converter={StaticResource BoolToVis}}"/>
                                 <Button Canvas.Left="226" Canvas.Top="12" Width="60" Style="{StaticResource NoticeCapsuleButton}"
                                         Click="DismissPush_Click">
@@ -326,8 +326,8 @@
                                     <Canvas.RenderTransform>
                                         <RotateTransform x:Name="CompactNoticeBellRotate"/>
                                     </Canvas.RenderTransform>
-                                    <Path Fill="#B2B2BA" Data="M 6.6,9.4 A 3.4,3.4 0 0 1 13.4,9.4 L 13.6,12.4 L 14.6,13.2 L 5.4,13.2 L 6.4,12.4 Z"/>
-                                    <Ellipse Canvas.Left="8.8" Canvas.Top="13.4" Width="2.4" Height="2.4" Fill="#B2B2BA"/>
+                                    <Path Fill="#B2B2B2" Data="M 6.6,9.4 A 3.4,3.4 0 0 1 13.4,9.4 L 13.6,12.4 L 14.6,13.2 L 5.4,13.2 L 6.4,12.4 Z"/>
+                                    <Ellipse Canvas.Left="8.8" Canvas.Top="13.4" Width="2.4" Height="2.4" Fill="#B2B2B2"/>
                                 </Canvas>
                                 <Ellipse Canvas.Left="312" Canvas.Top="15.5" Width="4" Height="4" Fill="#FF4848"/>
                             </Canvas>
@@ -345,12 +345,12 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                                     <!-- 展开顶栏：细描边圆环 + 粗体时间 -->
                                     <Border Width="18" Height="18" CornerRadius="9" Margin="0,0,6,0" VerticalAlignment="Center"
-                                            BorderBrush="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#7955B8}"
+                                            BorderBrush="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"
                                             BorderThickness="1.5"
                                             Visibility="{Binding IsDaozai, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="9"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#7955B8}"/>
+                                                   Foreground="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                                     </Border>
                                     <TextBlock Text="{Binding DataContext.ClockText, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                FontSize="{Binding DataContext.WidgetTimeFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -448,7 +448,7 @@
                                     <TextBlock Text="{Binding DataContext.NetTextUp, RelativeSource={RelativeSource AncestorType=ItemsControl}}" FontSize="10" VerticalAlignment="Center" Margin="3,0,0,0"
                                                Foreground="{Binding TextSecondary, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=Gray}"/>
                                     <Polyline Points="{Binding DataContext.NetCurvePoints, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              Stroke="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}"
+                                              Stroke="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"
                                               StrokeThickness="1.5" Width="64" Height="14" Stretch="None" Margin="6,0,0,0"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                                 </StackPanel>
@@ -524,7 +524,7 @@
                                                 <Grid>
                                                     <Border CornerRadius="2" Background="{Binding SliderTrackBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#33FFFFFF}"/>
                                                     <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left"
-                                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}"/>
+                                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                                                 </Grid>
                                             </ControlTemplate>
                                         </ProgressBar.Template>
@@ -595,7 +595,7 @@
                             </DataTemplate>
                             <DataTemplate x:Key="FileTransferItem">
                                 <Border Tag="FileTransfer" CornerRadius="8" Padding="7,3" Margin="0,0,8,0" VerticalAlignment="Center"
-                                        Background="{Binding PushCardBackground, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#221B1B26}"
+                                        Background="{Binding PushCardBackground, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#221B1B1B}"
                                         BorderBrush="{Binding PushCardBorder, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#59FFFFFF}"
                                         BorderThickness="1" Cursor="SizeAll"
                                         ToolTip="{Binding DataContext.FileTransferToolTip, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -620,7 +620,7 @@
                             <DataTemplate x:Key="SongItem">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Tag="SongCover" Width="40" Height="40" CornerRadius="12" Margin="0,0,10,0"
-                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}">
+                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}">
                                         <Grid>
                                             <Image Source="{Binding DataContext.Artwork, RelativeSource={RelativeSource AncestorType=Window}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
                                                    Visibility="{Binding DataContext.Artwork, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVis}}"/>
@@ -669,7 +669,7 @@
                                                     <Grid>
                                                         <Border CornerRadius="2" Background="#33FFFFFF"/>
                                                         <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left"
-                                                                Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}"/>
+                                                                Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                                                     </Grid>
                                                 </ControlTemplate>
                                             </ProgressBar.Template>
@@ -889,14 +889,14 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border Width="18" Height="18" CornerRadius="9" Margin="0,0,6,0" VerticalAlignment="Center"
-                                    BorderBrush="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#7955B8}"
+                                    BorderBrush="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"
                                     BorderThickness="1.5">
                                 <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="9"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Foreground="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#7955B8}"/>
+                                           Foreground="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                             </Border>
                             <TextBlock Text="{Binding DateText}" FontSize="11" VerticalAlignment="Center"
-                                       Foreground="{Binding TextSecondary, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#8E8E99}"/>
+                                       Foreground="{Binding TextSecondary, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#8E8E8E}"/>
                             <TextBlock Text="{Binding ClockText}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0"
                                        Foreground="{Binding TextPrimary, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}"/>
                         </StackPanel>
@@ -935,12 +935,12 @@
                                                Foreground="White" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Canvas.Left="44" Canvas.Top="22" Width="154" Height="16"
-                                               Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2BA"
+                                               Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2B2"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Visibility="{Binding ActivePushHasSummary, Converter={StaticResource BoolToVis}}"/>
                                     <TextBlock Canvas.Left="166" Canvas.Top="5" Width="36" Height="20"
                                            Text="{Binding ActivePushGroupText}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="#B2B2BA" TextAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="#B2B2B2" TextAlignment="Right" VerticalAlignment="Center"
                                            Visibility="{Binding ActivePushHasGroupCount, Converter={StaticResource BoolToVis}}"/>
                                 <Button Canvas.Left="206" Canvas.Top="12" Width="52" Style="{StaticResource NoticeCapsuleButton}"
                                             Click="ViewPushMessenger_Click">
@@ -959,12 +959,12 @@
                                                Foreground="White" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Canvas.Left="16" Canvas.Top="22" Width="198" Height="16"
-                                               Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2BA"
+                                               Text="{Binding ActivePushSummary}" FontSize="10.5" Foreground="#B2B2B2"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Visibility="{Binding ActivePushHasSummary, Converter={StaticResource BoolToVis}}"/>
                                     <TextBlock Canvas.Left="184" Canvas.Top="5" Width="36" Height="20"
                                            Text="{Binding ActivePushGroupText}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="#B2B2BA" TextAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="#B2B2B2" TextAlignment="Right" VerticalAlignment="Center"
                                            Visibility="{Binding ActivePushHasGroupCount, Converter={StaticResource BoolToVis}}"/>
                                 <Button Canvas.Left="226" Canvas.Top="12" Width="60" Style="{StaticResource NoticeCapsuleButton}"
                                             Click="DismissPush_Click">
@@ -975,8 +975,8 @@
                                         <Canvas.RenderTransform>
                                             <RotateTransform x:Name="ExpandedNoticeBellRotate"/>
                                         </Canvas.RenderTransform>
-                                        <Path Fill="#B2B2BA" Data="M 6.6,9.4 A 3.4,3.4 0 0 1 13.4,9.4 L 13.6,12.4 L 14.6,13.2 L 5.4,13.2 L 6.4,12.4 Z"/>
-                                        <Ellipse Canvas.Left="8.8" Canvas.Top="13.4" Width="2.4" Height="2.4" Fill="#B2B2BA"/>
+                                        <Path Fill="#B2B2B2" Data="M 6.6,9.4 A 3.4,3.4 0 0 1 13.4,9.4 L 13.6,12.4 L 14.6,13.2 L 5.4,13.2 L 6.4,12.4 Z"/>
+                                        <Ellipse Canvas.Left="8.8" Canvas.Top="13.4" Width="2.4" Height="2.4" Fill="#B2B2B2"/>
                                     </Canvas>
                                     <Ellipse Canvas.Left="312" Canvas.Top="15.5" Width="4" Height="4" Fill="#FF4848"/>
                                 </Canvas>
@@ -994,7 +994,7 @@
                                         <Grid x:Name="PART_Track">
                                             <Border CornerRadius="2" Background="#33FFFFFF"/>
                                             <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left"
-                                                    Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}"/>
+                                                    Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}"/>
                                         </Grid>
                                     </ControlTemplate>
                                 </ProgressBar.Template>
@@ -1095,7 +1095,7 @@
                                                     AlignmentX="Center" AlignmentY="Center"/>
                                     </Border.Background>
                                     <Grid>
-                                        <Border Background="#B3101018"/>
+                                        <Border Background="#B30C0C0D"/>
                                         <StackPanel Margin="50,0,8,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" karaoke:FadeOnTextChange.Enabled="True"
                                                        Foreground="White" TextTrimming="CharacterEllipsis"/>
@@ -1112,9 +1112,9 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Border x:Name="BigArt" Width="44" Height="44" CornerRadius="10" Cursor="Hand"
-                                            BorderBrush="{Binding AccentBorderBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#336C5CE7}"
+                                            BorderBrush="{Binding AccentBorderBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#33007AFF}"
                                             BorderThickness="1" RenderTransformOrigin="0.5,0.5"
-                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#6C5CE7}">
+                                            Background="{Binding AccentBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=#007AFF}">
                                         <Border.RenderTransform>
                                             <ScaleTransform x:Name="BigArtScale" ScaleX="1" ScaleY="1"/>
                                         </Border.RenderTransform>
@@ -1136,7 +1136,7 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <Border Grid.Column="2" Width="1" Height="66" Margin="0,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#232325"/>
+                                <Border Grid.Column="2" Width="1" Height="66" Margin="0,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#232323"/>
 
                                 <ScrollViewer x:Name="LyricsScroll" Grid.Column="3" Width="184" Height="74" Margin="9,28,0,0"
                                               HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -1458,7 +1458,7 @@
                                 <Button Tag="{Binding}" Click="PageDot_Click" Cursor="Hand" Focusable="False" IsTabStop="False" Background="Transparent"
                                         BorderThickness="0" Padding="0" Height="10">
                                     <Border x:Name="Dot" Width="4" Height="4" CornerRadius="2"
-                                            Background="{Binding DataContext.DaozaiDotBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=#5C5C60}"/>
+                                            Background="{Binding DataContext.DaozaiDotBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=#5C5C5C}"/>
                                 </Button>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsActive}" Value="True">
@@ -1485,7 +1485,7 @@
         </Border>
         <!-- 复制成功轻提示：显示 2.4s，160ms 淡入、300ms 淡出 -->
         <Border x:Name="CopyToast" Height="22" MaxWidth="310" Padding="13,0"
-                CornerRadius="11" Background="#2C2C30"
+                CornerRadius="11" Background="#2C2C2C"
                 HorizontalAlignment="Center" VerticalAlignment="Top"
                 Opacity="0" IsHitTestVisible="False"
                 Visibility="{Binding HasCopyToast, Converter={StaticResource BoolToVis}}">

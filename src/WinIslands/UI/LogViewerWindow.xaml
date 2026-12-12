@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WinIslands 日志" Width="720" Height="460" MinWidth="480" MinHeight="300"
-        WindowStartupLocation="CenterScreen" Background="#161622" Foreground="#F5F5FA">
+        WindowStartupLocation="CenterScreen" Background="#1C1C1E" Foreground="#F2F2F3">
     <Window.Resources>
         <Style TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Consolas"/>
@@ -19,7 +19,7 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="应用日志（logs 目录）" FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <Button x:Name="RefreshBtn" Content="刷新" Width="72" Height="30" HorizontalAlignment="Right"
-                    Padding="8,0" Click="Refresh_Click" Background="#2A2A3A" Foreground="White"
+                    Padding="8,0" Click="Refresh_Click" Background="#2A2A2D" Foreground="White"
                     BorderThickness="0">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
@@ -30,7 +30,7 @@
                 </Button.Template>
             </Button>
         </DockPanel>
-        <Border Grid.Row="1" Background="#0E0E18" CornerRadius="10" BorderBrush="#2A2A3A" BorderThickness="1">
+        <Border Grid.Row="1" Background="#0E0E0F" CornerRadius="10" BorderBrush="#2A2A2D" BorderThickness="1">
             <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Padding="10,8">
                 <TextBlock x:Name="LogText" Text="" FontSize="11.5" LineHeight="18"/>
             </ScrollViewer>

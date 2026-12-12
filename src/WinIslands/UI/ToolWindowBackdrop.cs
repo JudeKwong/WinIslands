@@ -80,7 +80,7 @@ internal static class ToolWindowBackdrop
                     {
                         acrylic = WindowEffects.ApplyAcrylic(
                             hwnd,
-                            dark ? Color.FromRgb(0x1C, 0x1C, 0x24) : Color.FromRgb(0xF5, 0xF6, 0xFA),
+                            dark ? Color.FromRgb(0x1C, 0x1C, 0x1E) : Color.FromRgb(0xF2, 0xF2, 0xF7),
                             0.72);
                     }
 
@@ -175,8 +175,8 @@ internal static class ToolWindowBackdrop
     private static SolidColorBrush CreateFallbackBrush(bool dark)
     {
         var brush = new SolidColorBrush(dark
-            ? Color.FromRgb(0x17, 0x17, 0x1F)
-            : Color.FromRgb(0xF7, 0xF8, 0xFC));
+            ? Color.FromRgb(0x1C, 0x1C, 0x1E)
+            : Color.FromRgb(0xF2, 0xF2, 0xF7));
         brush.Freeze();
         return brush;
     }
