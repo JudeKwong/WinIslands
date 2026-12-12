@@ -1,13 +1,13 @@
 ﻿cask "winislands" do
-  version "3.2.2"
+  version "3.2.4"
 
   on_arm do
-    sha256 "db3ce0661f4bc04a1b44fc106db83a49f11d1f9115f920969b76ec691d95dcf7"
+    sha256 "8e1ba2b0dd1ca88e44dd4893983eb8e1a98f6520b2c22efd5f481347e5a23f00"
     url "https://github.com/JudeKwong/WinIslands/releases/download/v#{version}/WinIslands-#{version}-for-MacOS-Apple-Silicon.dmg"
   end
 
   on_intel do
-    sha256 "da9caeb31d23ef2724501182331b04553546b919e1b219915bcb8085a9de9e61"
+    sha256 "cd16c8b38eabc50d5aff5a0cf50117fd66f918905fd2da6e3e8b2f65d3f9946e"
     url "https://github.com/JudeKwong/WinIslands/releases/download/v#{version}/WinIslands-#{version}-for-MacOS-Intel.dmg"
   end
 

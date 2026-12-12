@@ -1,6 +1,6 @@
 ﻿# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
 PackageIdentifier: JudeKwong.WinIslands
-PackageVersion: 3.2.2
+PackageVersion: 3.2.4
 PackageLocale: en-US
 Publisher: JudeKwong
 PublisherUrl: https://github.com/JudeKwong
@@ -17,6 +17,6 @@ Tags:
   - media
   - lyrics
   - notification
-ReleaseNotesUrl: https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.2
+ReleaseNotesUrl: https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.4
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0
