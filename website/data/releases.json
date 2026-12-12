@@ -1,23 +1,23 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-12",
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
-      "version": "3.2.3",
-      "date": "2026-12-05",
+      "version": "3.2.4",
+      "date": "2026-12-12",
       "channel": "stable",
-      "title": "3.2.3",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.3",
-      "summary": "WinIslands 3.2.3（正式版 / Stable）",
+      "title": "3.2.4",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.4",
+      "summary": "WinIslands 3.2.4（正式版 / Stable）",
       "highlights": [
-        "🪟 工具窗口重新设计为系统原生毛玻璃：模糊交给 Windows 合成器（Windows 11 亚克力 / Windows 10 模糊-behind），移除屏幕采集、折射着色器与壁纸纹理，界面更通透、资源占用更低",
-        "🚀 去掉液态玻璃后，窗口打开、拖动、滚动的合成开销明显下降，动画继续按 120 FPS 目标调度",
-        "🖼️ 首次打开设置、插件等工具窗口不再闪出 Windows 默认壁纸：窗口显示前先铺不透明中性保护色，确认模糊生效后才切换，任何情况下都不回退到系统壁纸",
-        "🎨 保留 24 DIP 圆角、顶部柔光与 1px 内描边；浅色与深色主题分别使用对应的主题底色",
-        "🧊 灵动岛保持纯黑外观，不受工具窗口材质变化影响",
-        "⚡ 硬件加速（WPF Tier 1/2/3）下展开、收起、通知、页面切换与歌词滚动仍以 120 FPS 为目标；软件渲染、低功耗模式保持 60 FPS，电池省电与远程桌面为 30 FPS",
+        "🎨 Windows、macOS 与手机遥控页统一采用 Apple HIG 的语义色与层级：浅色分组底、白色或深灰卡片、系统蓝强调色",
+        "🪟 设置、引导、歌词、插件市场、主题市场、日志与媒体源检查窗口按同一套规则重做，去掉装饰性渐变和多余描边",
+        "📱 手机遥控页补齐 44 px 触控区、可见的表单标签、键盘焦点样式与“减少动态效果”支持",
+        "🏷️ 官网、favicon、Windows、macOS 与手机页统一为“白点 + 四根波形条”的品牌标记",
+        "🌗 浅色与深色主题分别检查对比度；#007AFF 只作为新安装的默认强调色，已有皮肤、强调色、主题和功能开关保持不变",
         "Release 编译 0 错误",
-        "排除本机端口占用的 IslandLanAuthTests 后，Windows 1088/1088 测试通过"
+        "Windows 测试 1097/1097 通过",
+        "XAML/AXAML、网站脚本、站内链接与 git diff --check 通过"
       ]
     }
   ]
