@@ -1,23 +1,23 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
-      "version": "3.2.4",
-      "date": "2026-12-12",
+      "version": "3.2.5",
+      "date": "2026-12-13",
       "channel": "stable",
-      "title": "3.2.4",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.4",
-      "summary": "WinIslands 3.2.4（正式版 / Stable）",
+      "title": "3.2.5",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.5",
+      "summary": "WinIslands 3.2.5（正式版 / Stable）",
       "highlights": [
-        "🎨 Windows、macOS 与手机遥控页统一采用 Apple HIG 的语义色与层级：浅色分组底、白色或深灰卡片、系统蓝强调色",
-        "🪟 设置、引导、歌词、插件市场、主题市场、日志与媒体源检查窗口按同一套规则重做，去掉装饰性渐变和多余描边",
-        "📱 手机遥控页补齐 44 px 触控区、可见的表单标签、键盘焦点样式与“减少动态效果”支持",
-        "🏷️ 官网、favicon、Windows、macOS 与手机页统一为“白点 + 四根波形条”的品牌标记",
-        "🌗 浅色与深色主题分别检查对比度；#007AFF 只作为新安装的默认强调色，已有皮肤、强调色、主题和功能开关保持不变",
+        "🧊 设置窗口去掉液态玻璃与亚克力模糊，改为不透明纯色底板：深色 #1C1C1E、浅色 #F2F2F7，切换主题时即时同步",
+        "🪟 保留 24 DIP 圆角、1 px 内描边与拖动/缩放行为；其余工具窗口的毛玻璃外观保持不变",
+        "🧩 设置「插件」页移除「创建示例插件」按钮，保留插件市场、插件目录、开发指南与重新扫描入口",
         "Release 编译 0 错误",
         "Windows 测试 1097/1097 通过",
-        "XAML/AXAML、网站脚本、站内链接与 git diff --check 通过"
+        "独立实例冒烟：设置窗口为纯色不透明，插件页不再显示「创建示例插件」按钮",
+        "🧊 The settings window no longer uses liquid glass or acrylic blur; it is now an opaque solid surface (#1C1C1E in dark mode, #F2F2F7 in light mode) that follows theme switches immediately",
+        "🪟 The 24 DIP corner radius, 1 px inner stroke, dragging and resizing stay unchanged; other tool windows keep their frosted backdrop"
       ]
     }
   ]
