@@ -78,7 +78,8 @@ public partial class SettingsWindow : Window
         _openPluginGuide = openPluginGuide;
         DataContext = vm;
         InitializeComponent();
-        ToolWindowBackdrop.Apply(this, FrostedEffect, Root, ThemeHelper.IsSystemDark());
+        // 设置窗口使用不透明纯色底板：不启用 DWM 亚克力/模糊，也没有玻璃叠层。
+        ToolWindowBackdrop.ApplySolid(this, Root, ThemeHelper.IsSystemDark());
         _onSettingsChanged = (_, settings) =>
         {
             try
@@ -616,19 +617,8 @@ public partial class SettingsWindow : Window
         Add("AccentBrush", new SolidColorBrush(accent));
         Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x38, accent.R, accent.G, accent.B)));
 
-        // 毛玻璃着色：模糊由系统亚克力完成，这里只提供主题底色和明暗判定；
-        // 灵动岛不使用该层。
-        if (FrostedEffect is not null)
-        {
-            var glassTint = new SolidColorBrush(dark
-                ? Color.FromRgb(0x1C, 0x1C, 0x1E)
-                : Color.FromRgb(0xF2, 0xF2, 0xF7));
-            glassTint.Freeze();
-            FrostedEffect.TintBrush = glassTint;
-            FrostedEffect.IsDark = dark;
-            FrostedEffect.Intensity = 1.0;
-        }
-
+        // 纯色底板：窗口本身与根边框都跟随主题实色，主题切换时同步刷新。
+        Background = (Brush)Resources["WindowBgBrush"];
 
         // 根治文字颜色：Window.Foreground 的 DynamicResource 在属性继承链上可能不刷新，
         // 导致深色模式下继承了默认黑色前景的文字看不清。资源构建完成后直接写入确定的前景色
@@ -1163,43 +1153,6 @@ public partial class SettingsWindow : Window
         public int DndStartMinute { get; set; }
         public int DndEndMinute { get; set; }
         public List<string> DndAllowlist { get; set; } = new();
-    }
-
-    /// <summary>一键创建内置示例插件（plugin.json + run.ps1）。</summary>
-    private void CreateSamplePlugin_Click(object sender, RoutedEventArgs e)
-    {
-        if (_plugins is null)
-            return;
-        try
-        {
-            var id = "sample-widget";
-            var suffix = 1;
-            while (_plugins.Plugins.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
-                id = "sample-widget-" + (++suffix);
-
-            var error = _plugins.CreateTemplatePlugin(id, !Localization.IsChinese
-                ? "Sample widget"
-                : "示例组件");
-            if (error is not null)
-            {
-                MessageBox.Show(this, error, "WinIslands", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-            else
-            {
-                MessageBox.Show(
-                    this,
-                    !Localization.IsChinese
-                        ? "The sample plugin was created and enabled. See the island components list."
-                        : "示例插件已创建并启用，可在「组件」页看到它。",
-                    "WinIslands", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Warn($"Create sample plugin failed: {ex.Message}");
-        }
-        RefreshPluginList();
-        UpdatePluginDependencyHint();
     }
 
     /// <summary>插件依赖提示：检测 PowerShell 7 是否可用。</summary>

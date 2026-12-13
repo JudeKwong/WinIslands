@@ -15,7 +15,7 @@
 param(
     [string]$RepositoryRoot = '',
     [string]$ReleasesRoot = '',
-    [string]$KeepVersion = '3.2.4',
+    [string]$KeepVersion = '3.2.5',
     [switch]$DryRun
 )
 
