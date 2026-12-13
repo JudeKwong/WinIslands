@@ -19,7 +19,7 @@
 4. 运行 Windows 全量测试、macOS 单包（Apple Silicon / Intel）构建 / 核心测试，确保全部通过。
 5. 运行 [性能预算检查](PERFORMANCE_BUDGET.md)，确认体积、启动与内存均在预算内。
 6. 本地试运行发布版，至少验证：首次启动、悬停展开、展开收起圆角、滚轮切页、通知展示与过期清理、设置页按钮完整显示。
-7. 确认 GitHub Actions Secrets 中的 Windows 证书与 Apple 公证凭据完整。缺少任一凭据时发布默认直接失败；只有仓库变量 `ALLOW_UNSIGNED_RELEASE=true` 才允许产出未签名包，Release 说明顶部会自动加上未签名警告。确认工作区没有 `bin`、`obj`、`artifacts`、`releases` 或任何证书进入提交。
+7. 确认 GitHub Actions Secrets 中的 Windows 证书与 Apple 公证凭据完整。缺少任一凭据时发布默认直接失败；只有仓库变量 `ALLOW_UNSIGNED_RELEASE=true` 才允许产出未签名包。确认工作区没有 `bin`、`obj`、`artifacts`、`releases` 或任何证书进入提交。
 8. 审查 `git diff`，确认没有调试代码、临时日志或测试凭据。
 
 ## 发布步骤
@@ -46,7 +46,7 @@ git push origin v3.2.5
 
 - **Windows**：签名后必须通过 `signtool verify /pa` 与 `Get-AuthenticodeSignature`，状态为 `Valid` 且带 RFC 3161 时间戳。
 - **macOS**：App 必须通过 `codesign --verify --deep --strict`；DMG 必须通过公证、`stapler validate` 与 `spctl --assess`。
-- **未签名发布**：缺少凭据时工作流默认失败。只有在仓库 Variables 中显式设置 `ALLOW_UNSIGNED_RELEASE=true` 才会继续，并在 Release 说明顶部标注未签名。
+- **未签名发布**：缺少凭据时工作流默认失败。只有在仓库 Variables 中显式设置 `ALLOW_UNSIGNED_RELEASE=true` 才会继续。
 - 下载后自查：Windows 用 `Get-AuthenticodeSignature <exe>`；macOS 用 `codesign --verify --deep --strict <app>` 和 `spctl --assess --type execute <app>`。
 
 ## 资产命名

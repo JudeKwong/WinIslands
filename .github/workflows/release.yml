@@ -338,16 +338,6 @@ jobs:
             capture { print }
           ' CHANGELOG.md > artifacts/release-body.md
           test -s artifacts/release-body.md || { echo "::error::Empty release notes"; exit 1; }
-          if [ "${{ needs.validate.outputs.signing }}" != "true" ]; then
-            {
-              echo ''
-              echo '> ⚠️ 本次构建未配置 Windows 代码签名或 Apple 公证凭据，安装时系统可能显示安全提示。'
-              echo '> 维护者已通过仓库变量 `ALLOW_UNSIGNED_RELEASE=true` 明确允许发布未签名构建。'
-              echo ''
-              cat artifacts/release-body.md
-            } > artifacts/release-body-unsigned.md
-            mv artifacts/release-body-unsigned.md artifacts/release-body.md
-          fi
           head -n 6 artifacts/release-body.md
 
       - name: Ensure release exists
