@@ -1,0 +1,17 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">WinIslands compact mark</title>
+  <defs>
+    <linearGradient id="pill" x1="4" y1="20" x2="60" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5AC8FA"/>
+      <stop offset=".45" stop-color="#1E9BFF"/>
+      <stop offset="1" stop-color="#0A6BE6"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="20" width="60" height="24" rx="12" fill="url(#pill)"/>
+  <circle cx="15" cy="32" r="7" fill="#FFFFFF"/>
+  <g fill="#FFFFFF">
+    <rect x="30" y="27.5" width="4" height="9" rx="2"/>
+    <rect x="36" y="23.5" width="4" height="17" rx="2"/>
+    <rect x="42" y="27.5" width="4" height="9" rx="2"/>
+  </g>
+</svg>

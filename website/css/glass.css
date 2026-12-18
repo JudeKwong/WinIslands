@@ -83,9 +83,8 @@
     0 26px 56px -28px rgba(0, 0, 0, .38);
 }
 
-/* ---------- 胶囊标签与导航里的 GitHub 按钮 ---------- */
-.chip,
-.nav-gh {
+/* ---------- 胶囊标签 ---------- */
+.chip {
   background-color: color-mix(in srgb, var(--bg-cell) 34%, transparent);
   background-image: var(--lg-sheen);
   -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
@@ -97,14 +96,79 @@
   border: 1px solid var(--lg-edge);
 }
 .chip:hover { background-color: color-mix(in srgb, var(--bg-cell) 48%, transparent); }
-.nav-gh:hover { background-color: color-mix(in srgb, var(--bg-cell) 52%, transparent); }
+
+/* ---------- 主按钮：强调色玻璃 ---------- */
+.btn {
+  position: relative;
+  background-color: color-mix(in srgb, var(--bg-cell) 40%, transparent);
+  background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(16px) saturate(var(--lg-sat));
+  backdrop-filter: blur(16px) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-edge);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    var(--lg-shadow);
+  color: var(--label);
+  transition: background-color .2s var(--ease), color .2s var(--ease),
+              transform .12s var(--ease), box-shadow .2s var(--ease);
+}
+.btn:hover {
+  background-color: color-mix(in srgb, var(--bg-cell) 54%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 22px 46px -26px rgba(0, 0, 0, .34);
+}
+
+.btn-primary {
+  background-color: color-mix(in srgb, var(--accent-fill) 74%, transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 62%),
+    var(--lg-sheen);
+  border-color: color-mix(in srgb, #FFFFFF 46%, transparent);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(255, 255, 255, .18),
+    0 16px 34px -20px color-mix(in srgb, var(--accent-fill) 70%, transparent);
+}
+.btn-primary:hover {
+  background-color: color-mix(in srgb, var(--accent-fill-hover) 84%, transparent);
+  color: #fff;
+}
+
+.btn-inverse {
+  background-color: color-mix(in srgb, var(--label) 78%, transparent);
+  background-image: var(--lg-sheen);
+  border-color: color-mix(in srgb, var(--label) 30%, transparent);
+  color: var(--bg-grouped);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    inset 0 -1px 0 rgba(0, 0, 0, .12),
+    0 16px 34px -22px rgba(0, 0, 0, .45);
+}
+.btn-inverse:hover { background-color: color-mix(in srgb, var(--label) 88%, transparent); color: var(--bg-grouped); }
+
+/* ---------- 分段控件的选中块 ---------- */
+.seg[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--bg-cell) 62%, transparent);
+  background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(12px) saturate(var(--lg-sat));
+  backdrop-filter: blur(12px) saturate(var(--lg-sat));
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 2px 6px rgba(0, 0, 0, .10);
+}
 
 /* ---------- 边缘液体位移：只在支持 SVG 滤镜做 backdrop 的浏览器上生效 ---------- */
 @supports (backdrop-filter: url(#lg-refract)) {
   .nav,
   .dl-card,
   .chip,
-  .nav-gh {
+  .btn,
+  .seg[aria-pressed="true"] {
     -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
     backdrop-filter: url(#lg-refract) blur(14px) saturate(var(--lg-sat));
   }
@@ -115,19 +179,27 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .nav { background-color: var(--nav-fill); background-image: none; }
   .dl-card { background-color: var(--bg-cell); background-image: none; }
-  .chip, .nav-gh { background-color: var(--fill); background-image: none; }
+  .chip { background-color: var(--fill); background-image: none; }
+  .btn { background-color: var(--bg-cell); background-image: none; }
+  .btn-primary { background-color: var(--accent-fill); background-image: none; }
+  .btn-inverse { background-color: var(--label); background-image: none; }
+  .seg[aria-pressed="true"] { background-color: var(--bg-cell); background-image: none; }
 }
 
 /* 要求减少透明度时不要玻璃 */
 @media (prefers-reduced-transparency: reduce) {
   .nav { background-color: var(--nav-fill); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .dl-card { background-color: var(--bg-cell); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .chip, .nav-gh { background-color: var(--fill); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .chip { background-color: var(--fill); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .btn { background-color: var(--bg-cell); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .btn-primary { background-color: var(--accent-fill); background-image: none; }
+  .btn-inverse { background-color: var(--label); background-image: none; }
+  .seg[aria-pressed="true"] { background-color: var(--bg-cell); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* 高对比度模式：玻璃一律让位给系统配色 */
 @media (forced-colors: active) {
-  .nav, .dl-card, .chip, .nav-gh {
+  .nav, .dl-card, .chip, .btn, .seg[aria-pressed="true"] {
     background-image: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
