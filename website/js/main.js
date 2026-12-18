@@ -1,94 +1,120 @@
-﻿/* ============================================================
+/* ============================================================
    WinIslands 官网 — main.js
+   导航 / 滚动渐入 / 灵动岛歌词动画 / 形态切换
    ============================================================ */
 'use strict';
 
-/* ---------- 导航（移动端） ---------- */
+/* ---------- 导航（窄屏抽屉） ---------- */
 (function () {
   const toggle = document.getElementById('navToggle');
   const links = document.getElementById('navLinks');
-  if (toggle && links) {
-    const setOpen = function (open) {
-      links.classList.toggle('open', open);
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
-    setOpen(false);
-    toggle.addEventListener('click', function () {
-      setOpen(!links.classList.contains('open'));
-    });
-    links.addEventListener('click', function (e) {
-      if (e.target.closest('a')) setOpen(false);
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && links.classList.contains('open')) {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-  }
+  if (!toggle || !links) return;
 
-  /* 导航滚动状态交给 CSS 语义色处理 */
+  const setOpen = function (open) {
+    links.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+  };
+
+  setOpen(false);
+  toggle.addEventListener('click', function () {
+    setOpen(!links.classList.contains('open'));
+  });
+  links.addEventListener('click', function (e) {
+    if (e.target.closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && links.classList.contains('open')) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+})();
+
+/* ---------- 导航滚动状态 ---------- */
+(function () {
   const nav = document.getElementById('nav');
+  if (!nav) return;
   const onScroll = function () {
-    if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 8);
+    nav.classList.toggle('is-scrolled', window.scrollY > 8);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 })();
 
-/* ---------- 滚动渐入 ---------- */
+/* ---------- 滚动渐入（尊重“减弱动态效果”） ---------- */
 (function () {
-  const els = document.querySelectorAll('.card, .dl-card, .shot, .spec, .section-head, .api-text, .api-code');
-  if (!('IntersectionObserver' in window)) {
+  const selector = [
+    '.act', '.more', '.preview', '.dl-card', '.stats',
+    '.highlights', '.release-list', '.search-wrap', '.api-copy', '.api-code', '.specs'
+  ].join(',');
+  const els = Array.prototype.slice.call(document.querySelectorAll(selector));
+  if (!els.length) return;
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
     els.forEach(function (el) { el.classList.add('in'); });
     return;
   }
+
   els.forEach(function (el) { el.classList.add('reveal'); });
   const io = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('in');
+      io.unobserve(entry.target);
     });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
   els.forEach(function (el) { io.observe(el); });
 })();
 
-/* ---------- 灵动岛演示 ---------- */
+/* ---------- 卡拉 OK 逐字歌词（英雄区） ---------- */
 (function () {
-  var island = document.getElementById('demoIsland');
-  var fill = document.getElementById('lyrFill');
-  var play = document.getElementById('demoPlay');
-  if (!island || !fill) return;
-
-  var pauseSVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-  var playSVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
-
-  var playing = true;
-  if (play) {
-    play.innerHTML = pauseSVG;
-    play.addEventListener('click', function (e) {
-      e.stopPropagation();
-      playing = !playing;
-      play.innerHTML = playing ? pauseSVG : playSVG;
-    });
+  const fill = document.getElementById('lyrFill');
+  if (!fill) return;
+  const CYCLE_MS = 9000;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    fill.style.clipPath = 'inset(0 34% 0 0)';
+    return;
   }
-
-  /* 卡拉OK逐字歌词：从 0 到 100% 循环推进 */
-  var startTime = null;
-  var CYCLE_MS = 9000;
+  let start = null;
   function frame(ts) {
-    if (startTime === null) startTime = ts;
-    var t = (ts - startTime) % CYCLE_MS;
-    var p = Math.min(1, Math.max(0, t / CYCLE_MS));
-    if (playing) {
-      fill.style.clipPath = 'inset(0 ' + (100 - p * 100).toFixed(2) + '% 0 0)';
-    }
-    if (t > CYCLE_MS - 200) startTime = ts;
+    if (start === null) start = ts;
+    const t = (ts - start) % CYCLE_MS;
+    const p = Math.min(1, Math.max(0, t / CYCLE_MS));
+    fill.style.clipPath = 'inset(0 ' + (100 - p * 100).toFixed(2) + '% 0 0)';
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+
+/* ---------- 形态切换（分段控件） ---------- */
+(function () {
+  const stage = document.getElementById('previewStage');
+  if (!stage) return;
+  const buttons = Array.prototype.slice.call(document.querySelectorAll('[data-island-state]'));
+  const caption = document.getElementById('previewCaption');
+  const text = {
+    compact: '紧凑态：常驻顶部，只占一行。播放时歌词逐字亮起。',
+    expanded: '展开态：点开是一块小面板，封面、进度、逐字歌词与控制都在里面。',
+    notice: '通知态：系统事件或第三方推送，读完几秒就自己收起。'
+  };
+
+  function apply(state) {
+    stage.setAttribute('data-state', state);
+    buttons.forEach(function (b) {
+      const on = b.getAttribute('data-island-state') === state;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (caption && text[state]) caption.textContent = text[state];
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      apply(b.getAttribute('data-island-state'));
+    });
+  });
 })();
 
 /* ---------- 页脚年份 ---------- */

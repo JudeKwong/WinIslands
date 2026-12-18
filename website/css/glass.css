@@ -1,0 +1,138 @@
+/* ============================================================
+   WinIslands 官网 — glass.css
+   液态玻璃材质：与客户端灵动岛的液态玻璃同一套观感——
+   半透明染色 + 背后内容模糊与提饱和 + 上缘高光/下缘反光 + 柔和投影，
+   在支持 SVG 滤镜的浏览器上再叠一层极轻的位移，让边缘像液体一样微微扭动。
+
+   只作用于「浮在内容之上」的表面：导航条、下载卡片、胶囊标签。
+   正文与实色区块保持原来的清晰度，这是 HIG 的对比度底线。
+   不支持 backdrop-filter 时自动退回原来的不透明表面。
+   ============================================================ */
+
+:root {
+  --lg-blur: 18px;
+  --lg-sat: 180%;
+  --lg-card-fill: color-mix(in srgb, var(--bg-cell) 46%, transparent);
+  --lg-nav-fill: color-mix(in srgb, var(--bg-grouped) 58%, transparent);
+  --lg-edge: rgba(255, 255, 255, .42);
+  --lg-edge-dark: rgba(0, 0, 0, .10);
+  --lg-rim-top: rgba(255, 255, 255, .85);
+  --lg-rim-bottom: rgba(255, 255, 255, .22);
+  --lg-sheen:
+    radial-gradient(150% 120% at 14% -30%, rgba(255, 255, 255, .58), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(160deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .04) 48%, rgba(255, 255, 255, .16));
+  --lg-shadow:
+    0 1px 2px rgba(0, 0, 0, .05),
+    0 22px 48px -26px rgba(0, 0, 0, .30);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lg-card-fill: color-mix(in srgb, var(--bg-cell) 40%, transparent);
+    --lg-nav-fill: color-mix(in srgb, var(--bg-grouped) 52%, transparent);
+    --lg-edge: rgba(255, 255, 255, .18);
+    --lg-edge-dark: rgba(255, 255, 255, .06);
+    --lg-rim-top: rgba(255, 255, 255, .34);
+    --lg-rim-bottom: rgba(255, 255, 255, .08);
+    --lg-sheen:
+      radial-gradient(150% 120% at 14% -30%, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 60%),
+      linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, .08));
+    --lg-shadow:
+      0 1px 2px rgba(0, 0, 0, .35),
+      0 24px 52px -28px rgba(0, 0, 0, .85);
+  }
+}
+
+/* ---------- 导航条：从固定底色改成液态玻璃 ---------- */
+.nav {
+  background-color: var(--lg-nav-fill);
+  background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(20px) saturate(var(--lg-sat));
+  backdrop-filter: blur(20px) saturate(var(--lg-sat));
+  border-bottom: 1px solid var(--lg-edge);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 14px 34px -26px rgba(0, 0, 0, .45);
+}
+.nav.is-scrolled {
+  background-color: color-mix(in srgb, var(--bg-grouped) 74%, transparent);
+  background-image: var(--lg-sheen);
+}
+
+/* ---------- 下载卡片 ---------- */
+.dl-card {
+  position: relative;
+  background-color: var(--lg-card-fill);
+  background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-edge);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    var(--lg-shadow);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease);
+}
+.dl-card:hover {
+  border-color: var(--lg-rim-top);
+  background-color: color-mix(in srgb, var(--bg-cell) 56%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 26px 56px -28px rgba(0, 0, 0, .38);
+}
+
+/* ---------- 胶囊标签与导航里的 GitHub 按钮 ---------- */
+.chip,
+.nav-gh {
+  background-color: color-mix(in srgb, var(--bg-cell) 34%, transparent);
+  background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
+  backdrop-filter: blur(14px) saturate(var(--lg-sat));
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 8px 20px -16px rgba(0, 0, 0, .35);
+  border: 1px solid var(--lg-edge);
+}
+.chip:hover { background-color: color-mix(in srgb, var(--bg-cell) 48%, transparent); }
+.nav-gh:hover { background-color: color-mix(in srgb, var(--bg-cell) 52%, transparent); }
+
+/* ---------- 边缘液体位移：只在支持 SVG 滤镜做 backdrop 的浏览器上生效 ---------- */
+@supports (backdrop-filter: url(#lg-refract)) {
+  .nav,
+  .dl-card,
+  .chip,
+  .nav-gh {
+    -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    backdrop-filter: url(#lg-refract) blur(14px) saturate(var(--lg-sat));
+  }
+}
+
+/* ---------- 可访问性回退 ---------- */
+/* 不支持 backdrop-filter：回到原来的实色表面，保证可读性 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav { background-color: var(--nav-fill); background-image: none; }
+  .dl-card { background-color: var(--bg-cell); background-image: none; }
+  .chip, .nav-gh { background-color: var(--fill); background-image: none; }
+}
+
+/* 要求减少透明度时不要玻璃 */
+@media (prefers-reduced-transparency: reduce) {
+  .nav { background-color: var(--nav-fill); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dl-card { background-color: var(--bg-cell); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .chip, .nav-gh { background-color: var(--fill); background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* 高对比度模式：玻璃一律让位给系统配色 */
+@media (forced-colors: active) {
+  .nav, .dl-card, .chip, .nav-gh {
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+/* 隐藏只作为滤镜定义存在的内联 SVG（不占布局） */
+.lg-filter { position: absolute; width: 0; height: 0; overflow: hidden; }

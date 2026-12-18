@@ -250,7 +250,10 @@
     var badge = el('span', 'dl-recommend', releaseLang === 'en' ? 'Recommended for your device' : '为当前设备推荐');
     badge.setAttribute('data-recommend-label', '1');
     var icon = target.querySelector('.dl-icon');
-    if (icon && icon.parentNode) icon.parentNode.insertBefore(badge, icon.nextSibling);
+    var os = target.querySelector('.dl-os');
+    var anchor = os || icon;
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(badge, anchor.nextSibling);
+    else if (icon && icon.parentNode) icon.parentNode.insertBefore(badge, icon.nextSibling);
     else target.insertBefore(badge, target.firstChild);
   }
 
