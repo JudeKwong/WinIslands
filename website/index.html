@@ -83,6 +83,7 @@
     <nav class="nav-links" id="navLinks" aria-label="站点导航">
       <a href="#features">功能</a>
       <a href="#preview">形态</a>
+      <a href="#glass">质感</a>
       <a href="#download">下载</a>
       <a href="#changelog">更新</a>
       <a href="#docs">文档</a>
@@ -374,6 +375,46 @@
     </div>
   </section>
 
+  <!-- ===== 液态玻璃 ===== -->
+  <section class="section section-tight" id="glass">
+    <header class="section-head">
+      <p class="eyebrow">液态玻璃</p>
+      <h2>把桌面，折射进这枚胶囊。</h2>
+      <p class="section-sub">3.2.6 起，灵动岛可以是一块真的玻璃：实时抓取它背后的桌面，边沿按透镜截面位移，三条彩色通道各偏一点做出色散，再补一条高光。下面是网页版的同一套材质，切一下模式就能看出差别。</p>
+    </header>
+
+    <div class="glass-demo" id="glassDemo" data-mode="liquid">
+      <div class="glass-stage" aria-hidden="true">
+        <span class="glass-blob glass-blob-a"></span>
+        <span class="glass-blob glass-blob-b"></span>
+        <span class="glass-blob glass-blob-c"></span>
+        <span class="glass-grid"></span>
+      </div>
+
+      <div class="glass-specimen" aria-hidden="true">
+        <span class="gs-cover"></span>
+        <span class="gs-meta"><b>Shall We Talk</b><i>Eason Chan · 陪我讲</i></span>
+        <span class="gs-wave"><b></b><b></b><b></b><b></b><b></b></span>
+        <span class="gs-play"></span>
+      </div>
+
+      <div class="segmented glass-modes" role="group" aria-label="液态玻璃模式">
+        <button type="button" class="seg" data-glass-mode="off" aria-pressed="false">关闭</button>
+        <button type="button" class="seg" data-glass-mode="liquid" aria-pressed="true">通透</button>
+        <button type="button" class="seg" data-glass-mode="frosted" aria-pressed="false">磨砂</button>
+      </div>
+
+      <p class="glass-caption" id="glassCaption">通透：几乎全透的中心 + 宽边沿强透镜 + 可见色散。</p>
+    </div>
+
+    <ul class="glass-facts">
+      <li><strong>实时折射</strong><span>抓的是卡片背后的画面，不是壁纸快照；视频、网页在动，玻璃里的画面也跟着动。</span></li>
+      <li><strong>边沿色散</strong><span>R / G / B 三条通道按 1 ± 0.30 的位移分别采样，边沿出现真实的彩边。</span></li>
+      <li><strong>四种模式</strong><span>关闭 / 通透 / 磨砂 / 自定义，设置页与右键菜单读写同一份状态。</span></li>
+      <li><strong>失败即回退</strong><span>抓屏或合成不可用时自动回到原来的不透明胶囊，不会留下半透明残影。</span></li>
+    </ul>
+  </section>
+
   <!-- ===== 下载 ===== -->
   <section class="section" id="download">
     <header class="section-head">
@@ -561,6 +602,7 @@
         <h2>产品</h2>
         <a href="#features">功能</a>
         <a href="#preview">形态</a>
+      <a href="#glass">质感</a>
         <a href="#download">下载</a>
         <a href="#changelog">更新日志</a>
       </div>

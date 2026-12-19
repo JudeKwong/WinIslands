@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    WinIslands 官网 — main.js
    导航 / 滚动渐入 / 灵动岛歌词动画 / 形态切换
    ============================================================ */
@@ -117,6 +117,30 @@
   });
 })();
 
+/* ---------- 液态玻璃演示（官网宣传段） ---------- */
+(function () {
+  const demo = document.getElementById('glassDemo');
+  if (!demo) return;
+  const caption = document.getElementById('glassCaption');
+  const text = {
+    off: '关闭：回到改动前的不透明胶囊，不抓屏、也不占 CPU。',
+    liquid: '通透：几乎全透的中心 + 宽边沿强透镜 + 可见色散。',
+    frosted: '磨砂：更实的底色、弱折射、强模糊，适合白底文档。'
+  };
+  const buttons = demo.querySelectorAll('[data-glass-mode]');
+  const apply = function (mode) {
+    demo.setAttribute('data-mode', mode);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-glass-mode') === mode ? 'true' : 'false');
+    });
+    if (caption && text[mode]) caption.textContent = text[mode];
+  };
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      apply(b.getAttribute('data-glass-mode'));
+    });
+  });
+})();
 /* ---------- 页脚年份 ---------- */
 (function () {
   const y = document.getElementById('year');
