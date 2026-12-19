@@ -7,7 +7,7 @@
 <meta name="description" content="WinIslands 是运行在 Windows 11 / 10 上的灵动岛应用：媒体播放控制、卡拉OK歌词、可定制组件、系统事件提醒、第三方上岛接口。免费开源（MIT），无广告、无遥测。" />
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=3" />
 <link rel="stylesheet" href="css/style.css?v=37" />
-<link rel="stylesheet" href="css/glass.css?v=2" />
+<link rel="stylesheet" href="css/glass.css?v=3" />
 <link rel="alternate" type="application/rss+xml" title="WinIslands 更新日志" href="releases.xml" />
 <link rel="canonical" href="https://winislands.judekwong.com/" />
 <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)" />
@@ -53,14 +53,6 @@
 </script>
 </head>
 <body>
-<!-- 液态玻璃的边缘位移滤镜：只被 glass.css 的 backdrop-filter: url(#lg-refract) 引用 -->
-<svg class="lg-filter" width="0" height="0" aria-hidden="true" focusable="false">
-  <filter id="lg-refract" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise" />
-    <feGaussianBlur in="noise" stdDeviation="6" result="soft" />
-    <feDisplacementMap in="SourceGraphic" in2="soft" scale="7" xChannelSelector="R" yChannelSelector="G" />
-  </filter>
-</svg>
 <a class="skip-link" href="#main">跳到主要内容</a>
 
 <noscript>

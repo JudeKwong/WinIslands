@@ -1,6 +1,46 @@
-﻿# WinIslands 更新日志
+# WinIslands 更新日志
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
+
+## WinIslands 3.2.6-beta2（测试版 / Beta）
+### 更新内容
+
+- 🫧 灵动岛卡片新增**液态玻璃**背景：实时抓取卡片背后的桌面做折射，边沿带色散、高光与柔光，材质与逐像素数学移植自 [Atrium Desktop](https://github.com/wynter-yaxley/atrium-desktop)（MIT）
+- ⚙️ 设置 → 外观页新增「液态玻璃」四选一：**关闭（原有效果）/ 通透 / 磨砂 / 自定义**，保存后灵动岛立即生效
+- 🖱️ 右键灵动岛的「液态玻璃」子菜单提供同样的四项，勾选状态与设置页实时一致
+- 🎛️ 逐项参数在 `settings.json` 的 `LiquidGlass*` 字段（折射 30、边沿 24、色散 0.30、高光 0.80…），预设为 `Custom` 时按数值生效
+- 🛟 抓屏失败、窗口无法排除出屏幕捕获、或合成异常时自动回退为原来的黑胶囊，不出现半透明残影
+- 🌐 官网同步换上液态玻璃：导航条、下载卡片、胶囊标签与按钮使用半透明染色 + 背景模糊提饱和 + 上缘高光/下缘反光；不支持 `backdrop-filter`、要求减少透明度或高对比度模式时自动退回实色（早期版本叠过 `backdrop-filter: url(#svgfilter)` 做位移，在部分 Chromium/GPU 组合上会导致整层不显示且吞掉点击，已移除，改成与 Safari/Firefox 一致的模糊+高光方案）
+- 📄 说明见 `docs/LIQUID_GLASS.md`，第三方声明已登记在 `THIRD_PARTY.md`
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj`（.NET 10.0.404）0 错误
+- Windows 测试 1133/1133 通过（新增 29 个液态玻璃用例 + 7 个四选一绑定用例）
+- 真实 WPF 窗口冒烟：图层持续出帧、`HasFailed = false`，稳态 CPU 约 6%（420×96 @20fps）
+- `WDA_EXCLUDEFROMCAPTURE` 实测：抓到的窗口区域是窗口背后的桌面，不是窗口本身
+- 隔离实例冒烟（`--settings` + 独立数据目录，模式 `Frosted`）：设置窗口正常打开并渲染（790×720），日志无液态玻璃/XAML 报错
+- 官网冒烟（无头 Chrome + CDP）：导航/卡片/标签的 `backdrop-filter` 生效且背景为半透明；关掉 glass.css 后截图字节数变化（160874 → 167586），说明材质确实参与渲染；浅色/深色、privacy/agreement 两页均无控制台错误
+
+## WinIslands 3.2.6-beta2 (Beta)
+### What's New
+
+- 🫧 The island card can now use a **liquid glass** backdrop: it captures the desktop right behind the card and refracts it, with dispersion, a rim highlight and an inner glow. Material and per-pixel maths ported from [Atrium Desktop](https://github.com/wynter-yaxley/atrium-desktop) (MIT)
+- ⚙️ Settings → Appearance now has a four-way "液态玻璃" choice: **off (previous look) / clear / frosted / custom**; saving applies it immediately
+- 🖱️ The island's right-click "液态玻璃" submenu offers the same four options, and its check state stays in sync with the settings page
+- 🎛️ Per-field values live in the `LiquidGlass*` fields of `settings.json` (refraction 30, edge 24, dispersion 0.30, highlight 0.80…); they apply when the preset is `Custom`
+- 🛟 Falls back to the original opaque capsule when capture fails, when the window cannot be excluded from screen capture, or when the compositor errors
+- 🌐 The website uses the same material: the nav bar, download cards, chips and buttons get translucent tint + blurred, saturated backdrop + a lit top rim and a dim bottom rim. Falls back to solid surfaces without `backdrop-filter`, under reduced transparency, or in high-contrast modes. (An earlier build layered `backdrop-filter: url(#svgfilter)` for edge displacement; on some Chromium/GPU combinations that blanked the whole layer and swallowed clicks, so it was removed in favour of the same blur + rim approach Safari/Firefox get.)
+- 📄 See `docs/LIQUID_GLASS.md`; attribution recorded in `THIRD_PARTY.md`
+
+### Verification
+
+- `dotnet build src/WinIslands/WinIslands.csproj` (.NET 10.0.404): 0 errors
+- 1133/1133 Windows tests pass (29 liquid glass cases + 7 four-way binding cases)
+- Real WPF window smoke run: continuous frames, `HasFailed = false`, steady-state CPU ≈ 6% (420×96 @20fps)
+- `WDA_EXCLUDEFROMCAPTURE` measured: the captured window area shows the desktop behind it, not the window
+- Isolated-instance smoke (`--settings`, separate data dir, mode `Frosted`): settings window opened and rendered (790×720), no liquid-glass or XAML errors in the log
+- Website smoke (headless Chrome over CDP): `backdrop-filter` active and backgrounds translucent on nav/card/chip; disabling glass.css changes the screenshot size (160874 → 167586), so the material really renders; light/dark plus privacy/agreement pages show no console errors
 
 ## WinIslands 3.2.5（正式版 / Stable）
 ### 更新内容

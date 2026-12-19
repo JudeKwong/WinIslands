@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    WinIslands 官网 — glass.css
    液态玻璃材质：与客户端灵动岛的液态玻璃同一套观感——
    半透明染色 + 背后内容模糊与提饱和 + 上缘高光/下缘反光 + 柔和投影，
@@ -162,17 +162,10 @@
     0 2px 6px rgba(0, 0, 0, .10);
 }
 
-/* ---------- 边缘液体位移：只在支持 SVG 滤镜做 backdrop 的浏览器上生效 ---------- */
-@supports (backdrop-filter: url(#lg-refract)) {
-  .nav,
-  .dl-card,
-  .chip,
-  .btn,
-  .seg[aria-pressed="true"] {
-    -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
-    backdrop-filter: url(#lg-refract) blur(14px) saturate(var(--lg-sat));
-  }
-}
+/* 注：这里刻意不用 backdrop-filter: url(#svgfilter) 做边缘位移。
+   该写法在部分 Chromium/GPU 组合上会把整个图层画成空白、并连带吞掉该层的点击，
+   实测（Windows Chrome）会出现「胶囊不显示、按钮点不动」。改用模糊 + 半透明染色 + 边缘高光，
+   与 Safari / Firefox 的表现保持一致，任何浏览器都不会掉进这条渲染路径。
 
 /* ---------- 可访问性回退 ---------- */
 /* 不支持 backdrop-filter：回到原来的实色表面，保证可读性 */
@@ -206,8 +199,7 @@
     box-shadow: none;
   }
 }
-/* 隐藏只作为滤镜定义存在的内联 SVG（不占布局） */
-.lg-filter { position: absolute; width: 0; height: 0; overflow: hidden; }
+
 
 /* ============================================================
    官网「液态玻璃」宣传段：一个可以切换模式的演示舞台
@@ -224,7 +216,7 @@
 }
 
 /* 舞台：彩色光斑 + 网格，玻璃才有东西可以折射 */
-.glass-stage { position: absolute; inset: 0; z-index: 0; }
+.glass-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .glass-stage .glass-blob { position: absolute; display: block; border-radius: 50%; filter: blur(30px); opacity: .88; }
 .glass-blob-a {
   width: 280px; height: 280px; left: 6%; top: -50px;
@@ -260,8 +252,8 @@
   display: flex; align-items: center; gap: 14px; padding: 0 22px;
   border-radius: 48px;
   border: 1px solid var(--lg-edge);
-  background-color: rgba(255, 255, 255, .14);
-  background-image: var(--lg-sheen);
+  background-color: rgba(255, 255, 255, .20);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 55%), var(--lg-sheen);
   -webkit-backdrop-filter: blur(14px) saturate(180%);
   backdrop-filter: blur(14px) saturate(180%);
   box-shadow:
@@ -270,9 +262,7 @@
     0 24px 48px -26px rgba(0, 0, 0, .75);
   transition: background-color .32s var(--ease), box-shadow .32s var(--ease), backdrop-filter .32s var(--ease);
 }
-@supports (backdrop-filter: url(#lg-refract)) {
-  .glass-specimen { backdrop-filter: url(#lg-refract) blur(14px) saturate(180%); }
-}
+
 .gs-cover {
   flex: none; width: 52px; height: 52px; border-radius: 14px;
   background: linear-gradient(150deg, #F3C9A5, #C97B4A 55%, #6E3A1C);
@@ -319,7 +309,7 @@
 }
 
 /* 舞台上的模式切换：深底需要浅字 */
-.glass-modes { z-index: 2; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, .10); }
+.glass-modes { position: relative; z-index: 2; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, .10); }
 .glass-modes .seg { color: rgba(255, 255, 255, .72); }
 .glass-modes .seg:hover { color: #fff; }
 .glass-modes .seg[aria-pressed="true"] {
@@ -327,7 +317,7 @@
   background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .28);
 }
-.glass-caption { z-index: 2; margin: 0; font-size: var(--fs-cap); color: rgba(255, 255, 255, .72); text-align: center; }
+.glass-caption { position: relative; z-index: 2; margin: 0; font-size: var(--fs-cap); color: rgba(255, 255, 255, .72); text-align: center; }
 
 /* 事实卡片 */
 .glass-facts {
@@ -351,4 +341,10 @@
   .glass-specimen { height: 84px; padding: 0 16px; gap: 10px; }
   .gs-cover { width: 44px; height: 44px; border-radius: 12px; }
   .gs-wave { display: none; }
+}
+
+/* 旧浏览器没有 backdrop-filter：胶囊退回实色，别让它变成看不见的一层 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-specimen { background-color: #14161C; }
+  .glass-facts li { background-color: var(--bg-cell); }
 }
