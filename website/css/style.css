@@ -895,7 +895,7 @@ code {
     display: flex; align-items: center; min-height: 44px; padding: 8px 0;
     border-bottom: 1px solid var(--line); font-size: 1rem;
   }
-  .nav-gh { justify-content: center; min-height: 44px; margin-top: 14px; border-radius: 12px; padding: 8px 14px; border-bottom: 0 !important; }
+  .nav-gh { justify-content: center; min-height: 44px; margin-top: 8px; padding: 8px 0; border-radius: 0; border-bottom: 0 !important; }
   .seg { min-height: 44px; padding-block: 8px; }
   .chip { min-height: 44px; padding: 8px 14px; }
   .release-lang-btn { min-height: 44px; }
