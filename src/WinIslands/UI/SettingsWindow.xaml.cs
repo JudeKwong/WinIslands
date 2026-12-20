@@ -1449,7 +1449,6 @@ public partial class SettingsWindow : Window
 
         TabUpdate.Header = Localization.Get("Settings_Update");
         LblKeyCaps.Text = Localization.Get("General_KeyCaps");
-        LblThemePreset.Text = Localization.Get("Appearance_ThemePreset");
         LblThemeTint.Text = Localization.Get("Appearance_ThemeTint");
         TxtThemeTintNote.Text = Localization.Get("Appearance_ThemeTintNote");
         LblAnimationStyle.Text = Localization.Get("Appearance_AnimStyle");

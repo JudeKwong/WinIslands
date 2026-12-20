@@ -792,9 +792,6 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,6">
                             <TextBlock x:Name="LblTheme" Style="{StaticResource Label}" Text="主题"/>
-                            <TextBlock x:Name="LblThemePreset" Style="{StaticResource Label}"/>
-                            <ComboBox ItemsSource="{Binding ThemePresetOptions}" SelectedValuePath="Value"
-                                      DisplayMemberPath="Display" SelectedValue="{Binding Working.ThemePreset}"/>
                             <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedValuePath="Value"
                                       DisplayMemberPath="Display" SelectedValue="{Binding Working.Theme}"/>
                             <CheckBox x:Name="ChkThemeScheduled" IsChecked="{Binding Working.ThemeScheduledEnabled}"/>

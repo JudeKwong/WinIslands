@@ -181,8 +181,8 @@ public sealed class SettingsViewModel : ObservableObject
         ThemeOptions = new[]
         {
             new EnumOption<ThemeMode>(ThemeMode.Auto, L("Appearance_ThemeAuto", "跟随系统", "System")),
-            new EnumOption<ThemeMode>(ThemeMode.Light, L("Appearance_ThemeLight", "浅色", "Light")),
-            new EnumOption<ThemeMode>(ThemeMode.Dark, L("Appearance_ThemeDark", "深色", "Dark")),
+            new EnumOption<ThemeMode>(ThemeMode.Light, "浅色模式"),
+            new EnumOption<ThemeMode>(ThemeMode.Dark, "深色模式"),
         };
         PositionOptions = new[]
         {
@@ -195,30 +195,7 @@ public sealed class SettingsViewModel : ObservableObject
             new EnumOption<MonitorSelection>(MonitorSelection.All, L("Appearance_MonitorAll", "所有显示器", "All displays")),
             new EnumOption<MonitorSelection>(MonitorSelection.Index, L("Appearance_MonitorIndex", "指定显示器", "Specific display")),
         };
-        ThemePresetOptions = new[]
-        {
-            new EnumOption<string>("Daozai", L("Appearance_PresetDaozai", "道在（默认）", "Daozai (default)")),
-            new EnumOption<string>("Default", L("Appearance_PresetDefault", "简约", "Simple")),
-            new EnumOption<string>("Ocean", L("Appearance_PresetOcean", "海洋", "Ocean")),
-            new EnumOption<string>("Forest", L("Appearance_PresetForest", "森林", "Forest")),
-            new EnumOption<string>("Sunset", L("Appearance_PresetSunset", "日落", "Sunset")),
-            new EnumOption<string>("Neon", L("Appearance_PresetNeon", "霓虹", "Neon")),
-            new EnumOption<string>("Mono", L("Appearance_PresetMono", "单色", "Mono")),
-            new EnumOption<string>("Grape", L("Appearance_PresetGrape", "葡萄", "Grape")),
-            new EnumOption<string>("Sky", L("Appearance_PresetSky", "天空", "Sky")),
-            new EnumOption<string>("Rose", L("Appearance_PresetRose", "玫瑰", "Rose")),
-            new EnumOption<string>("Amber", L("Appearance_PresetAmber", "琥珀", "Amber")),
-            new EnumOption<string>("Lime", L("Appearance_PresetLime", "青柠", "Lime")),
-            new EnumOption<string>("Teal", L("Appearance_PresetTeal", "青碧", "Teal")),
-            new EnumOption<string>("Lavender", L("Appearance_PresetLavender", "薰衣草", "Lavender")),
-            new EnumOption<string>("Crimson", L("Appearance_PresetCrimson", "绯红", "Crimson")),
-            new EnumOption<string>("Midnight", L("Appearance_PresetMidnight", "午夜", "Midnight")),
-            new EnumOption<string>("Coffee", L("Appearance_PresetCoffee", "咖啡", "Coffee")),
-            new EnumOption<string>("Sakura", L("Appearance_PresetSakura", "樱花", "Sakura")),
-            new EnumOption<string>("Aurora", L("Appearance_PresetAurora", "极光", "Aurora")),
-            new EnumOption<string>("Custom", L("Appearance_PresetCustom", "自定义", "Custom")),
-        };
-        NotificationFilterModeOptions = new[]
+                NotificationFilterModeOptions = new[]
         {
             new EnumOption<NotificationAppFilterMode>(NotificationAppFilterMode.All, Localization.Get("Notifications_ModeAll")),
             new EnumOption<NotificationAppFilterMode>(NotificationAppFilterMode.Whitelist, Localization.Get("Notifications_ModeWhitelist")),
@@ -353,7 +330,6 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<EnumOption<ThemeMode>> ThemeOptions { get; }
     public IReadOnlyList<EnumOption<IslandPosition>> PositionOptions { get; }
     public IReadOnlyList<EnumOption<MonitorSelection>> MonitorOptions { get; }
-    public IReadOnlyList<EnumOption<string>> ThemePresetOptions { get; } = Array.Empty<EnumOption<string>>();
     public IReadOnlyList<EnumOption<string>> AnimationStyleOptions { get; } = Array.Empty<EnumOption<string>>();
     public IReadOnlyList<EnumOption<string>> LyricsSourceOptions { get; } = Array.Empty<EnumOption<string>>();
     public IReadOnlyList<EnumOption<string>> WaveStyleOptions { get; } = Array.Empty<EnumOption<string>>();
