@@ -2,6 +2,32 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.8-beta1（测试版 / Beta）
+### 更新内容
+
+- 🧩 设置左侧导航新增「插件管理」「插件市场」两个入口：点开即用，不用再进插件页找按钮；命令项会自动退回上一页
+- 🛍️ 官方插件市场开始供包：索引与 11 个官方插件放在本仓库 `plugins/` 下，客户端从 raw 地址读取，不新开仓库
+- 🤖 新增「AI Agent 用量」插件：汇总 DSH / Codex / Claude 今天的 token 与调用次数，可选显示 DeepSeek 余额（官方接口或 DSH 账本快照）
+- 🧪 插件市场新增 3 个守护测试：索引条目、安装包、SHA-256 与 manifest 的 id/version 必须互相对得上
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta1 (Beta)
+### What's New
+
+- 🧩 The settings sidebar gains "Plugin manager" and "Plugin market" entries; they open their windows directly and the highlight returns to the previous page
+- 🛍️ The official marketplace now ships content: the index and 11 official plugins live in this repo under `plugins/`, served from the raw URL — no separate repository
+- 🤖 New "AI Agent usage" plugin: today's tokens and calls for DSH / Codex / Claude, plus an optional DeepSeek balance (official API or the DSH ledger snapshot)
+- 🧪 Three new guard tests keep the index, packages, SHA-256 hashes and manifest id/version in sync
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
+
 ## WinIslands 3.2.7（正式版 / Stable）
 ### 更新内容
 
