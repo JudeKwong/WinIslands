@@ -2,6 +2,32 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.8-beta3（测试版 / Beta）
+### 更新内容
+
+- ⚙️ 插件设置界面：插件在 `plugin.json` 的 `settings` 里声明分组与字段（text / textarea / number / bool / select），宿主用原生控件渲染；旧版扁平 `config_schema` 仍然兼容
+- 🧾 设置窗口重写：分组标题与说明、数字范围/步长提示、下拉框、多行输入，深浅主题都跟随设置窗口
+- 🧩 「插件」页每个插件新增「设置…」按钮，直接打开该插件的设置（不再是管理窗口里的二级入口）
+- 📦 官方插件补设置：倒计时、目录占用、多时区时钟、系统状态、AI Agent 用量都已带设置界面并重新上架
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误
+- Windows 测试 1151/1151 通过；插件市场守护测试 3/3 通过（包与索引哈希已同步更新）
+
+## WinIslands 3.2.8-beta3 (Beta)
+### What's New
+
+- ⚙️ Plugin settings UI: plugins declare groups and fields in `settings` (text / textarea / number / bool / select) and the host renders them with native controls; the legacy flat `config_schema` still works
+- 🧾 Reworked settings dialog: group titles and descriptions, numeric range/step hints, select boxes and multiline inputs, following the settings window theme
+- 🧩 Every plugin in the Plugins page now has a "Settings…" button that opens its own dialog
+- 📦 Official plugins updated: countdown, folder size, world clock, system stats and AI Agent usage now ship settings and were re-published to the market
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass; the 3 marketplace guard tests pass (package and index hashes refreshed)
+
 ## WinIslands 3.2.8-beta2（测试版 / Beta）
 ### 更新内容
 

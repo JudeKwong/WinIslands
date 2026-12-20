@@ -6,7 +6,10 @@
   "author": "WinIslands 官方插件",
   "entry": "run.ps1",
   "arguments": [],
-  "permissions": ["filesystem", "network"],
+  "permissions": [
+    "filesystem",
+    "network"
+  ],
   "enabled": true,
   "run_at_startup": true,
   "interval_seconds": 600,
@@ -22,5 +25,23 @@
       "description": "填 sk- 开头的 Key 就用官方接口查余额；留空则显示 DSH 成本账本里记录的最近一次余额快照。"
     }
   },
-  "sha256": "bc0f534638f194ba97c4143b920a9a9955ddad98c11a6e342dc1541154bd655a"
+  "sha256": "bc0f534638f194ba97c4143b920a9a9955ddad98c11a6e342dc1541154bd655a",
+  "settings": {
+    "title": "AI Agent 用量设置",
+    "groups": [
+      {
+        "title": "DeepSeek 余额",
+        "description": "留空则显示 DSH 账本里的余额快照；填 Key 则每次刷新调用官方接口。",
+        "fields": [
+          {
+            "key": "deepseek_api_key",
+            "type": "text",
+            "title": "API Key",
+            "placeholder": "sk-…",
+            "description": "只保存在本机 settings.json，不会上传。"
+          }
+        ]
+      }
+    ]
+  }
 }

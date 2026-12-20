@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -11,12 +11,16 @@ using Color = System.Windows.Media.Color;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using CheckBox = System.Windows.Controls.CheckBox;
+using ComboBox = System.Windows.Controls.ComboBox;
 using TextBox = System.Windows.Controls.TextBox;
 using MessageBox = System.Windows.MessageBox;
 
 namespace WinIslands.UI;
 
-/// <summary>插件参数设置弹窗：按 config_schema 渲染字段，没有 schema 时按现有 config 推断类型。</summary>
+/// <summary>
+/// 插件设置弹窗：按 plugin.json 的 <c>settings</c> 渲染分组表单（text / textarea / number / bool / select）。
+/// 没有 settings 时退回旧行为：按现有 config 推断类型、平铺一列。
+/// </summary>
 public partial class PluginConfigWindow : Window
 {
     private readonly PluginService _plugins;
@@ -29,23 +33,30 @@ public partial class PluginConfigWindow : Window
         public string Key = "";
         public string Label = "";
         public string? Description;
-        public string Type = "string"; // string | boolean | integer | number
+        public PluginFieldType Type = PluginFieldType.Text;
         public TextBox? Box;
         public CheckBox? Check;
+        public ComboBox? Combo;
         public string Original = "";
     }
 
     public PluginConfigWindow(PluginService plugins, PluginManifest manifest, Action onChanged, ThemeService theme)
+        : this(plugins, manifest, onChanged, theme.IsDark) { }
+
+    public PluginConfigWindow(PluginService plugins, PluginManifest manifest, Action onChanged, bool dark)
     {
         _plugins = plugins;
         _manifest = manifest;
         _onChanged = onChanged;
         InitializeComponent();
-        ApplyTheme(theme.IsDark);
-        ToolWindowBackdrop.Apply(this, GlassSurface, RootBorder, theme.IsDark);
-        TitleText.Text = manifest.Name + " · 参数";
+        ApplyTheme(dark);
+        ToolWindowBackdrop.Apply(this, GlassSurface, RootBorder, dark);
+
+        var schema = PluginSettingsSchema.Parse(manifest.ConfigSchema);
+        TitleText.Text = string.IsNullOrWhiteSpace(schema.Title) ? manifest.Name + " · 参数" : schema.Title;
         SubtitleText.Text = manifest.Id;
-        BuildFields();
+        BuildFields(schema, dark);
+
         if (_fields.Count == 0)
         {
             SaveButton.Visibility = Visibility.Collapsed;
@@ -60,75 +71,89 @@ public partial class PluginConfigWindow : Window
         }
     }
 
-    private void BuildFields()
+    private void BuildFields(PluginSettingsSchema schema, bool dark)
     {
-        var schema = ParseSchema(_manifest.ConfigSchema);
-        var keys = schema.Count > 0
-            ? schema.Keys.ToList()
-            : _manifest.Config.Keys.ToList();
-        foreach (var key in keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+        if (!schema.IsEmpty)
         {
-            var original = _manifest.Config.TryGetValue(key, out var v) ? v ?? "" : "";
-            var entry = new FieldEntry { Key = key, Original = original };
-            if (schema.TryGetValue(key, out var spec))
+            foreach (var group in schema.Groups)
             {
-                entry.Label = string.IsNullOrWhiteSpace(spec.Title) ? key : spec.Title!;
-                entry.Description = spec.Description;
-                entry.Type = string.IsNullOrWhiteSpace(spec.Type) ? "string" : spec.Type!;
+                if (group.Fields.Count == 0) continue;
+                if (!string.IsNullOrWhiteSpace(group.Title))
+                {
+                    FieldPanel.Children.Add(new TextBlock
+                    {
+                        Text = group.Title,
+                        FontSize = 12.5,
+                        FontWeight = FontWeights.SemiBold,
+                        Margin = new Thickness(0, _fields.Count == 0 ? 2 : 14, 0, 2),
+                        Foreground = FindResource("TextPrimaryBrush") as Brush ?? Brushes.Black,
+                    });
+                }
+                if (!string.IsNullOrWhiteSpace(group.Description))
+                {
+                    FieldPanel.Children.Add(new TextBlock
+                    {
+                        Text = group.Description,
+                        FontSize = 10.5,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 0, 0, 6),
+                        Foreground = FindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray,
+                    });
+                }
+                foreach (var field in group.Fields)
+                {
+                    AddField(field.Key, field.Title, field.Description, field.Type,
+                        field.Default, field.Placeholder, field.Min, field.Max, field.Step, field.Options);
+                }
             }
-            else
-            {
-                entry.Label = key;
-                entry.Type = InferType(original);
-            }
-            _fields.Add(entry);
-            FieldPanel.Children.Add(CreateFieldRow(entry));
+            return;
+        }
+
+        // 没有 settings：沿用旧逻辑，按已有 config 键平铺，类型靠值推断。
+        foreach (var key in _manifest.Config.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+        {
+            var value = _manifest.Config.TryGetValue(key, out var v) ? v ?? "" : "";
+            AddField(key, key, null, InferType(value), "", "", null, null, null, Array.Empty<PluginSettingOption>());
         }
     }
 
-    private static string InferType(string value)
+    private void AddField(string key, string label, string? description, PluginFieldType type,
+        string defaultValue, string placeholder, double? min, double? max, double? step,
+        IReadOnlyList<PluginSettingOption> options)
+    {
+        var original = _manifest.Config.TryGetValue(key, out var current) ? current ?? "" : defaultValue;
+        var entry = new FieldEntry
+        {
+            Key = key,
+            Label = string.IsNullOrWhiteSpace(label) ? key : label,
+            Description = description,
+            Type = type,
+            Original = original,
+        };
+        _fields.Add(entry);
+        FieldPanel.Children.Add(CreateFieldRow(entry, placeholder, min, max, step, options));
+    }
+
+    private static PluginFieldType InferType(string value)
     {
         var t = value.Trim();
         if (t.Equals("on", StringComparison.OrdinalIgnoreCase) || t.Equals("off", StringComparison.OrdinalIgnoreCase)
             || t.Equals("true", StringComparison.OrdinalIgnoreCase) || t.Equals("false", StringComparison.OrdinalIgnoreCase))
-            return "boolean";
-        if (long.TryParse(t, out _) || double.TryParse(t, out _)) return "number";
-        return "string";
+            return PluginFieldType.Bool;
+        if (long.TryParse(t, out _) || double.TryParse(t, out _)) return PluginFieldType.Number;
+        return PluginFieldType.Text;
     }
 
-    private static Dictionary<string, (string? Type, string? Title, string? Description)> ParseSchema(JsonElement? element)
-    {
-        var result = new Dictionary<string, (string?, string?, string?)>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            if (element is not JsonElement e || e.ValueKind != JsonValueKind.Object) return result;
-            foreach (var prop in e.EnumerateObject())
-            {
-                if (prop.Value.ValueKind != JsonValueKind.Object) continue;
-                string? type = null, title = null, desc = null;
-                foreach (var p in prop.Value.EnumerateObject())
-                {
-                    switch (p.Name.ToLowerInvariant())
-                    {
-                        case "type": type = p.Value.ValueKind == JsonValueKind.String ? p.Value.GetString() : null; break;
-                        case "title": title = p.Value.ValueKind == JsonValueKind.String ? p.Value.GetString() : null; break;
-                        case "description": desc = p.Value.ValueKind == JsonValueKind.String ? p.Value.GetString() : null; break;
-                    }
-                }
-                result[prop.Name] = (type, title, desc);
-            }
-        }
-        catch { }
-        return result;
-    }
-
-    private UIElement CreateFieldRow(FieldEntry entry)
+    private UIElement CreateFieldRow(FieldEntry entry, string placeholder, double? min, double? max, double? step,
+        IReadOnlyList<PluginSettingOption> options)
     {
         var textColor = FindResource("TextPrimaryBrush") as Brush ?? Brushes.Black;
         var secondary = FindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
+        var controlBg = FindResource("ControlBgBrush") as Brush;
+        var controlBorder = FindResource("ControlBorderBrush") as Brush;
         var row = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
 
-        if (entry.Type == "boolean")
+        if (entry.Type == PluginFieldType.Bool)
         {
             var check = new CheckBox
             {
@@ -151,30 +176,74 @@ public partial class PluginConfigWindow : Window
                 Foreground = textColor,
                 Margin = new Thickness(0, 0, 0, 4),
             });
-            var box = new TextBox
+
+            if (entry.Type == PluginFieldType.Select)
             {
-                Text = entry.Original,
-                FontSize = 12,
-                Padding = new Thickness(8, 5, 8, 5),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                Foreground = textColor,
-                Background = FindResource("ControlBgBrush") as Brush,
-                BorderBrush = FindResource("ControlBorderBrush") as Brush,
-                BorderThickness = new Thickness(1),
-            };
-            entry.Box = box;
-            row.Children.Add(box);
+                var combo = new ComboBox
+                {
+                    FontSize = 12,
+                    MinHeight = 28,
+                    ItemsSource = options,
+                    DisplayMemberPath = nameof(PluginSettingOption.Label),
+                    SelectedValuePath = nameof(PluginSettingOption.Value),
+                    Background = controlBg,
+                    BorderBrush = controlBorder,
+                    Foreground = textColor,
+                };
+                combo.SelectedValue = options.Any(o => string.Equals(o.Value, entry.Original, StringComparison.OrdinalIgnoreCase))
+                    ? entry.Original
+                    : options.FirstOrDefault()?.Value ?? "";
+                if (combo.SelectedIndex < 0 && options.Count > 0) combo.SelectedIndex = 0;
+                entry.Combo = combo;
+                row.Children.Add(combo);
+            }
+            else
+            {
+                var box = new TextBox
+                {
+                    Text = entry.Original,
+                    FontSize = 12,
+                    Padding = new Thickness(8, 6, 8, 6),
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Foreground = textColor,
+                    Background = controlBg,
+                    BorderBrush = controlBorder,
+                    BorderThickness = new Thickness(1),
+                    AcceptsReturn = entry.Type == PluginFieldType.TextArea,
+                    TextWrapping = entry.Type == PluginFieldType.TextArea ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                    Height = entry.Type == PluginFieldType.TextArea ? 72 : double.NaN,
+                    VerticalScrollBarVisibility = entry.Type == PluginFieldType.TextArea
+                        ? ScrollBarVisibility.Auto
+                        : ScrollBarVisibility.Disabled,
+                };
+                if (!string.IsNullOrWhiteSpace(placeholder)) box.ToolTip = placeholder;
+                entry.Box = box;
+                row.Children.Add(box);
+            }
         }
 
-        if (!string.IsNullOrWhiteSpace(entry.Description))
+        var hint = entry.Description ?? "";
+        if (entry.Type == PluginFieldType.Number)
+        {
+            var range = new PluginSettingField
+            {
+                Min = min,
+                Max = max,
+                Step = step,
+            }.RangeHint();
+            if (!string.IsNullOrEmpty(range))
+                hint = string.IsNullOrWhiteSpace(hint) ? range : hint + " · " + range;
+        }
+
+        if (!string.IsNullOrWhiteSpace(hint))
         {
             row.Children.Add(new TextBlock
             {
-                Text = entry.Description,
+                Text = hint,
                 FontSize = 10,
                 Foreground = secondary,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(entry.Type == "boolean" ? 24 : 0, 3, 0, 0),
+                Margin = new Thickness(entry.Type == PluginFieldType.Bool ? 24 : 0, 3, 0, 0),
             });
         }
         return row;
@@ -185,7 +254,8 @@ public partial class PluginConfigWindow : Window
         var t = value.Trim();
         return t.Equals("off", StringComparison.OrdinalIgnoreCase)
             || t.Equals("false", StringComparison.OrdinalIgnoreCase)
-            || t.Equals("0", StringComparison.OrdinalIgnoreCase);
+            || t.Equals("0", StringComparison.OrdinalIgnoreCase)
+            || t.Length == 0;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -195,6 +265,8 @@ public partial class PluginConfigWindow : Window
         {
             if (field.Check is not null)
                 config[field.Key] = field.Check.IsChecked == true ? "on" : "off";
+            else if (field.Combo is not null)
+                config[field.Key] = Convert.ToString(field.Combo.SelectedValue) ?? "";
             else
                 config[field.Key] = field.Box?.Text?.Trim() ?? "";
         }
@@ -238,6 +310,12 @@ public partial class PluginConfigWindow : Window
                 entry.Box.Foreground = text;
                 entry.Box.Background = control;
                 entry.Box.BorderBrush = controlBorder;
+            }
+            if (entry.Combo is not null)
+            {
+                entry.Combo.Foreground = text;
+                entry.Combo.Background = control;
+                entry.Combo.BorderBrush = controlBorder;
             }
         }
     }

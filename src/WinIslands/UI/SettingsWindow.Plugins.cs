@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 using WinIslands.Services;
+using ThemeMode = WinIslands.Services.ThemeMode;
 
 namespace WinIslands.UI;
 
@@ -55,6 +56,7 @@ public partial class SettingsWindow : Window
                 StatusText = BuildPluginStatus(p),
                 Enabled = p.Enabled,
                 ToggleText = p.Enabled ? Localization.Get("Plugins_Disable") : Localization.Get("Plugins_Enable"),
+                HasSettings = p.Config.Count > 0 || p.ConfigSchema is not null,
             })
             .ToList();
 
@@ -112,6 +114,29 @@ public partial class SettingsWindow : Window
     {
         if ((sender as FrameworkElement)?.Tag is not PluginRow row || _plugins is null) return;
         try { _plugins.Restart(row.Id); } catch { }
+        RefreshPluginList();
+    }
+
+    private void PluginSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not PluginRow row || row.Manifest is null || _plugins is null) return;
+
+        var dark = _service.Current.Theme switch
+        {
+            WinIslands.Services.ThemeMode.Light => false,
+            WinIslands.Services.ThemeMode.Dark => true,
+            _ => ThemeHelper.IsSystemDark(),
+        };
+
+        try
+        {
+            var dialog = new PluginConfigWindow(_plugins, row.Manifest, RefreshPluginList, dark) { Owner = this };
+            dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn($"Plugin settings dialog failed: {ex.Message}");
+        }
         RefreshPluginList();
     }
 
@@ -325,6 +350,7 @@ public partial class SettingsWindow : Window
         public string StatusText { get; init; } = string.Empty;
         public bool Enabled { get; init; }
         public string ToggleText { get; init; } = string.Empty;
+        public bool HasSettings { get; init; }
     }
 
     private sealed class MarketRow

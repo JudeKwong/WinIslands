@@ -303,3 +303,42 @@ powershell -ExecutionPolicy Bypass -File tools\validate-plugin.ps1 .\my-plugin
 
 目前收录 11 个官方示例插件：电池电量、倒计时、目录占用、实时网速、每日一言、系统信息、
 系统状态、多时区时钟、年度进度、AI Agent 用量，以及 Hello World 示例。
+## 12. 插件设置界面（settings）
+
+插件在 `plugin.json` 里用 `settings` 声明自己的设置界面，宿主用原生 Windows 控件渲染
+（设置 → 插件 → 对应插件「设置…」）：
+
+``json
+"settings": {
+  "title": "倒计时设置",
+  "groups": [
+    {
+      "title": "项目",
+      "description": "每一行一个倒计时。",
+      "fields": [
+        { "key": "items", "type": "textarea", "title": "倒计时项目",
+          "placeholder": "2027-02-17|春节" },
+        { "key": "warn_days", "type": "number", "title": "提前提醒天数",
+          "min": 0, "max": 30, "step": 1, "default": "3" }
+      ]
+    }
+  ]
+}
+``
+
+字段类型：
+
+| type | 渲染 | 额外字段 |
+| --- | --- | --- |
+| `text` | 单行输入框 | `placeholder` |
+| `textarea` | 多行输入框 | `placeholder` |
+| `number` | 数字输入框 | `min` / `max` / `step`（提示行自动生成） |
+| `bool` | 复选框 | 保存为 `on` / `off` |
+| `select` | 下拉框 | `options: [{ "value": "...", "label": "..." }]` |
+
+约定：
+
+- `key` 对应环境变量 `WINISLANDS_PLUGIN_CONFIG_<KEY>`，脚本里按老办法读取即可；
+- 没写 `settings` 的插件，设置窗口显示「没有可配置参数」；旧版扁平 `config_schema` 仍然兼容；
+- 官方插件中，倒计时、目录占用、多时区时钟、系统状态、AI Agent 用量已经带这套设置；
+- 设置窗口的所有取值最终落到 `settings.json` 的插件 `config`，不会上传。

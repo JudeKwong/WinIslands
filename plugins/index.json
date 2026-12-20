@@ -18,7 +18,7 @@
                         "description":  "汇总 DSH、Codex、Claude 等 AI Agent 今天消耗的 token 与调用次数；可选 DeepSeek API Key 查官方余额。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.ai-usage-1.0.0.zip",
-                        "sha256":  "730cbb756fe7f164394f0329b44c6e81b90fc089af5c4ab618f5877239282ba0",
+                        "sha256":  "25e8df857e0bcd7839a9bb322da41daddf6034be73c870ffc103adaebddb6264",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/tree/main/plugins/samples/ai-usage"
                     },
                     {
@@ -38,7 +38,7 @@
                         "description":  "显示距离指定日期还剩多少天。格式：yyyy-MM-dd|名称，用英文逗号分隔，例如 2027-02-17|春节,2027-01-01|元旦。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.countdown-1.0.0.zip",
-                        "sha256":  "1808118dffab89f4df56556e1781204ae394f41ae65e1c78430e5ab56a85c00e",
+                        "sha256":  "48d467b17f701223f36056f6c228fc6cd65eea8e86cc229f6477286610e9f8f6",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -48,7 +48,7 @@
                         "description":  "统计指定文件夹的磁盘占用；点击打开该文件夹。路径用英文分号 ; 分隔，例如 C:\\Users\\你\\Downloads;D:\\Temp。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.folder-size-1.0.0.zip",
-                        "sha256":  "7fdbd90e4f532ec0548ff6c57898e8fc47c7732b802b22f9b4d1d819078be2ca",
+                        "sha256":  "34241ca35836fed7e146397b6d12cff8cd420730c79f0c1b8ec1019b6bd210fe",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -88,7 +88,7 @@
                         "description":  "在灵动岛显示 CPU、内存与磁盘占用，带进度条；点击打开任务管理器或存储设置。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.system-stats-1.0.0.zip",
-                        "sha256":  "8acc577654e6cb52f20e9bf9761802df98cc9f4463f3301cd3e686d972e25c47",
+                        "sha256":  "d0f4ec011f19cee2dde3d9287916fce32de696fa2c96eee209af3fd6b32d7342",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -98,7 +98,7 @@
                         "description":  "同时显示多个城市的当前时间。格式：时区|标签，用英文逗号分隔，例如 Asia/Shanghai|上海,America/New_York|纽约。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.world-clock-1.0.0.zip",
-                        "sha256":  "f571835fa808e6709ee179326748319afccb453f25150b9af671dd890b50f84b",
+                        "sha256":  "7f4f929b983445f2e75d7040a9776c3cea8e1bca739a35e01e36c8dad9db4416",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
