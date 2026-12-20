@@ -1,3 +1,26 @@
+## WinIslands 3.2.8-beta6（测试版 / Beta）
+### 更新内容
+
+- 🧩 组件列表不再有任何插件分区标题：插件组件与内置组件就是同一张连续列表
+- 📑 页面管理同理：插件页面与音乐、天气在同一张列表里，不再有「插件页面」小标题
+- 🖱️ 修复页面管理「设置…」点击无效：先切到控件所在页签并展开折叠面板，再滚动聚焦；音乐与天气都已验证路径
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta6 (Beta)
+### What's New
+
+- 🧩 No more plugin section heading in the components list: plugin components are part of the same continuous list
+- 📑 Same for page management: plugin pages sit next to music and weather without a separate heading
+- 🖱️ Fixed page-management "Settings…" doing nothing: the owning tab is selected and collapsed expanders are opened before scrolling and focusing
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta5（测试版 / Beta）
 ### 更新内容
 

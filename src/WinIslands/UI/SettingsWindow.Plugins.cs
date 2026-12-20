@@ -148,41 +148,48 @@ public partial class SettingsWindow : Window
     private void PageSettings_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not PageManageRow row || string.IsNullOrEmpty(row.SettingsElement)) return;
-        var target = ResolveNamedElement(row.SettingsElement);
-        if (target is null) return;
-
-        for (var parent = VisualTreeHelper.GetParent(target); parent is not null; parent = VisualTreeHelper.GetParent(parent))
-        {
-            if (parent is TabItem tab)
-            {
-                MainTabs.SelectedItem = tab;
-                break;
-            }
-        }
-
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
-        {
-            target.BringIntoView();
-            if (target is Control control) control.Focus();
-        }));
+        ActivateNamedSetting(row.SettingsElement);
     }
 
     /// <summary>
-    /// 按 x:Name 找设置控件：先走窗口名域，再走逻辑树，最后逐个页签切换后查找
-    /// （未选中的 TabItem 内容可能还没实例化到可视树里）。
+    /// 逐个页签切换（未选中页签的内容不在可视树里），找到目标控件后滚动并聚焦。
+    /// 页签在查找前就已经选中，所以不会出现「找到了但没跳过去」。
     /// </summary>
-    private FrameworkElement? ResolveNamedElement(string name)
+    private void ActivateNamedSetting(string name)
     {
-        if (FindName(name) is FrameworkElement direct) return direct;
-        if (LogicalTreeHelper.FindLogicalNode(this, name) is FrameworkElement logical) return logical;
-
-        for (var i = 0; i < MainTabs.Items.Count; i++)
+        for (var i = 0; i < (MainTabs?.Items.Count ?? 0); i++)
         {
             if (MainTabs.Items[i] is not TabItem tab) continue;
-            MainTabs.SelectedItem = tab;
+            if (MainTabs.SelectedItem != tab) MainTabs.SelectedItem = tab;
             UpdateLayout();
-            if (FindName(name) is FrameworkElement found) return found;
-            if (LogicalTreeHelper.FindLogicalNode(tab, name) is FrameworkElement inTab) return inTab;
+
+            var found = FindByName(tab, name) ?? FindName(name) as FrameworkElement;
+            if (found is null) continue;
+
+            // 设置项可能收在折叠面板里：先展开所有祖先 Expander，再滚动。
+            for (var p = VisualTreeHelper.GetParent(found); p is not null; p = VisualTreeHelper.GetParent(p))
+                if (p is Expander expander) expander.IsExpanded = true;
+
+            UpdateLayout();
+
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+            {
+                found.BringIntoView();
+                if (found is Control control) control.Focus();
+            }));
+            return;
+        }
+    }
+
+    /// <summary>在某个页签的可视树里按 Name 找控件。</summary>
+    private static FrameworkElement? FindByName(DependencyObject root, string name)
+    {
+        if (root is FrameworkElement element && element.Name == name) return element;
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindByName(VisualTreeHelper.GetChild(root, i), name);
+            if (found is not null) return found;
         }
         return null;
     }

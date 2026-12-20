@@ -1118,8 +1118,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                            <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0"/>
-                                            <TextBlock Text="插件组件" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,6,0,4"/>
                                             <ItemsControl x:Name="PluginComponentList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -1358,8 +1356,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                            <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0"/>
-                                            <TextBlock Text="插件页面" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,6,0,4"/>
                                             <ItemsControl x:Name="PluginPageList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
