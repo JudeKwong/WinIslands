@@ -333,8 +333,8 @@ jobs:
         run: |
           version='${{ needs.validate.outputs.version }}'
           awk -v v="$version" '
-            $0 ~ ("^## WinIslands " v "（") { capture = 1 }
-            capture && $0 ~ "^## WinIslands " && $0 !~ ("^## WinIslands " v) { exit }
+            $0 ~ ("^## WinIslands " v "([^0-9A-Za-z.-]|$)") { capture = 1 }
+            capture && /^## WinIslands / && $0 !~ ("^## WinIslands " v "([^0-9A-Za-z.-]|$)") { exit }
             capture { print }
           ' CHANGELOG.md > artifacts/release-body.md
           test -s artifacts/release-body.md || { echo "::error::Empty release notes"; exit 1; }
