@@ -1,4 +1,4 @@
-﻿# WinIslands 本地组件插件开发指南
+# WinIslands 本地组件插件开发指南
 
 ## 1. 插件定位
 
@@ -274,3 +274,32 @@ powershell -ExecutionPolicy Bypass -File tools\validate-plugin.ps1 .\my-plugin
 ```
 
 脚本会检查 id 格式、入口类型与目录逃逸、权限白名单、数值范围、sha256 格式与实际哈希，并在有错误时返回退出码 1。
+
+## 11. 发布到官方插件市场
+
+官方市场**不另开仓库**：索引与安装包都放在本仓库，客户端直接读取
+`https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/index.json`。
+
+| 文件 | 作用 |
+| --- | --- |
+| `plugins/index.json` | 市场索引。`schema` 固定为 1，`plugins` 是条目数组，条目字段见下 |
+| `plugins/packages/<id>-<version>.zip` | 安装包。`plugin.json` 必须在压缩包**根目录**，不要再套一层文件夹；单包上限 20 MB |
+
+条目必填字段：`id`、`name`、`version`、`description`、`author`、`download_url`、`sha256`。
+`download_url` 必须是 https，`sha256` 是安装包的 64 位小写十六进制；`homepage` 可选，
+建议指向本仓库的说明页。`rating` / `downloads` 由索引维护，客户端只读不写。
+
+新增插件的流程：
+
+1. 按第 3 节的结构准备插件目录，用 `tools/validate-plugin.ps1` 校验；
+2. 压成 `plugins/packages/<id>-<version>.zip`（`plugin.json` 在根目录）；
+3. 计算 SHA-256，追加到 `plugins/index.json`；
+4. 跑 `dotnet test tests/WinIslands.Tests/WinIslands.Tests.csproj --filter PluginMarketIndexTests`：
+   三个用例会核对「索引条目 ↔ 安装包 ↔ 哈希 ↔ manifest 的 id/version」是否一致，
+   索引里多写、少写、写错哈希都会失败；
+5. 提交到 `main`。客户端刷新市场即可看到（raw 域名有几秒到几分钟缓存）。
+
+下架：从 `index.json` 删掉条目即可，已经安装的插件不会被自动删除。
+
+目前收录 10 个官方示例插件：电池电量、倒计时、目录占用、实时网速、每日一言、系统信息、
+系统状态、多时区时钟、年度进度，以及 Hello World 示例。
