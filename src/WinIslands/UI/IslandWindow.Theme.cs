@@ -42,6 +42,12 @@ public partial class IslandWindow
     public double LyricKaraokeSpeed => Math.Clamp(_settings.Current.KaraokeSpeed, 0.2, 3.0);
 
     private static System.Windows.Media.Color BrushColor(Brush b) => (b as SolidColorBrush)?.Color ?? System.Windows.Media.Colors.White;
+    private Brush? _cmpLyricBaseCache;
+    private Brush? _cmpLyricHlCache;
+    private bool _cmpLyricDark;
+    private string _cmpLyricBaseHex = string.Empty;
+    private string _cmpLyricHlHex = string.Empty;
+
     private static Brush FreezeBrush(System.Windows.Media.Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
     /// <summary>紧凑态胶囊的底色：歌词取色以它为参照。</summary>
     private System.Windows.Media.Color CompactBackdropColor()
@@ -115,38 +121,51 @@ public partial class IslandWindow
     {
         get
         {
-            // 紧凑态歌词按胶囊背景自动取色：深底用浅字、浅底用深字，避免黑字黑底。
-            var backdrop = CompactBackdropColor();
-            var dark = Luminance(backdrop) < 0.5;
+            // 紧凑态歌词与展开态同一个灰：深底用浅灰、浅底用深灰；缓存 brushes，避免每帧 new 出垃圾造成卡顿。
+            var dark = Luminance(CompactBackdropColor()) < 0.5;
+            var custom = _settings.Current.LyricBaseColor ?? "";
+            if (_cmpLyricBaseCache is not null && _cmpLyricDark == dark && _cmpLyricBaseHex == custom)
+                return _cmpLyricBaseCache;
+
             var auto = dark
-                ? System.Windows.Media.Color.FromArgb(178, 255, 255, 255)
-                : System.Windows.Media.Color.FromArgb(178, 0, 0, 0);
-            var custom = _settings.Current.LyricBaseColor;
+                ? System.Windows.Media.Color.FromArgb(214, 214, 224, 236)
+                : System.Windows.Media.Color.FromArgb(214, 74, 74, 84);
+            var color = auto;
             if (!string.IsNullOrWhiteSpace(custom))
             {
                 var parsed = ParseHexColor(custom, auto);
-                if (parsed.A == 255) parsed = System.Windows.Media.Color.FromArgb(178, parsed.R, parsed.G, parsed.B);
-                if (ContrastRatio(parsed, backdrop) >= 4.5) return FreezeBrush(parsed);
+                if (parsed.A == 255) parsed = System.Windows.Media.Color.FromArgb(214, parsed.R, parsed.G, parsed.B);
+                if (ContrastRatio(parsed, CompactBackdropColor()) >= 4.5) color = parsed;
             }
-            return FreezeBrush(auto);
+
+            _cmpLyricDark = dark;
+            _cmpLyricBaseHex = custom;
+            _cmpLyricBaseCache = FreezeBrush(color);
+            return _cmpLyricBaseCache;
         }
     }
     public Brush CompactLyricHighlightBrush
     {
         get
         {
-            var backdrop = CompactBackdropColor();
-            var dark = Luminance(backdrop) < 0.5;
+            var dark = Luminance(CompactBackdropColor()) < 0.5;
+            var custom = _settings.Current.LyricHighlightColor ?? "";
+            if (_cmpLyricHlCache is not null && _cmpLyricDark == dark && _cmpLyricHlHex == custom)
+                return _cmpLyricHlCache;
+
             var auto = dark
                 ? System.Windows.Media.Color.FromArgb(255, 255, 255, 255)
-                : System.Windows.Media.Color.FromArgb(255, 0, 0, 0);
-            var custom = _settings.Current.LyricHighlightColor;
+                : System.Windows.Media.Color.FromArgb(255, 16, 16, 20);
+            var color = auto;
             if (!string.IsNullOrWhiteSpace(custom))
             {
                 var parsed = ParseHexColor(custom, auto);
-                if (ContrastRatio(parsed, backdrop) >= 4.5) return FreezeBrush(parsed);
+                if (ContrastRatio(parsed, CompactBackdropColor()) >= 4.5) color = parsed;
             }
-            return FreezeBrush(auto);
+
+            _cmpLyricHlHex = custom;
+            _cmpLyricHlCache = FreezeBrush(color);
+            return _cmpLyricHlCache;
         }
     }
 
