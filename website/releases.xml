@@ -8,12 +8,12 @@
     <language>zh-CN</language>
     <lastBuildDate>Sun, 20 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
-      <title>WinIslands 3.2.8 — 3.2.8</title>
-      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.8</link>
-      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.8</guid>
+      <title>WinIslands 3.2.9 — 3.2.9</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.9</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.9</guid>
       <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>stable</category>
-      <description>WinIslands 3.2.8（正式版 / Stable） 🧊 设置窗口、右键菜单的液态玻璃材质更新，失焦暂停渲染 🧩 插件设置界面：插件在 \plugin.json\ 里声明 \settings\，宿主渲染分组表单；11 个官方插件全部带设置 🎛️ 插件声明 \components\ / \pages\：组件页可开关与调位置，页面管理与展开页出现插件页面并可打开设置 🪟 页面管理每页独立设置窗口（音乐、天气），天气卡片带设置入口 🎞️ 展开态切页统一为横向滑动（滚轮 / 箭头 / 方向键），340ms 指数缓出非线性动画，不再跳动或改尺寸 🌗 紧凑态歌词按胶囊底色自动取色，浅色主题下不再黑字黑底；「歌词」设置并入「媒体」 🕒 定时深色主题的开始/结束改为小时输入框；外观下拉全部改为可读文字 🧹 修复页面管理设置无效、插件设置窗口白边、官方插件脚本中文乱码与哈希失配</description>
+      <description>WinIslands 3.2.9（正式版） 🧩 插件体系扩展：manifest 支持 components / pages 声明，插件自己决定在灵动岛与展开页里有什么 🎛️ 「组件」页可直接开关插件组件、调整位置；「页面管理」可开关插件页面、排序并打开该插件的设置 🪟 每个页面卡片都有独立设置窗口（音乐、天气），与插件设置窗口同一套圆角与主题样式 🔌 插件设置改成声明式表单：分组、说明、文本框 / 多行 / 数字 / 开关 / 下拉；11 个官方插件全部带可用选项 🌀 展开态切页重写：滚轮、左右按钮、方向键统一为 340ms 指数缓出的横向滑动，不再跳位或改尺寸 🌗 紧凑态歌词按胶囊底色自动取色，浅色主题下不再出现黑字黑底；展开高度 190 → 215，底部组件不再被裁 📑 设置页「歌词」并入「媒体」，外观下拉全部改为可读文字，定时深色主题改用时间输入框 🧊 修复插件设置窗口四角白边、页面管理「设置…」点击无效、市场窗口崩溃</description>
     </item>
   </channel>
 </rss>
