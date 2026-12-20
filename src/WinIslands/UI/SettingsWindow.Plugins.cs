@@ -1,32 +1,29 @@
-﻿using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
-using Point = System.Windows.Point;
-using DragEventArgs = System.Windows.DragEventArgs;
-using MouseEventArgs = System.Windows.Input.MouseEventArgs;
-using DragDropEffects = System.Windows.DragDropEffects;
-using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
-using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
-using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
-using MessageBox = System.Windows.MessageBox;
-using WinIslands.Diagnostics;
 using WinIslands.Services;
-using Color = System.Windows.Media.Color;
-using Brush = System.Windows.Media.Brush;
-using SolidColorBrush = System.Windows.Media.SolidColorBrush;
 
 namespace WinIslands.UI;
 
+/// <summary>
+/// 设置 · 插件页：已安装与插件市场合并成一个页面，用分段控件切换。
+/// 插件管理不再另开窗口——启用、重载、安装都在这页完成；只有「配置」与文件选择仍用对话框。
+/// </summary>
 public partial class SettingsWindow : Window
 {
+    private PluginMarketService? _market;
+    private IReadOnlyList<PluginMarketEntry> _marketEntries = Array.Empty<PluginMarketEntry>();
+    private List<MarketRow> _marketRows = new();
+    private bool _marketLoaded;
+    private bool _marketBusy;
+
+    // ── 已安装 ──
+
     /// <summary>刷新设置页中的插件列表（名称、版本、状态与描述）。</summary>
     private void RefreshPluginList()
     {
@@ -34,9 +31,12 @@ public partial class SettingsWindow : Window
         if (_plugins is null)
         {
             PluginList.ItemsSource = null;
-            LblPluginCount.Text = string.Empty;
-            TxtPluginEmpty.Text = Localization.Get("Plugins_Unavailable");
-            TxtPluginEmpty.Visibility = Visibility.Visible;
+            if (LblPluginCount is not null) LblPluginCount.Text = string.Empty;
+            if (TxtPluginEmpty is not null)
+            {
+                TxtPluginEmpty.Text = Localization.Get("Plugins_Unavailable");
+                TxtPluginEmpty.Visibility = Visibility.Visible;
+            }
             return;
         }
 
@@ -44,6 +44,8 @@ public partial class SettingsWindow : Window
             .OrderBy(p => string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(p => new PluginRow
             {
+                Id = p.Id,
+                Manifest = p,
                 Name = string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name,
                 VersionText = string.IsNullOrWhiteSpace(p.Version) ? string.Empty : "v" + p.Version,
                 Description = string.IsNullOrWhiteSpace(p.Description)
@@ -52,13 +54,18 @@ public partial class SettingsWindow : Window
                 MetaText = BuildPluginMeta(p),
                 StatusText = BuildPluginStatus(p),
                 Enabled = p.Enabled,
+                ToggleText = p.Enabled ? Localization.Get("Plugins_Disable") : Localization.Get("Plugins_Enable"),
             })
             .ToList();
 
         PluginList.ItemsSource = rows;
-        LblPluginCount.Text = string.Format(Localization.Get("Plugins_Count"), rows.Count);
-        TxtPluginEmpty.Text = Localization.Get("Plugins_Empty");
-        TxtPluginEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (LblPluginCount is not null)
+            LblPluginCount.Text = string.Format(Localization.Get("Plugins_Count"), rows.Count);
+        if (TxtPluginEmpty is not null)
+        {
+            TxtPluginEmpty.Text = Localization.Get("Plugins_Empty");
+            TxtPluginEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private static string BuildPluginMeta(PluginManifest plugin)
@@ -94,16 +101,202 @@ public partial class SettingsWindow : Window
         return Localization.Get("Plugins_Enabled");
     }
 
-    private void OpenPluginManager_Click(object sender, RoutedEventArgs e)
+    private void PluginToggle_Click(object sender, RoutedEventArgs e)
     {
-        _openPluginManager?.Invoke();
+        if ((sender as FrameworkElement)?.Tag is not PluginRow row || _plugins is null) return;
+        try { _plugins.SetEnabled(row.Id, !row.Enabled); } catch { }
         RefreshPluginList();
     }
 
-    private void OpenPluginMarket_Click(object sender, RoutedEventArgs e)
+    private void PluginRestart_Click(object sender, RoutedEventArgs e)
     {
-        _openPluginMarket?.Invoke();
+        if ((sender as FrameworkElement)?.Tag is not PluginRow row || _plugins is null) return;
+        try { _plugins.Restart(row.Id); } catch { }
         RefreshPluginList();
+    }
+
+    // ── 页内切换：已安装 / 市场 ──
+
+    private void PluginSeg_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string tag) return;
+        var market = string.Equals(tag, "market", StringComparison.Ordinal);
+        if (PluginInstalledPane is not null) PluginInstalledPane.Visibility = market ? Visibility.Collapsed : Visibility.Visible;
+        if (PluginMarketPane is not null) PluginMarketPane.Visibility = market ? Visibility.Visible : Visibility.Collapsed;
+        StyleSegButton(BtnSegInstalled, !market);
+        StyleSegButton(BtnSegMarket, market);
+        if (market) _ = RefreshMarketAsync(force: !_marketLoaded);
+    }
+
+    private void StyleSegButton(Button? button, bool active)
+    {
+        if (button is null) return;
+        button.Background = active
+            ? (Brush)Resources["ControlBgBrush"]
+            : Brushes.Transparent;
+        button.Foreground = active
+            ? (Brush)Resources["TextPrimaryBrush"]
+            : (Brush)Resources["TextSecondaryBrush"];
+        button.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+    }
+
+    // ── 市场 ──
+
+    private PluginMarketService Market => _market ??= new PluginMarketService();
+
+    private async Task RefreshMarketAsync(bool force)
+    {
+        if (_marketBusy) return;
+        if (_marketLoaded && !force)
+        {
+            RenderMarketRows();
+            return;
+        }
+        _marketBusy = true;
+        if (TxtMarketStatus is not null) TxtMarketStatus.Text = Localization.Get("Plugins_MarketLoading");
+        if (TxtMarketEmpty is not null) TxtMarketEmpty.Visibility = Visibility.Collapsed;
+        try
+        {
+            var (entries, error) = await Market.LoadIndexAsync(PluginMarketService.DefaultIndexUrl);
+            _marketEntries = entries;
+            _marketLoaded = error is null;
+            if (TxtMarketStatus is not null)
+            {
+                TxtMarketStatus.Text = error is null
+                    ? string.Format(Localization.Get("Plugins_MarketCount"), entries.Count)
+                    : string.Format(Localization.Get("Plugins_MarketError"), error);
+            }
+            RenderMarketRows();
+        }
+        catch (Exception ex)
+        {
+            if (TxtMarketStatus is not null)
+                TxtMarketStatus.Text = string.Format(Localization.Get("Plugins_MarketError"), ex.Message);
+        }
+        finally
+        {
+            _marketBusy = false;
+        }
+    }
+
+    private void RenderMarketRows()
+    {
+        if (MarketList is null) return;
+        var query = (TxtMarketSearch?.Text ?? string.Empty).Trim();
+        var installed = _plugins?.Plugins.ToDictionary(p => p.Id, p => p.Version ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                        ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        _marketRows = _marketEntries
+            .Where(e => string.IsNullOrEmpty(query)
+                        || (e.Name ?? string.Empty).Contains(query, StringComparison.CurrentCultureIgnoreCase)
+                        || (e.Author ?? string.Empty).Contains(query, StringComparison.CurrentCultureIgnoreCase)
+                        || (e.Description ?? string.Empty).Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            .Select(e =>
+            {
+                installed.TryGetValue(e.Id, out var current);
+                var hasCurrent = current is not null;
+                var hasUpdate = hasCurrent && PluginMarketService.IsNewerVersion(e.Version, current ?? string.Empty);
+                return new MarketRow
+                {
+                    Entry = e,
+                    Name = string.IsNullOrWhiteSpace(e.Name) ? e.Id : e.Name,
+                    VersionText = string.IsNullOrWhiteSpace(e.Version) ? string.Empty : "v" + e.Version,
+                    AuthorText = string.IsNullOrWhiteSpace(e.Author) ? string.Empty : e.Author,
+                    Description = e.Description ?? string.Empty,
+                    StatsText = BuildMarketStats(e),
+                    ActionText = hasUpdate
+                        ? Localization.Get("Plugins_MarketUpdate")
+                        : hasCurrent ? Localization.Get("Plugins_MarketInstalled") : Localization.Get("Plugins_MarketInstall"),
+                    CanInstall = !hasCurrent || hasUpdate,
+                };
+            })
+            .ToList();
+
+        MarketList.ItemsSource = _marketRows;
+        if (TxtMarketEmpty is not null)
+        {
+            TxtMarketEmpty.Text = Localization.Get("Plugins_MarketEmpty");
+            TxtMarketEmpty.Visibility = _marketRows.Count == 0 && _marketLoaded ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private static string BuildMarketStats(PluginMarketEntry entry)
+    {
+        var parts = new List<string>();
+        if (entry.Rating is double rating) parts.Add(string.Format(Localization.Get("Plugins_Rating"), rating.ToString("0.0")));
+        if (entry.Downloads is long downloads) parts.Add(string.Format(Localization.Get("Plugins_Downloads"), downloads));
+        if (entry.HasPublisherSignature) parts.Add(Localization.Get("Plugins_Signed"));
+        return string.Join("  ·  ", parts);
+    }
+
+    private async void MarketInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not MarketRow row || _plugins is null) return;
+        if (row.CanInstall is false) return;
+
+        var button = sender as Button;
+        if (button is not null) button.IsEnabled = false;
+        try
+        {
+            var result = await Market.InstallAsync(row.Entry, _plugins);
+            if (TxtMarketStatus is not null)
+            {
+                TxtMarketStatus.Text = result.Success
+                    ? string.Format(Localization.Get("Plugins_MarketInstalledOk"), row.Name)
+                    : string.Format(Localization.Get("Plugins_MarketInstallFailed"), result.Status.ToString());
+            }
+            RefreshPluginList();
+            RenderMarketRows();
+        }
+        catch (Exception ex)
+        {
+            if (TxtMarketStatus is not null)
+                TxtMarketStatus.Text = string.Format(Localization.Get("Plugins_MarketInstallFailed"), ex.Message);
+        }
+        finally
+        {
+            if (button is not null) button.IsEnabled = true;
+        }
+    }
+
+    private void MarketSearch_TextChanged(object sender, TextChangedEventArgs e) => RenderMarketRows();
+
+    private void DisposeMarket()
+    {
+        _market?.Dispose();
+        _market = null;
+    }
+
+    // ── 其它入口 ──
+
+    private void InstallPluginFromFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_plugins is null) return;
+        var dialog = new OpenFileDialog
+        {
+            Title = Localization.Get("Plugins_InstallFromFile"),
+            Filter = "Plugin package (*.zip)|*.zip|All files (*.*)|*.*",
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            if (!_plugins.ImportPlugin(dialog.FileName, replaceExisting: true, out var error))
+            {
+                MessageBox.Show(this, string.IsNullOrWhiteSpace(error) ? Localization.Get("Plugins_ImportFailed") : error,
+                    Localization.Get("Plugins_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Localization.Get("Plugins_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        RefreshPluginList();
+        if (TxtMarketStatus is not null) TxtMarketStatus.Text = string.Empty;
     }
 
     private void OpenPluginFolder_Click(object sender, RoutedEventArgs e)
@@ -118,15 +311,31 @@ public partial class SettingsWindow : Window
     {
         try { _plugins?.Reload(); } catch { }
         RefreshPluginList();
+        RenderMarketRows();
     }
 
     private sealed class PluginRow
     {
+        public string Id { get; init; } = string.Empty;
+        public PluginManifest? Manifest { get; init; }
         public string Name { get; init; } = string.Empty;
         public string VersionText { get; init; } = string.Empty;
         public string Description { get; init; } = string.Empty;
         public string MetaText { get; init; } = string.Empty;
         public string StatusText { get; init; } = string.Empty;
         public bool Enabled { get; init; }
+        public string ToggleText { get; init; } = string.Empty;
+    }
+
+    private sealed class MarketRow
+    {
+        public PluginMarketEntry Entry { get; init; } = new();
+        public string Name { get; init; } = string.Empty;
+        public string VersionText { get; init; } = string.Empty;
+        public string AuthorText { get; init; } = string.Empty;
+        public string Description { get; init; } = string.Empty;
+        public string StatsText { get; init; } = string.Empty;
+        public string ActionText { get; init; } = string.Empty;
+        public bool CanInstall { get; init; }
     }
 }

@@ -111,8 +111,7 @@ public partial class SettingsWindow : Window
         InitIntegrationHealth();
 
         // 插件：设置页内展示已加载插件，并连接插件管理器/插件目录/开发指南。
-        BtnOpenPluginManager.IsEnabled = _plugins is not null && _openPluginManager is not null;
-        BtnOpenPluginMarket.IsEnabled = _plugins is not null && _openPluginMarket is not null;
+        BtnInstallPluginFile.IsEnabled = _plugins is not null;
         BtnOpenPluginFolder.IsEnabled = _openPluginFolder is not null;
         BtnOpenPluginGuide.IsEnabled = _openPluginGuide is not null;
         BtnReloadPlugins.IsEnabled = _plugins is not null;
@@ -140,6 +139,7 @@ public partial class SettingsWindow : Window
         Closed += (_, _) =>
         {
             try { _vm.Save(); } catch { }
+            try { DisposeMarket(); } catch { }
             try { if (_plugins is not null && _pluginsReloaded is not null) _plugins.PluginsReloaded -= _pluginsReloaded; } catch { }
             try { _vm.Dispose(); } catch { }
             try { _autoApply.Stop(); } catch { }
@@ -669,57 +669,13 @@ public partial class SettingsWindow : Window
         "Settings_Lyrics", "Settings_Island", "Settings_Update", "Settings_Dnd", "Settings_Notifications", "Settings_About",
     };
 
-    /// <summary>最近一次停住的页面在导航里的下标（命令项退出时回到这里）。</summary>
-    private int _lastPageNavIndex;
-
-    /// <summary>导航项上的命令标记；页面项没有 Tag。</summary>
-    private static string? ActionOf(object? navItem) => (navItem as ListBoxItem)?.Tag as string;
-
-    /// <summary>导航下标 → 页面下标：跳过「插件管理 / 插件市场」这类命令项。</summary>
-    private int PageIndexForNav(int navIndex)
-    {
-        var page = navIndex;
-        for (var i = 0; i < navIndex && i < NavList.Items.Count; i++)
-            if (ActionOf(NavList.Items[i]) is not null) page--;
-        return page;
-    }
-
-    private int NavIndexForPage(int pageIndex)
-    {
-        for (var i = 0; i < NavList.Items.Count; i++)
-            if (ActionOf(NavList.Items[i]) is null && PageIndexForNav(i) == pageIndex) return i;
-        return -1;
-    }
-
-    /// <summary>左侧导航选中 → 切换右侧页面；命令项则直接打开对应窗口并退回上一页。</summary>
+    /// <summary>左侧导航选中 → 同步切换右侧页面。</summary>
     private void NavList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         // 防御：XAML 解析期间 MainTabs 可能尚未初始化完成
         if (MainTabs is null || MainTabs.Items.Count == 0) return;
-
-        var action = ActionOf(NavList.SelectedItem);
-        if (action is not null)
-        {
-            // 先退回页面再打开窗口：窗口是模态的也不会把高亮留在命令项上。
-            NavList.SelectedIndex = _lastPageNavIndex;
-            switch (action)
-            {
-                case "action:plugin-manager":
-                    _openPluginManager?.Invoke();
-                    break;
-                case "action:plugin-market":
-                    _openPluginMarket?.Invoke();
-                    break;
-            }
-            return;
-        }
-
-        var pageIndex = PageIndexForNav(NavList.SelectedIndex);
-        if (pageIndex >= 0 && pageIndex < MainTabs.Items.Count)
-        {
-            MainTabs.SelectedIndex = pageIndex;
-            _lastPageNavIndex = NavList.SelectedIndex;
-        }
+        if (NavList.SelectedIndex >= 0 && NavList.SelectedIndex < MainTabs.Items.Count)
+            MainTabs.SelectedIndex = NavList.SelectedIndex;
     }
 
     /// <summary>右侧页面切换 → 同步左侧导航高亮，并更新页标题。</summary>
@@ -728,12 +684,8 @@ public partial class SettingsWindow : Window
         // 防御：XAML 解析期间 NavList 可能尚未初始化完成
         if (NavList is null) return;
         var idx = MainTabs.SelectedIndex;
-        if (idx >= 0)
-        {
-            var navIndex = NavIndexForPage(idx);
-            if (navIndex >= 0 && NavList.SelectedIndex != navIndex)
-                NavList.SelectedIndex = navIndex;
-        }
+        if (NavList.SelectedIndex != idx && idx >= 0)
+            NavList.SelectedIndex = idx;
         UpdatePageTitle();
     }
 
@@ -1296,8 +1248,9 @@ public partial class SettingsWindow : Window
         TxtCompNote.Text = Localization.Get("Comp_Note");
         TabPlugins.Header = Localization.Get("Settings_Plugins");
         LblPluginsIntro.Text = Localization.Get("Plugins_Intro");
-        BtnOpenPluginManager.Content = Localization.Get("Plugins_OpenManager");
-        BtnOpenPluginMarket.Content = Localization.Get("Plugins_OpenMarket");
+        BtnInstallPluginFile.Content = Localization.Get("Plugins_InstallFromFile");
+        BtnSegInstalled.Content = Localization.Get("Plugins_Installed");
+        BtnSegMarket.Content = Localization.Get("Plugins_Market");
         BtnOpenPluginFolder.Content = Localization.Get("Plugins_OpenFolder");
         BtnOpenPluginGuide.Content = Localization.Get("Plugins_OpenGuide");
         BtnReloadPlugins.Content = Localization.Get("Plugins_Reload");

@@ -101,7 +101,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
                                         <TextBlock FontSize="15" FontWeight="SemiBold">
-                                            <Run Text="{Binding Name}"/>
+                                            <Run Text="{Binding Name, Mode=OneWay}"/>
                                             <Run Text="  v"/>
                                             <Run Text="{Binding Version}"/>
                                         </TextBlock>

@@ -26,7 +26,7 @@ public partial class SettingsWindow
     /// <summary>主题色覆盖层的不透明度：0x40 ≈ 25%。</summary>
     private const byte GlassVeilAlpha = 0x40;
 
-    private const int GlassIdleFrameIntervalMs = 100;
+    private const int GlassIdleFrameIntervalMs = 200;
 
     private bool _glassEnabled;
     private DispatcherTimer? _glassFailureTimer;
@@ -35,6 +35,10 @@ public partial class SettingsWindow
     internal void InitializeLiquidGlass()
     {
         GlassSurface.IsActive = false;
+        // 失焦时停掉抓屏（画面停在最后一帧），回到窗口再继续——设置窗口大部分时间是静止的。
+        Deactivated += (_, _) => PauseGlass();
+        Activated += (_, _) => ResumeGlass();
+
         Loaded += (_, _) =>
         {
             UpdateContentClip();
@@ -59,6 +63,19 @@ public partial class SettingsWindow
         // 比外框小 1：留出 Root 的 1 px 描边，避免把边框自己裁掉一半。
         content.Clip = new RectangleGeometry(
             new Rect(0, 0, w, h), GlassCornerRadius - 1, GlassCornerRadius - 1);
+    }
+
+    private void PauseGlass()
+    {
+        if (GlassSurface is not null) GlassSurface.IsPaused = true;
+    }
+
+    private void ResumeGlass()
+    {
+        if (GlassSurface is null || !_glassEnabled) return;
+        GlassSurface.IsPaused = false;
+        GlassSurface.ResetFailure();
+        GlassSurface.IsActive = true;
     }
 
     /// <summary>按当前外观模式与主题应用（或关掉）整窗玻璃。</summary>

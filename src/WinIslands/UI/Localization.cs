@@ -1,4 +1,4 @@
-﻿namespace WinIslands.UI;
+namespace WinIslands.UI;
 
 /// <summary>
 /// Lightweight in-app localization (Simplified Chinese default + English).
@@ -682,6 +682,26 @@ public static partial class Localization
         ["ThemePack_FileError"] = "无法读取主题包文件，请检查文件权限。",
         ["ThemePack_Filter"] = "WinIslands 主题包 (*.json)|*.json|JSON|*.json",
         ["ThemePack_Market"] = "主题市场",
+        ["Plugins_Enable"] = "启用",
+        ["Plugins_Disable"] = "停用",
+        ["Plugins_InstallFromFile"] = "从文件安装插件",
+        ["Plugins_ImportFailed"] = "安装失败",
+        ["Plugins_Title"] = "插件",
+        ["Plugins_MarketLoading"] = "正在读取插件市场…",
+        ["Plugins_MarketCount"] = "市场共 {0} 个插件",
+        ["Plugins_Installed"] = "已安装",
+        ["Plugins_Market"] = "插件市场",
+        ["Plugins_MarketError"] = "读取插件市场失败：{0}",
+        ["Plugins_MarketEmpty"] = "没有匹配的插件。",
+        ["Plugins_MarketInstall"] = "安装",
+        ["Plugins_MarketUpdate"] = "更新",
+        ["Plugins_MarketInstalled"] = "已安装",
+        ["Plugins_MarketInstalledOk"] = "已安装「{0}」",
+        ["Plugins_MarketInstallFailed"] = "安装失败：{0}",
+        ["Plugins_Rating"] = "评分 {0}",
+        ["Plugins_Downloads"] = "下载 {0}",
+        ["Plugins_Signed"] = "已签名",
+
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1349,6 +1369,26 @@ public static partial class Localization
         ["ThemePack_FileError"] = "Could not read the theme pack file. Check its permissions.",
         ["ThemePack_Filter"] = "WinIslands theme pack (*.json)|*.json|JSON|*.json",
         ["ThemePack_Market"] = "Theme market",
+        ["Plugins_Enable"] = "Enable",
+        ["Plugins_Disable"] = "Disable",
+        ["Plugins_InstallFromFile"] = "Install plugin from file",
+        ["Plugins_ImportFailed"] = "Install failed",
+        ["Plugins_Title"] = "Plugins",
+        ["Plugins_MarketLoading"] = "Loading plugin market…",
+        ["Plugins_MarketCount"] = "{0} plugins in the market",
+        ["Plugins_Installed"] = "Installed",
+        ["Plugins_Market"] = "Plugin market",
+        ["Plugins_MarketError"] = "Could not load the plugin market: {0}",
+        ["Plugins_MarketEmpty"] = "No matching plugins.",
+        ["Plugins_MarketInstall"] = "Install",
+        ["Plugins_MarketUpdate"] = "Update",
+        ["Plugins_MarketInstalled"] = "Installed",
+        ["Plugins_MarketInstalledOk"] = "Installed {0}",
+        ["Plugins_MarketInstallFailed"] = "Install failed: {0}",
+        ["Plugins_Rating"] = "Rating {0}",
+        ["Plugins_Downloads"] = "{0} downloads",
+        ["Plugins_Signed"] = "Signed",
+
     };
 
     private static string _current = "zh-CN";

@@ -40,6 +40,7 @@ public sealed class LiquidGlassLayer : FrameworkElement
     private GlassSpec _lastSpec;
     private int _idleFrameIntervalMs = 50;
     private bool _disposed;
+    private bool _paused;
 
     public LiquidGlassLayer()
     {
@@ -96,6 +97,20 @@ public sealed class LiquidGlassLayer : FrameworkElement
     /// 静止时多久抓一帧（毫秒）。灵动岛这类小图层用 50（20fps）就够；
     /// 设置窗口那种整窗大小的大图层建议 100，抓屏本身也会占 UI 线程。
     /// </summary>
+    /// <summary>
+    /// 暂停抓屏但保留最后一帧：窗口失焦时停掉定时器，画面仍是上一次的玻璃，回来再续。
+    /// </summary>
+    public bool IsPaused
+    {
+        get => _paused;
+        set
+        {
+            if (_paused == value) return;
+            _paused = value;
+            RestartTimer();
+        }
+    }
+
     public int IdleFrameIntervalMs
     {
         get => _idleFrameIntervalMs;
@@ -113,7 +128,7 @@ public sealed class LiquidGlassLayer : FrameworkElement
 
     private void RestartTimer()
     {
-        if (_active && IsVisible && IsLoaded && !_failed)
+        if (_active && !_paused && IsVisible && IsLoaded && !_failed)
         {
             if (!_timer.IsEnabled) _timer.Start();
         }

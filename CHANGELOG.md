@@ -2,6 +2,32 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.8-beta2（测试版 / Beta）
+### 更新内容
+
+- 🐞 修复打开插件市场就崩溃：市场列表模板里的 `Run.Text` 默认双向绑定到只读属性，改成 `Mode=OneWay`
+- 🧩 设置左侧导航只保留一个「插件」页：插件管理与插件市场合并进这一页，用「已安装 / 插件市场」分段切换，不再另开窗口
+- 🛍️ 市场页重写：搜索过滤、加载/失败状态、评分与下载数、安装/更新按钮都放在页内；安装后立即刷新已安装列表
+- ⚡ 设置窗口提速：液态玻璃在窗口失焦时暂停抓屏（画面停在最后一帧），静止帧率从 10fps 降到 5fps
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta2 (Beta)
+### What's New
+
+- 🐞 Fixed the crash when opening the plugin market: the market template bound `Run.Text` two-way to a read-only property; it is now `Mode=OneWay`
+- 🧩 One "Plugins" page in settings: the manager and the market now live in the same page with an Installed / Market switch instead of separate windows
+- 🛍️ Market page rewritten: search filter, loading and error states, rating and download counts, install/update buttons inline, and the installed list refreshes right after install
+- ⚡ Faster settings window: liquid glass pauses while the window is inactive (keeping the last frame) and the idle rate drops from 10 to 5 fps
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
+
 ## WinIslands 3.2.8-beta1（测试版 / Beta）
 ### 更新内容
 
