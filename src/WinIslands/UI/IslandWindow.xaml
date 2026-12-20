@@ -1500,12 +1500,12 @@
                     </ItemsControl>
                     </StackPanel>
                 </ScrollViewer>
-                <Button Style="{StaticResource IconButton}" Command="{Binding PrevPageCommand}" AutomationProperties.Name="上一页"
+                <Button Style="{StaticResource IconButton}" Click="PagePrev_Click" AutomationProperties.Name="上一页"
                         HorizontalAlignment="Left" VerticalAlignment="Center" Width="28" Height="28" Opacity="0.8"
                         Visibility="{Binding PageNavVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
                 </Button>
-                <Button Style="{StaticResource IconButton}" Command="{Binding NextPageCommand}" AutomationProperties.Name="下一页"
+                <Button Style="{StaticResource IconButton}" Click="PageNext_Click" AutomationProperties.Name="下一页"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Opacity="0.8"
                         Visibility="{Binding PageNavVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>

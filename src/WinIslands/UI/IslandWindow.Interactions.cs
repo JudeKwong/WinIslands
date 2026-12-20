@@ -471,7 +471,7 @@ public partial class IslandWindow
         if (Math.Abs(_pageWheelDelta) < DaozaiWheelThreshold) return;
         _pageWheelDelta = 0;
 
-        SwitchPageByWheel(Math.Sign(e.Delta));
+        SwitchPageAnimated(Math.Sign(e.Delta));
     }
 
     /// <summary>
@@ -479,7 +479,11 @@ public partial class IslandWindow
     /// 不移动窗口、不改卡片尺寸、不触发旧的横向过渡管线，所以不会出现整岛跳位、
     /// 尺寸突变或卡片晚一拍的问题。动画期间收到的滚轮事件直接丢弃，避免连跳。
     /// </summary>
-    private void SwitchPageByWheel(int direction)
+    private void PagePrev_Click(object sender, RoutedEventArgs e) => SwitchPageAnimated(-1);
+
+    private void PageNext_Click(object sender, RoutedEventArgs e) => SwitchPageAnimated(+1);
+
+    private void SwitchPageAnimated(int direction)
     {
         if (_pageFadeBusy) return;
 
@@ -497,8 +501,9 @@ public partial class IslandWindow
         _pageFadeBusy = true;
         var width = Math.Max(80, DaozaiPageHost.ActualWidth);
         var offset = direction >= 0 ? width : -width;
-        var duration = TimeSpan.FromMilliseconds(320);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(340);
+        // 非线性：先快后慢的指数缓出，比线性/二次缓动更顺滑
+        var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 3.2 };
 
         // 新页贴到对侧、旧页回到原位；两页都在同一画布上滑动，不重排布局。
         fromVisual.Value.Element.Visibility = Visibility.Visible;
@@ -569,7 +574,7 @@ public partial class IslandWindow
         if (e.Key != Key.Left && e.Key != Key.Right) return;
 
         _pageWheelDelta = 0;
-        _vm.NavigatePage(e.Key == Key.Right ? 1 : -1);
+        SwitchPageAnimated(e.Key == Key.Right ? 1 : -1);
         e.Handled = true;
     }
     /// <summary>交互自定义：悬停延迟与开关即时生效。</summary>

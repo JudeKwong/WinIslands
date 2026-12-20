@@ -1,3 +1,26 @@
+## WinIslands 3.2.8-beta11（测试版 / Beta）
+### 更新内容
+
+- 🎞️ 展开态左右切换按钮与方向键改为和滚轮同一套横向滑动动画（新旧页同画布平移 + 轻微淡入）
+- 📈 滑动改用非线性缓动：340ms、ExponentialEase(Exponent 3.2) 先快后慢，比线性更顺
+- 🌗 紧凑态歌词按胶囊底色自动取色：深底浅字、浅底深字；自定义颜色对比不足 4.5:1 时自动回退，不再出现黑字黑底
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta11 (Beta)
+### What's New
+
+- 🎞️ The page arrows and arrow keys now use the same horizontal slide as the mouse wheel
+- 📈 The slide uses a non-linear 340 ms exponential ease-out (Exponent 3.2)
+- 🌗 Compact lyrics pick their colour from the capsule background (light text on dark, dark text on light) and fall back automatically when a custom colour is below 4.5:1
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta10（测试版 / Beta）
 ### 更新内容
 

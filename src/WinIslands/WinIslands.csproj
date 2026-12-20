@@ -12,9 +12,9 @@
     <RootNamespace>WinIslands</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\winislands.ico</ApplicationIcon>
-    <Version>3.2.8-beta10</Version>
+    <Version>3.2.8-beta11</Version>
     <AssemblyVersion>3.2.8.0</AssemblyVersion>
-    <InformationalVersion>3.2.8-beta10</InformationalVersion>
+    <InformationalVersion>3.2.8-beta11</InformationalVersion>
     <FileVersion>3.2.8.0</FileVersion>
     <Authors>WinIslands</Authors>
     <Product>WinIslands</Product>
