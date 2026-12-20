@@ -1,3 +1,28 @@
+## WinIslands 3.2.8-beta5（测试版 / Beta）
+### 更新内容
+
+- 🧩 插件组件不再单独成区：并入「组件」同一张列表，行内可直接开关与上下移动
+- 📑 插件页面同样并入「页面管理」列表，天气等内置卡片也在同一张列表里
+- 🖱️ 修复页面管理「设置…」点了没反应：按控件名在窗口/逻辑树/逐个页签里查找后再跳转与聚焦
+- 🪟 修复插件设置窗口外侧白边：改成与设置窗口一致的分层窗口（AllowsTransparency），圆角与毛玻璃贴合
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta5 (Beta)
+### What's New
+
+- 🧩 Plugin components now live in the same list as built-in components instead of a separate block, with inline toggle and move up/down
+- 📑 Plugin pages are merged into the page management list together with built-in cards such as weather
+- 🖱️ Fixed page management "Settings…" doing nothing: the control is resolved through the window namescope, logical tree and per-tab realization before scrolling and focusing
+- 🪟 Fixed the white edge around the plugin settings dialog by making it a layered window like the settings window
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 # WinIslands 更新日志
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
