@@ -6,6 +6,7 @@ using System.Windows.Media;
 using Color = System.Windows.Media.Color;
 using MenuItem = System.Windows.Controls.MenuItem;
 using ContextMenu = System.Windows.Controls.ContextMenu;
+using WinIslands.Glass;
 using WinIslands.Services;
 using ThemeMode = WinIslands.Services.ThemeMode;
 
@@ -31,6 +32,7 @@ public sealed class TrayIcon : IDisposable
     private readonly MenuItem _exitItem;
     private readonly SettingsService _settings;
     private readonly ContextMenu _menu;
+    private readonly MenuGlass _menuGlass;
     private readonly Window _menuHost;
 
     public TrayIcon(SettingsService settings)
@@ -65,6 +67,12 @@ public sealed class TrayIcon : IDisposable
 
         ApplyMenuTheme(_menuHost);
         _menuHost.Show(); // 创建句柄并保持（屏外透明）
+
+        // 托盘菜单与灵动岛菜单共用同一套液态玻璃：菜单是文字表面，材质由 GlassMaterials 压得更实。
+        _menuGlass = new MenuGlass(_menu, tint =>
+            GlassMode.IsEnabled(_settings.Current.LiquidGlassMode)
+                ? GlassMaterials.Build(_settings.Current, GlassSurfaceKind.Menu, tint)
+                : null);
 
         _showHideItem = new MenuItem { Header = Localization.Get("ShowHide") };
         _showHideItem.Click += (_, _) => ShowHideRequested?.Invoke(this, EventArgs.Empty);
@@ -248,6 +256,7 @@ public sealed class TrayIcon : IDisposable
     }
     public void Dispose()
     {
+        _menuGlass.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
         try { _menuHost.Close(); } catch { /* ignore */ }

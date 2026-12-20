@@ -106,3 +106,17 @@ public sealed class OpacityToVisibilityConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>
+/// 把字符串型选项绑定到单选的 RadioButton：Convert 判断当前值是否等于 ConverterParameter，
+/// ConvertBack 只在被选中的那一刻写回参数值（取消选中不写入）。
+/// 用于「液态玻璃：关闭 / 通透 / 磨砂 / 自定义」这类三选以上的单选组。
+/// </summary>
+public sealed class OptionEqualsConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => string.Equals(value as string, parameter as string, StringComparison.OrdinalIgnoreCase);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is true && parameter is string option ? option : Binding.DoNothing;
+}

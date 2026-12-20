@@ -87,7 +87,7 @@ WinIslands 支持本地组件插件。插件以独立进程运行，读取标准
 
 支持标题、正文、图标、副标题、进度、按钮、输入框、图片、主题、强调色和优先级队列。推送不会改变灵动岛宽度。
 
-完整接口与示例见 [上岛 API 文档](docs/IslandAPI.md) 和 [SDK 示例](docs/sdk-examples)。
+完整接口与示例见 [上岛 API 文档](docs/IslandAPI.md)、[上岛 API 开发文档](docs/IslandAPI-Development.md) 和 [SDK 示例](docs/sdk-examples)。
 
 ## 展开是面板，收起是状态
 

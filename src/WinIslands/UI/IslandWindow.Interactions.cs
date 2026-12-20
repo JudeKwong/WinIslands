@@ -276,6 +276,8 @@ public partial class IslandWindow
             : Localization.Get("Island_Lock");
         MenuOnlineLyrics.Header = Localization.Get("Island_OnlineLyrics");
         MenuOnlineLyrics.IsChecked = _settings.Current.OnlineLyricsEnabled;
+        // 液态玻璃子菜单：勾选当前外观模式（关闭 / 通透 / 磨砂 / 自定义）
+        SyncGlassMenu();
     }
 
     /// <summary>点击输入法组件：切换中/英输入法。</summary>

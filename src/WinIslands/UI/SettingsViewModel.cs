@@ -1,4 +1,4 @@
-﻿using WinIslands.Services;
+using WinIslands.Services;
 
 namespace WinIslands.UI;
 
@@ -274,6 +274,12 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public AppSettings Working { get; }
+
+    /// <summary>
+    /// Working 的字段被代码直接改写后（例如「恢复默认参数」），让所有 Working.* 绑定重新读一次。
+    /// AppSettings 本身不实现 INotifyPropertyChanged，所以只能从视图模型这一层通知。
+    /// </summary>
+    public void RefreshWorking() => OnPropertyChanged(nameof(Working));
 
     public string Language
     {
@@ -692,4 +698,3 @@ public sealed class SettingsViewModel : ObservableObject
         Localization.CurrentLanguage = Working.Language;
     }
 }
-

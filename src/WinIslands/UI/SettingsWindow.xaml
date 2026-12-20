@@ -17,6 +17,7 @@
         </Style>
         <converters:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <converters:BoolToVisibilityConverter x:Key="InvBoolToVis" Invert="True"/>
+        <converters:OptionEqualsConverter x:Key="OptionIs"/>
         <Style TargetType="TextBlock" x:Key="Label">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -825,6 +826,104 @@
                                     IsSnapToTickEnabled="True" TickFrequency="50"/>
                             <TextBlock x:Name="TxtAnimDurationHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,2,0,0" MaxWidth="480" HorizontalAlignment="Left"/>
+
+            <!-- 液态玻璃：材质移植自 Atrium Desktop（MIT）。
+                                 玻璃要抓取灵动岛背后的桌面，所以窗口会被排除在截图/录屏之外；拿不到该权限时自动回退为不透明胶囊。 -->
+                            <TextBlock x:Name="LblLiquidGlass" Style="{StaticResource Label}" Text="液态玻璃"/>
+                            <WrapPanel x:Name="GlassModeGroup" Margin="0,2,0,0">
+                                <RadioButton x:Name="RdoGlassOff" GroupName="GlassMode" Content="关闭（原有效果）" Margin="0,0,18,0"
+                                             IsChecked="{Binding Working.LiquidGlassMode, Converter={StaticResource OptionIs}, ConverterParameter=Off}"/>
+                                <RadioButton x:Name="RdoGlassLiquid" GroupName="GlassMode" Content="通透" Margin="0,0,18,0"
+                                             IsChecked="{Binding Working.LiquidGlassMode, Converter={StaticResource OptionIs}, ConverterParameter=Liquid}"/>
+                                <RadioButton x:Name="RdoGlassFrosted" GroupName="GlassMode" Content="磨砂"
+                                             IsChecked="{Binding Working.LiquidGlassMode, Converter={StaticResource OptionIs}, ConverterParameter=Frosted}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtGlassHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,2,0,8" MaxWidth="480" HorizontalAlignment="Left"
+                                       Text="开启后灵动岛会实时折射背后的桌面，边沿带色散与高光；关闭则回到改动前的不透明外观。窗口会被排除在截图/录屏之外，拿不到该权限时自动回退。"/>
+
+                            <!-- 自定义参数：勾选后用下面这组数值覆盖所选质感的预设值 -->
+                            <CheckBox x:Name="ChkGlassCustomParams" Content="自定义参数（覆盖所选质感的数值）"
+                                      Margin="0,0,0,4" IsChecked="{Binding Working.LiquidGlassUseCustomParameters}"/>
+                            <Button x:Name="BtnGlassParamsReset" Content="恢复默认参数" Padding="12,4"
+                                    HorizontalAlignment="Left" Margin="0,0,0,6"
+                                    IsEnabled="{Binding Working.LiquidGlassUseCustomParameters}"
+                                    Click="GlassParamsReset_Click"/>
+                            <StackPanel x:Name="GlassParamsPanel" Margin="4,0,0,10"
+                                        IsEnabled="{Binding Working.LiquidGlassUseCustomParameters}">
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="透明度" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0.80" Maximum="1.00" IsSnapToTickEnabled="True" TickFrequency="0.01"
+                                            Value="{Binding Working.LiquidGlassTransparency}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassTransparency, StringFormat={}{0:0.00}}"/>
+                                </Grid>
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="模糊" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="1" IsSnapToTickEnabled="True" TickFrequency="0.05"
+                                            Value="{Binding Working.LiquidGlassBlur}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassBlur, StringFormat={}{0:0.00}}"/>
+                                </Grid>
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="折射（DIP）" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="60" IsSnapToTickEnabled="True" TickFrequency="1"
+                                            Value="{Binding Working.LiquidGlassRefraction}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassRefraction, StringFormat={}{0:0}}"/>
+                                </Grid>
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="边沿（DIP）" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="4" Maximum="40" IsSnapToTickEnabled="True" TickFrequency="1"
+                                            Value="{Binding Working.LiquidGlassEdge}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassEdge, StringFormat={}{0:0}}"/>
+                                </Grid>
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="色散" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="0.80" IsSnapToTickEnabled="True" TickFrequency="0.02"
+                                            Value="{Binding Working.LiquidGlassDispersion}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassDispersion, StringFormat={}{0:0.00}}"/>
+                                </Grid>
+                                <Grid Width="380" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="高光" FontSize="12" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="1.50" IsSnapToTickEnabled="True" TickFrequency="0.05"
+                                            Value="{Binding Working.LiquidGlassHighlight}"/>
+                                    <TextBlock Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Text="{Binding Working.LiquidGlassHighlight, StringFormat={}{0:0.00}}"/>
+                                </Grid>
+                            </StackPanel>
 
                             <TextBlock x:Name="LblAccent" Style="{StaticResource Label}" Text="主题色"/>
                             <WrapPanel x:Name="ColorSwatches">

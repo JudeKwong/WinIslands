@@ -1,19 +1,26 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:glass="clr-namespace:WinIslands.Glass">
 
-    <!-- 现代化右键菜单（圆角实色）：灵动岛与托盘共用 -->
+    <!-- 现代化右键菜单（圆角 + 液态玻璃）：灵动岛与托盘共用。
+         玻璃图层在最底层，MenuGlass 在菜单打开时按当前外观模式启用；
+         模式为「关闭」、或窗口无法排除出屏幕捕获时，图层什么都不画，
+         菜单回到下面的实色底板。 -->
     <Style TargetType="ContextMenu">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border x:Name="Bd" CornerRadius="13" Padding="4"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.32" Color="Black"/>
-                        </Border.Effect>
-                        <ItemsPresenter/>
-                    </Border>
+                    <Grid>
+                        <glass:LiquidGlassLayer x:Name="MenuGlassSurface" CornerRadius="13"/>
+                        <Border x:Name="MenuFrame" CornerRadius="13" Padding="4"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.32" Color="Black"/>
+                            </Border.Effect>
+                            <ItemsPresenter/>
+                        </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

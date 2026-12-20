@@ -2,6 +2,88 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.6（正式版 / Stable）
+### 更新内容
+
+- 🧊 右键菜单接入液态玻璃：灵动岛与托盘的右键菜单和卡片共用同一套外观模式（关闭 / 通透 / 磨砂），打开时折射背后的桌面，关闭时立刻还原
+- 🪟 菜单材质单独调校：透明度 ≤ 0.62、模糊 ≥ 0.70、染色跟随主题，再叠一层 30% 主题底色，任意壁纸下菜单文字都够对比度
+- 🧯 完整回退：Win10 2004 以下、远程会话、抓屏失败时菜单自动回到原来的不透明外观，日志里写明原因
+- 🎛️ 自定义参数同样作用于菜单，但会被夹到可读范围；灵动岛卡片不受影响
+- 🌫️ 沿用 beta 通道：默认（通透）质感模糊 0.10，自定义参数旁保留「恢复默认参数」按钮
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误（2 个原有 WFO0003 提示）
+- Windows 测试 1145/1145 通过（新增 12 个菜单玻璃用例：模板接线、材质夹取、控制器守卫、真实 Popup 冒烟）
+- 真实 Popup 冒烟：菜单窗口成功排除出屏幕捕获，玻璃图层正常启用；关闭后窗口重新回到捕获
+
+## WinIslands 3.2.6 (Stable)
+### What's New
+
+- 🧊 Liquid glass on context menus: the island and tray menus share the same appearance mode as the card (off / clear / frosted), refracting the desktop behind them and restoring the window the moment they close
+- 🪟 Menu-specific material: opacity ≤ 0.62, blur ≥ 0.70, theme-tinted, plus a 30% theme veil so menu text stays readable over any wallpaper
+- 🧯 Full fallback: below Windows 10 2004, in remote sessions, or on capture failure the menu returns to its opaque look, with the reason logged
+- 🎛️ Custom parameters apply to the menu as well, clamped to a readable range; the island card is unaffected
+- 🌫️ Carried over from the beta channel: default (clear) blur 0.10 and the "restore defaults" button
+
+### Verification
+
+- Build: 0 errors (2 pre-existing WFO0003 hints)
+- 1145/1145 Windows tests pass (12 new menu-glass cases: template wiring, material clamping, controller guards, real popup smoke)
+- Real popup smoke: the menu window is excluded from screen capture and the glass layer activates; the window returns to capture on close
+
+## WinIslands 3.2.6-beta4（测试版 / Beta）
+### 更新内容
+
+- 🔄 自定义参数旁新增「恢复默认参数」按钮：把六项滑块重置为当前所选质感（通透 / 磨砂）的预设值
+- 🌫️ 默认（通透）质感的模糊从 0.50 下调到 **0.10**：背景更清晰，折射与色散看得更直接
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误（2 个原有 WFO0003 提示）
+- Windows 测试 1133/1133 通过
+- 发布包冒烟：单文件自包含产物启动正常，设置窗口渲染无 XAML/绑定报错
+
+## WinIslands 3.2.6-beta4 (Beta)
+### What's New
+
+- 🔄 Added a "restore defaults" button next to the custom parameters; it resets the six sliders to the selected preset (clear / frosted)
+- 🌫️ Default (clear) blur lowered from 0.50 to **0.10**: the backdrop stays sharper, so refraction and dispersion read more directly
+
+### Verification
+
+- Build: 0 errors (2 pre-existing WFO0003 hints); 1133/1133 Windows tests pass
+- Published single-file build starts cleanly; the settings window renders without XAML or binding errors
+
+## WinIslands 3.2.6-beta3（测试版 / Beta）
+### 更新内容
+
+- ⚙️ 液态玻璃的外观模式改为三选一（关闭 / 通透 / 磨砂），不再有「自定义」这一档；右键菜单同步
+- 🎛️ 新增「自定义参数」：设置 → 外观 → 液态玻璃里勾选后，用滑块调透明度 / 模糊 / 折射 / 边沿 / 色散 / 高光，数值覆盖所选质感的预设；不勾时完全跟随预设
+- 💧 默认（通透）质感更通透：透明度 0.95 → **0.97**，背景更透、染色更淡
+- 🗂️ `settings.json` 新增 `LiquidGlassUseCustomParameters`；旧配置里的 `LiquidGlassMode: Custom` 自动回落到通透
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误、0 警告
+- Windows 测试 1133/1133 通过
+- 隔离实例冒烟（`--settings`，模式 `Frosted` + 自定义参数开启）：设置窗口正常渲染，日志无液态玻璃/XAML/绑定报错
+- 发布包冒烟：单文件自包含产物启动正常，版本资源为 `3.2.6.0 / 3.2.6-beta3`
+
+## WinIslands 3.2.6-beta3 (Beta)
+### What's New
+
+- ⚙️ The liquid-glass material is now a three-way choice (off / clear / frosted); the separate "custom" mode is gone, and the island's right-click menu matches
+- 🎛️ New "custom parameters": tick it under Settings → Appearance → Liquid Glass and tune transparency / blur / refraction / edge / dispersion / highlight with sliders; the values override the selected preset, unticked means pure preset
+- 💧 The default (clear) material is more transparent: 0.95 → **0.97**
+- 🗂️ `settings.json` gains `LiquidGlassUseCustomParameters`; a legacy `LiquidGlassMode: Custom` falls back to clear
+
+### Verification
+
+- Build: 0 errors, 0 warnings; 1133/1133 Windows tests pass
+- Isolated-instance smoke with `Frosted` mode and custom parameters enabled: settings window renders, no liquid-glass/XAML/binding errors
+- Published single-file build starts cleanly; version resources are `3.2.6.0 / 3.2.6-beta3`
+
 ## WinIslands 3.2.6-beta2（测试版 / Beta）
 ### 更新内容
 

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -241,6 +241,25 @@ public partial class SettingsWindow : Window
         {
             AppLogger.Warn($"切换音频输出失败: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// 「恢复默认参数」：把自定义参数恢复成当前所选质感的预设值。
+    /// AppSettings 是 POCO（不实现 INotifyPropertyChanged），所以改完要让视图模型重新广播 Working，
+    /// 否则滑块不会刷新。
+    /// </summary>
+    private void GlassParamsReset_Click(object sender, RoutedEventArgs e)
+    {
+        var defaults = WinIslands.Glass.GlassMaterial.ForPreset(_vm.Working.LiquidGlassMode);
+        var w = _vm.Working;
+        w.LiquidGlassTransparency = defaults.Transparency;
+        w.LiquidGlassBlur = defaults.Blur;
+        w.LiquidGlassRefraction = defaults.Refraction;
+        w.LiquidGlassEdge = defaults.Edge;
+        w.LiquidGlassDispersion = defaults.Dispersion;
+        w.LiquidGlassHighlight = defaults.Highlight;
+        w.LiquidGlassTint = "#" + defaults.Tint.ToString("X6");
+        _vm.RefreshWorking();
     }
 
     /// <summary>滚轮滚动当前页签的 ScrollViewer（避免被 ComboBox/Slider 拦截）。</summary>

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:WinIslands.UI.Converters"
         xmlns:karaoke="clr-namespace:WinIslands.UI"
+        xmlns:glass="clr-namespace:WinIslands.Glass"
         Title="WinIslands"
         Icon="pack://application:,,,/Assets/winislands.ico"
         WindowStyle="None"
@@ -221,10 +222,18 @@
                     <MenuItem x:Name="MenuLock" Header="上锁" Click="MenuLock_Click"/>
                     <Separator/>
                     <MenuItem x:Name="MenuOnlineLyrics" Header="在线歌词（免配置）" IsCheckable="True" Click="MenuOnlineLyrics_Click"/>
+                    <MenuItem x:Name="MenuLiquidGlass" Header="液态玻璃">
+                        <MenuItem x:Name="MenuGlassOff" Header="关闭（原有效果）" IsCheckable="True" Tag="Off" Click="MenuGlassMode_Click"/>
+                        <MenuItem x:Name="MenuGlassLiquid" Header="通透" IsCheckable="True" Tag="Liquid" Click="MenuGlassMode_Click"/>
+                        <MenuItem x:Name="MenuGlassFrosted" Header="磨砂" IsCheckable="True" Tag="Frosted" Click="MenuGlassMode_Click"/>
+                    </MenuItem>
                 </ContextMenu>
             </Border.ContextMenu>
 
             <Grid>
+                <!-- 液态玻璃：移植自 Atrium Desktop 的 Liquid Glass（MIT）。
+                     抓取灵动岛背后的桌面做折射/色散，铺在卡片最底层，失败时保持原来的黑胶囊。 -->
+                <glass:LiquidGlassLayer x:Name="GlassSurface"/>
                 <!-- 智能透明度分层（1.2.1）：紧凑态透明、展开态更实。ExpandTintLayer 用主题底色叠加，
                      展开时平滑升不透明度、收起时回落，配合封面取色（CoverTint）时自动归零不叠加。 -->
                 <Border x:Name="ExpandTintLayer" IsHitTestVisible="False" Opacity="0" ClipToBounds="True" CornerRadius="28"/>

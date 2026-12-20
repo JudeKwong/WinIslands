@@ -1,4 +1,4 @@
-﻿# THIRD_PARTY.md — 第三方组件与许可证
+# THIRD_PARTY.md — 第三方组件与许可证
 
 WinIslands 应用本体为 **MIT License**（见 [LICENSE](LICENSE)）。
 
@@ -34,3 +34,4 @@ WinIslands 应用本体为 **MIT License**（见 [LICENSE](LICENSE)）。
 | --- | --- | --- |
 | 岛仔 Daozai（Renly1994/xiaotang-daozai） | 岛体布局、纯黑配色、字体层级、页标题、圆形徽标、页码豆与组件视觉语言；WPF 端按其设计常量重新设计 | MIT |
 | LiquidMusic（JudeKwong） | 歌词滚动 ease-out cubic tween、逐行焦点缩放/透明度、半透明底与柔和投影的视觉语言；WPF 端按相同参数重新设计 | 同作者项目，随本仓库分发 |
+| Atrium Desktop（wynter-yaxley/atrium-desktop） | 液态玻璃（Liquid Glass）材质：`glass.hlsl` 的折射/色散/染色/高光数学、`GlassParams` 参数模型、连续圆角（corner profile）、`GlassPreview.cs` 的 CPU 逐像素实现与 Liquid/Frosted 预设数值；WPF 端移植为 `src/WinIslands/Glass/`，逐像素数学保持一致，去掉了 Dock 波峰/尾巴/熔化多形状分支 | MIT |

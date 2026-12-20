@@ -1,6 +1,9 @@
-﻿# WinIslands 上岛 API 接入教程
+# WinIslands 上岛 API 接入教程
 
 让任何第三方软件把信息推送到 WinIslands 灵动岛（类似 iOS 第三方 App 的“灵动岛”集成）。
+
+> 完整开发参考（鉴权与配对、全部端点的边界行为、WebSocket 事件、Webhook/MQTT、平台差异与排错）见
+> [上岛 API 开发文档](IslandAPI-Development.md)。本文保留为快速接入教程。
 
 ## 一、启用
 
@@ -44,7 +47,7 @@
 | `click` | 否 | object | 整卡点击回跳（结构同 `buttons[]` 项）：点击卡片执行该动作 |
 | `input` | 否 | object | 输入框（结构见下）：用户在上岛卡片填写文字后提交，动作默认 `notify` 回传推送方 |
 | `expires_at` | 否 | string | 服务端计算（返回用）；请求时忽略 |
-| `image` | 否 | string | 图片：data URI（`data:image/png;base64,...`）或 http(s) 链接（v3，展开态显示） |
+| `image` | 否 | string | 图片：data URI（`data:image/png;base64,...`）或 http(s) 链接（v3；macOS 展开态显示，Windows 3.2.4 暂不渲染） |
 | `progress_from` / `progress_to` | 否 | number | 动态进度段 0~1（v3，配合 `progress_duration_seconds` 自动推进；默认 from=0 / to=1） |
 | `progress_duration_seconds` | 否 | number | 动态进度持续时间（秒）（v3）：设置后进度条从 `progress_from` 自动推进到 `progress_to`，推送方无需反复更新 |
 | `heartbeat_seconds` | 否 | number | 心跳间隔（秒）（v3）：推送方需周期性以同 id 更新续期；超过 2 倍间隔未续期的推送自动移除 |
@@ -255,9 +258,9 @@ requests.post("http://127.0.0.1:9840/v1/island/push", json={
 - 服务仅监听 `127.0.0.1`（本机回环），外部网络无法访问。
 - 若设置了 Token，请求需带请求头 `X-WinIslands-Token: <你的Token>`。
 - `title` 为空会返回 `400`。
-- 同一条推送可反复 `POST`（相同 `id`）更新内容并续期；也可以 `DELETE` 立即移除。
+- 同一条推送可反复 `POST`（相同 `id`）更新内容，但**不会续期**（过期时间沿用第一次推送）；也可以 `DELETE` 立即移除。
 - v3 支持 `PATCH /v3/island/push/{id}` 部分更新：只覆盖请求体里出现的字段（如只更新 `progress`），未出现的字段（含过期时间、队列位置、图片）保持不变。
 - 心跳：设置了 `heartbeat_seconds` 的推送，`POST` / `PATCH` / WebSocket `push` 都会刷新 `LastSeen`；超过 2 倍间隔未续期会被自动移除。
-- 灵动岛展开后显示完整卡片（正文/进度/按钮；鼠标悬停即可展开）；按钮点击后自动关闭该推送。
+- 灵动岛展开后显示完整卡片（正文/进度/按钮；鼠标悬停即可展开）；点击按钮只执行动作，不会自动关闭卡片。
 
 - **不影响灵动岛宽度**：上岛推送**不会**导致灵动岛宽度变化。灵动岛宽度始终由 WinIslands 的「紧凑长度」设置（自动 / 手动）决定；推送卡片会在固定宽度内自适应显示（标题自动截断、正文换行）。第三方软件无法通过推送改变灵动岛宽度。

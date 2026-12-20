@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using System.IO;
@@ -108,6 +108,20 @@ public sealed class AppSettings
     public bool AutoRestartOnHang { get; set; } = true;     // UI 连续 30 秒无响应时自动恢复重启
     public double? IslandManualLeft { get; set; }            // 手动拖动后的窗口 Left（DIP）；null=跟随默认定位
     public double? IslandManualTop { get; set; }             // 手动拖动后的窗口 Top（DIP）；null=跟随默认定位
+
+    // ── 液态玻璃（Liquid Glass，材质参数移植自 Atrium Desktop，MIT）──
+    // Off = 关闭（用改动前的不透明外观）| Liquid = 通透 | Frosted = 磨砂
+    public string LiquidGlassMode { get; set; } = "Liquid";
+    // 打开后，下面这组数值覆盖所选预设（设置页「自定义参数」）
+    public bool LiquidGlassUseCustomParameters { get; set; } = false;
+    public double LiquidGlassTransparency { get; set; } = 0.95;  // 0 = 全染色，1 = 全透明
+    public double LiquidGlassBlur { get; set; } = 0.10;          // 0 = 清晰背景，1 = 完全磨砂
+    public double LiquidGlassRefraction { get; set; } = 30;      // 边沿最大折射位移（DIP）
+    public double LiquidGlassEdge { get; set; } = 24;            // 折射边沿宽度（DIP）
+    public double LiquidGlassDispersion { get; set; } = 0.30;    // 色散（通道位移相对差）
+    public double LiquidGlassHighlight { get; set; } = 0.80;     // 边沿高光强度
+    public double LiquidGlassShadow { get; set; } = 0;           // 投影强度（卡片内没有投影空间，默认 0）
+    public string LiquidGlassTint { get; set; } = "#FFFFFF";     // 玻璃染色
 
     // ── 组件图标定制（Key=组件 Kind，Value=图标字符；空字典表示全部用默认字形）──
     public Dictionary<string, string> ComponentIcons { get; set; } = new();
@@ -910,6 +924,4 @@ public sealed class SettingsService
         }
     }
 }
-
-
 

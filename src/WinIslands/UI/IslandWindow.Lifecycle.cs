@@ -49,6 +49,8 @@ public partial class IslandWindow
         InitializeComponent();
         // 页面可见性由过渡代码独占控制，防止绑定异步覆盖首帧过渡。
         ResetPageTransitionVisuals();
+        // 液态玻璃图层（移植自 Atrium Desktop）：只负责卡片最底层的一张位图。
+        InitializeLiquidGlass();
 
         // 展开内容交错过渡区块（功能 2）：为各区块挂载位移变换，供展开/收起错峰动画使用
         _cascadeBlocks = BuildCascadeBlocks(ExpandedPushCard, HeroCard, ArtTitleGrid, ProgressGrid,
@@ -187,6 +189,8 @@ public partial class IslandWindow
             RefreshAnimationConstants(); // 2.4.4：动画常量随设置即时刷新
             ApplyInteractionSettings();
             _vm.OnWeatherSettingsChanged();
+            // 设置里改了液态玻璃的开关/预设：立即生效（含把窗口排除出屏幕捕获的开关）。
+            RefreshLiquidGlass();
         };
         // 2.3.0：启动时立即按当前低功耗设置同步一次（不等待设置变更事件）
         SpringTicker.CapAt60Fps = _settings.Current.LowPowerMode;
