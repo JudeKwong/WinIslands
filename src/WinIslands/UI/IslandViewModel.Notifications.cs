@@ -149,6 +149,20 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         ActivatePage(_pages[next], delta > 0 ? 1 : -1);
     }
 
+    /// <summary>
+    /// 只切页、不触发旧的横向过渡管线：滚轮切页由窗口自己做一次轻量淡入淡出，
+    /// 不重排布局、不改窗口尺寸，避免切页时整岛跳动与内容晚一拍。
+    /// </summary>
+    public void NavigatePageInstant(int delta)
+    {
+        if (_pages.Count < 2) return;
+        var current = ActivePage;
+        var index = current is null ? 0 : Math.Max(0, _pages.IndexOf(current));
+        var next = (index + delta) % _pages.Count;
+        if (next < 0) next += _pages.Count;
+        ActivatePage(_pages[next]);
+    }
+
     public void RebuildPages()
     {
         var order = _settings.Current.PageOrder ?? new List<string>();

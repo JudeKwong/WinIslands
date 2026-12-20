@@ -1,3 +1,26 @@
+## WinIslands 3.2.8-beta7（测试版 / Beta）
+### 更新内容
+
+- 🖱️ 重写展开态的滚轮切页：先切页并完成布局，再对整块页面做 80ms 淡出 + 140ms 淡入；不再移动窗口、不改卡片尺寸、不跑旧的横向过渡
+- 🧊 去掉切页 0.6 秒后的窗口重测：这正是整岛跳位、尺寸突变、卡片晚一拍的根因
+- ♿ 关闭系统动画（ClientAreaAnimation=False）时直接瞬时切页
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta7 (Beta)
+### What's New
+
+- 🖱️ Rewritten wheel page switching in the expanded island: switch, finish layout, then an 80 ms fade-out and 140 ms fade-in; no window movement, no card resize, no legacy horizontal transition
+- 🧊 Removed the 0.6 s post-switch window re-measure that caused the island to jump, resize and render cards late
+- ♿ With system animations disabled, switching is instant
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta6（测试版 / Beta）
 ### 更新内容
 

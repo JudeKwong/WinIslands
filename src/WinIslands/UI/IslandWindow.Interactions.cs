@@ -449,6 +449,8 @@ public partial class IslandWindow
     /// 滚轮切页：停顿 180ms 重置、方向反转重置、阈值 8、
     /// 两次切页至少间隔 200ms；负方向滚轮进入下一页。
     /// </summary>
+    private bool _pageFadeBusy;
+
     private void Card_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (!_vm.IsExpanded || !_vm.HasMultiplePages || e.Delta == 0) return;
@@ -468,12 +470,47 @@ public partial class IslandWindow
 
         if (Math.Abs(_pageWheelDelta) < DaozaiWheelThreshold) return;
         _pageWheelDelta = 0;
-        if (_pageWheelNavigationTick != 0 && now - _pageWheelNavigationTick < DaozaiWheelNavigationIntervalMs) return;
 
-        var direction = e.Delta < 0 ? 1 : -1;
-        if (_settings.Current.WheelPageInvertDirection) direction = -direction;
-        _vm.NavigatePage(direction);
-        _pageWheelNavigationTick = now;
+        SwitchPageByWheel(Math.Sign(e.Delta));
+    }
+
+    /// <summary>
+    /// 滚轮切页（重写）：先切页、让新页完成布局，再对整块页面做一次轻量淡出淡入。
+    /// 不移动窗口、不改卡片尺寸、不触发旧的横向过渡管线，所以不会出现整岛跳位、
+    /// 尺寸突变或卡片晚一拍的问题。动画期间收到的滚轮事件直接丢弃，避免连跳。
+    /// </summary>
+    private void SwitchPageByWheel(int direction)
+    {
+        if (_pageFadeBusy) return;
+
+        var reduceMotion = SystemParameters.ClientAreaAnimation == false;
+        _vm.NavigatePageInstant(direction);
+        if (reduceMotion)
+        {
+            UpdateLayout();
+            return;
+        }
+
+        _pageFadeBusy = true;
+        DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, null);
+        DaozaiPageHost.Opacity = 1;
+        UpdateLayout();
+
+        var fadeOut = new DoubleAnimation(1, 0.12, TimeSpan.FromMilliseconds(80))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        fadeOut.Completed += (_, _) =>
+        {
+            UpdateLayout();
+            var fadeIn = new DoubleAnimation(0.12, 1, TimeSpan.FromMilliseconds(140))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            };
+            fadeIn.Completed += (_, _) => _pageFadeBusy = false;
+            DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+        };
+        DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, fadeOut);
     }
 
     /// <summary>

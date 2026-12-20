@@ -415,16 +415,11 @@ public partial class IslandWindow
                 StopPageTransition();
                 break;
             case nameof(IslandViewModel.ActivePage):
-                _expandedHeightDirty = true; // 新页面内容高度不同，过渡结束后重新测量
-                if (!_pageTransitionRendering) ResetPageTransitionVisuals(); // 过渡中由动画独占控制
-                // 参考项目切页只跑页面过渡，不重新跑展开动画；
-                // 已展开时再调用 AnimateSize() 会先露出胶囊行/旧内容，造成闪页。
+                // 展开页尺寸固定（399×126 画布），切页只走过渡动画，不再重测窗口尺寸——
+                // 否则滚轮切页会在 0.6s 后突然改窗口大小并让整岛跳位、卡片晚一拍。
+                if (!_pageTransitionRendering) ResetPageTransitionVisuals();
                 if (_vm.IsExpanded)
-                {
                     Dispatcher.BeginInvoke(ExpandedContent.ScrollToTop, DispatcherPriority.Loaded);
-                    _pageResizeTimer.Stop();
-                    _pageResizeTimer.Start(); // 过渡结束（约 0.55s）后再调整窗口高度
-                }
                 break;
             case nameof(IslandViewModel.LyricIndex):
                 if (_vm.LyricIndex >= 0) QueueLyricsScroll(_vm.LyricIndex);
