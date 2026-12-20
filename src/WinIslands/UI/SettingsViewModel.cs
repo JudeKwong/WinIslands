@@ -598,6 +598,7 @@ public sealed class SettingsViewModel : ObservableObject
         var defs = new (string Key, string Title, string Description, string SettingsElement)[]
         {
             ("Music", en ? "Music" : "音乐", en ? "Artwork, lyrics and playback controls" : "封面、歌词与播放控制", "ChkUseSystemVolume"),
+            ("Weather", en ? "Weather" : "天气", en ? "Hourly forecast, air quality, sunrise and multiple cities" : "逐小时、空气质量、日出日落与多城市", "WeatherCityBox"),
         };
         var order = (Working.PageOrder ?? new List<string>())
             .Where(k => defs.Any(d => string.Equals(d.Key, k, StringComparison.OrdinalIgnoreCase)))
