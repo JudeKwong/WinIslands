@@ -342,3 +342,24 @@ powershell -ExecutionPolicy Bypass -File tools\validate-plugin.ps1 .\my-plugin
 - 没写 `settings` 的插件，设置窗口显示「没有可配置参数」；旧版扁平 `config_schema` 仍然兼容；
 - 官方插件中，倒计时、目录占用、多时区时钟、系统状态、AI Agent 用量已经带这套设置；
 - 设置窗口的所有取值最终落到 `settings.json` 的插件 `config`，不会上传。
+## 13. 声明组件与展开页（components / pages）
+
+插件可以在 manifest 里声明它在灵动岛上的挂载点，宿主会把它们放进「组件」与「页面管理」：
+
+``json
+"components": [
+  { "id": "cpu", "name": "CPU 占用", "description": "处理器使用率",
+    "order": 10, "show_when_playing": true, "show_when_idle": true }
+],
+"pages": [
+  { "id": "system", "title": "系统状态", "description": "CPU、内存与磁盘占用",
+    "icon": "📈", "order": 20, "components": ["cpu", "memory"] }
+]
+``
+
+- `components`：紧凑态里的组件。用户在「组件 → 插件组件」里可以开关与上下调整顺序，
+  设置写入 `settings.json` 的 `PluginComponentDisabled` / `PluginComponentOrder`（键 `插件id/组件id`）；
+  组件 id 必须与运行脚本输出的一致，否则开关不会命中。
+- `pages`：展开态里的页面。声明后出现在「页面管理 → 插件页面」，可开关、排序、打开设置；
+  开启的页面会出现在展开态分页里，显示标题、说明、该插件当前组件文本与「设置…」按钮。
+- 没声明的插件仍按老方式工作（组件照常输出，但没有开关与排序项）。

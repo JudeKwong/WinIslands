@@ -2,6 +2,34 @@
 
 本页保留最近一个版本的完整说明；历史版本按次要版本归档，见文末索引。
 
+## WinIslands 3.2.8-beta4（测试版 / Beta）
+### 更新内容
+
+- 🧩 manifest 新增 `components` / `pages` 声明：插件自己决定在灵动岛上有什么、在展开页里有没有页面
+- 🎛️ 「组件 → 插件组件」：开关 + 上移/下移，用户在设置里的选择优先于插件声明的默认值
+- 📑 「页面管理 → 插件页面」：开关 + 上移/下移 + `设置…`；打开的页面会出现在展开态分页里，显示标题、组件与设置入口
+- 🌤️ 「页面管理」加入天气卡片，右侧开关左边有 `设置…`，点击直接跳到天气设置并聚焦
+- 📦 官方插件补声明与选项：11 个插件声明组件，系统状态 / AI 用量 / 电池声明页面；电池、网速、每日一言、系统信息、年度进度、Hello World 补上真实选项与设置
+
+### 校验
+
+- `dotnet build src/WinIslands/WinIslands.csproj` 0 错误
+- Windows 测试 1151/1151 通过；插件市场守护测试 3/3 通过（全部官方插件已重打包、索引哈希刷新）
+
+## WinIslands 3.2.8-beta4 (Beta)
+### What's New
+
+- 🧩 Manifest `components` / `pages` declarations: a plugin now decides what it contributes to the island and whether it has an expanded page
+- 🎛️ Components → Plugin components: toggle plus move up/down; the user's choice overrides the plugin's declared default
+- 📑 Page management → Plugin pages: toggle, reorder and Settings; enabled pages appear in the expanded island with title, components and a settings entry
+- 🌤️ Weather is now a card row in page management with Settings next to its switch, jumping straight to the weather options
+- 📦 Official plugins declare surfaces and options: 11 declare components, system stats / AI usage / battery declare pages, and six plugins gained real options
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass; the 3 marketplace guard tests pass (all official plugins repacked and hashes refreshed)
+
 ## WinIslands 3.2.8-beta3（测试版 / Beta）
 ### 更新内容
 
