@@ -42,7 +42,7 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
     /// 高度只是下限，打开时按实际内容测量，内容更高会自动加高，保证组件完整显示。
     /// </summary>
     private const double ReferenceExpandedWidth = 496.0;
-    private const double ReferenceExpandedHeight = 190.0;
+    private const double ReferenceExpandedHeight = 215.0;
     // 打开/收起动画参数（对齐参考实现的二阶弹簧：ω0=√k、response=2π/ω0）。
     private const double OpenWidthStiffness = 330.0;
     private const double OpenWidthZeta = 0.70;

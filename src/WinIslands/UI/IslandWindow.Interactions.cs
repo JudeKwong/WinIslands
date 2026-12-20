@@ -483,34 +483,56 @@ public partial class IslandWindow
     {
         if (_pageFadeBusy) return;
 
-        var reduceMotion = SystemParameters.ClientAreaAnimation == false;
-        _vm.NavigatePageInstant(direction);
-        if (reduceMotion)
-        {
-            UpdateLayout();
-            return;
-        }
+        var from = _vm.ActivePage;
+        var fromVisual = from is null ? null : GetPageVisual(from);
 
-        _pageFadeBusy = true;
-        DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, null);
-        DaozaiPageHost.Opacity = 1;
+        _vm.NavigatePageInstant(direction);
         UpdateLayout();
 
-        var fadeOut = new DoubleAnimation(1, 0.12, TimeSpan.FromMilliseconds(80))
+        var to = _vm.ActivePage;
+        var toVisual = to is null ? null : GetPageVisual(to);
+        if (fromVisual is null || toVisual is null || SystemParameters.ClientAreaAnimation == false)
+            return;
+
+        _pageFadeBusy = true;
+        var width = Math.Max(80, DaozaiPageHost.ActualWidth);
+        var offset = direction >= 0 ? width : -width;
+        var duration = TimeSpan.FromMilliseconds(320);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        // 新页贴到对侧、旧页回到原位；两页都在同一画布上滑动，不重排布局。
+        fromVisual.Value.Element.Visibility = Visibility.Visible;
+        fromVisual.Value.Element.Opacity = 1;
+        fromVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, null);
+        fromVisual.Value.Transform.X = 0;
+
+        toVisual.Value.Element.Visibility = Visibility.Visible;
+        toVisual.Value.Element.Opacity = 0.35;
+        toVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, null);
+        toVisual.Value.Transform.X = offset;
+
+        UpdateLayout();
+
+        var slideOut = new DoubleAnimation(0, -offset, duration) { EasingFunction = ease };
+        var slideIn = new DoubleAnimation(offset, 0, duration) { EasingFunction = ease };
+        var fadeIn = new DoubleAnimation(0.35, 1, duration) { EasingFunction = ease };
+
+        slideOut.Completed += (_, _) =>
         {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            fromVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, null);
+            fromVisual.Value.Transform.X = 0;
+            fromVisual.Value.Element.Opacity = 1;
+            fromVisual.Value.Element.Visibility = Visibility.Collapsed;
+
+            toVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, null);
+            toVisual.Value.Transform.X = 0;
+            toVisual.Value.Element.Opacity = 1;
+            _pageFadeBusy = false;
         };
-        fadeOut.Completed += (_, _) =>
-        {
-            UpdateLayout();
-            var fadeIn = new DoubleAnimation(0.12, 1, TimeSpan.FromMilliseconds(140))
-            {
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
-            };
-            fadeIn.Completed += (_, _) => _pageFadeBusy = false;
-            DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, fadeIn);
-        };
-        DaozaiPageHost.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+
+        fromVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, slideOut);
+        toVisual.Value.Transform.BeginAnimation(TranslateTransform.XProperty, slideIn);
+        toVisual.Value.Element.BeginAnimation(UIElement.OpacityProperty, fadeIn);
     }
 
     /// <summary>
