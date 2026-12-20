@@ -1,0 +1,26 @@
+{
+  "id": "com.winislands.ai-usage",
+  "name": "AI Agent 用量",
+  "version": "1.0.0",
+  "description": "汇总 DSH、Codex、Claude 等 AI Agent 今天消耗的 token 与调用次数；可选用 DeepSeek API Key 查官方余额，留空则显示 DSH 记录的余额快照。",
+  "author": "WinIslands 官方插件",
+  "entry": "run.ps1",
+  "arguments": [],
+  "permissions": ["filesystem", "network"],
+  "enabled": true,
+  "run_at_startup": true,
+  "interval_seconds": 600,
+  "timeout_seconds": 30,
+  "max_output_kb": 64,
+  "config": {
+    "deepseek_api_key": ""
+  },
+  "config_schema": {
+    "deepseek_api_key": {
+      "type": "string",
+      "title": "DeepSeek API Key（可选）",
+      "description": "填 sk- 开头的 Key 就用官方接口查余额；留空则显示 DSH 成本账本里记录的最近一次余额快照。"
+    }
+  },
+  "sha256": "bc0f534638f194ba97c4143b920a9a9955ddad98c11a6e342dc1541154bd655a"
+}

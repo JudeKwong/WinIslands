@@ -12,6 +12,16 @@
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
+                        "id":  "com.winislands.ai-usage",
+                        "name":  "AI Agent 用量",
+                        "version":  "1.0.0",
+                        "description":  "汇总 DSH、Codex、Claude 等 AI Agent 今天消耗的 token 与调用次数；可选 DeepSeek API Key 查官方余额。",
+                        "author":  "WinIslands 官方插件",
+                        "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.ai-usage-1.0.0.zip",
+                        "sha256":  "730cbb756fe7f164394f0329b44c6e81b90fc089af5c4ab618f5877239282ba0",
+                        "homepage":  "https://github.com/JudeKwong/WinIslands/tree/main/plugins/samples/ai-usage"
+                    },
+                    {
                         "id":  "com.winislands.battery",
                         "name":  "电池电量",
                         "version":  "1.0.0",

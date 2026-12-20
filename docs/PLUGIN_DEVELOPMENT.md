@@ -301,5 +301,5 @@ powershell -ExecutionPolicy Bypass -File tools\validate-plugin.ps1 .\my-plugin
 
 下架：从 `index.json` 删掉条目即可，已经安装的插件不会被自动删除。
 
-目前收录 10 个官方示例插件：电池电量、倒计时、目录占用、实时网速、每日一言、系统信息、
-系统状态、多时区时钟、年度进度，以及 Hello World 示例。
+目前收录 11 个官方示例插件：电池电量、倒计时、目录占用、实时网速、每日一言、系统信息、
+系统状态、多时区时钟、年度进度、AI Agent 用量，以及 Hello World 示例。
