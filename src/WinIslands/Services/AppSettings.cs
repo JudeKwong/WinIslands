@@ -123,6 +123,13 @@ public sealed class AppSettings
     public double LiquidGlassShadow { get; set; } = 0;           // 投影强度（卡片内没有投影空间，默认 0）
     public string LiquidGlassTint { get; set; } = "#FFFFFF";     // 玻璃染色
 
+    // ── 插件声明的组件 / 页面：用户在这些页里的开关与顺序 ──
+    // 键统一为 "插件id/条目id"；没写过就用插件声明的默认值。
+    public Dictionary<string, bool> PluginComponentDisabled { get; set; } = new();
+    public Dictionary<string, int> PluginComponentOrder { get; set; } = new();
+    public Dictionary<string, bool> PluginPageHidden { get; set; } = new();
+    public Dictionary<string, int> PluginPageOrder { get; set; } = new();
+
     // ── 组件图标定制（Key=组件 Kind，Value=图标字符；空字典表示全部用默认字形）──
     public Dictionary<string, string> ComponentIcons { get; set; } = new();
 
@@ -924,4 +931,3 @@ public sealed class SettingsService
         }
     }
 }
-

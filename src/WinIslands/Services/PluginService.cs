@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -67,6 +67,14 @@ public sealed class PluginManifest
 
     [JsonPropertyName("max_output_kb")]
     public int MaxOutputKb { get; set; } = 256;
+
+    /// <summary>在「组件」页里可开关、可排序的紧凑态组件。</summary>
+    [JsonPropertyName("components")]
+    public List<PluginSurfaceComponent> Components { get; set; } = new();
+
+    /// <summary>在「页面管理」里可开关、可排序的展开态页面。</summary>
+    [JsonPropertyName("pages")]
+    public List<PluginSurfacePage> Pages { get; set; } = new();
 
     [JsonIgnore]
     public string DirectoryPath { get; set; } = "";

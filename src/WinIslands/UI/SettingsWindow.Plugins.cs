@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
     private void RefreshPluginList()
     {
         if (PluginList is null) return;
+        RefreshPluginSurfaces();
         if (_plugins is null)
         {
             PluginList.ItemsSource = null;

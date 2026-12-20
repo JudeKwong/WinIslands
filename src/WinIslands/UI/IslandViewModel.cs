@@ -974,11 +974,25 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     /// <summary>把某个插件的全部组件（按 order 排序）追加到紧凑区列表。</summary>
     private void AddPluginComponents(List<IslandComponent> items, string pluginId)
     {
-        foreach (var entry in _pluginComponents
+        // 用户在「组件 → 插件组件」里的开关与顺序优先于插件声明；没设置过就跟随声明。
+        var disabled = _settings.Current.PluginComponentDisabled ?? new Dictionary<string, bool>();
+        var orders = _settings.Current.PluginComponentOrder ?? new Dictionary<string, int>();
+
+        var queue = _pluginComponents
             .Where(x => string.Equals(x.PluginId, pluginId, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(x => x.Component.Order)
-            .ThenBy(x => x.Component.Id, StringComparer.OrdinalIgnoreCase))
+            .Select(x => new
+            {
+                Entry = x,
+                Key = x.PluginId + "/" + x.Component.Id,
+                Order = orders.TryGetValue(x.PluginId + "/" + x.Component.Id, out var o) ? o : x.Component.Order,
+            })
+            .Where(x => !(disabled.TryGetValue(x.Key, out var off) && off))
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.Entry.Component.Id, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var queued in queue)
         {
+            var entry = queued.Entry;
             var c = entry.Component;
             var visible = HasMedia ? c.ShowWhenPlaying : c.ShowWhenIdle;
             if (!visible) continue;

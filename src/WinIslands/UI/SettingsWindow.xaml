@@ -1118,6 +1118,42 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Border>
+                            <TextBlock x:Name="LblPluginComponents" Style="{StaticResource Label}" Margin="0,16,0,0" Text="插件组件"/>
+                            <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="10,4">
+                                <StackPanel>
+                                    <ItemsControl x:Name="PluginComponentList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,1,0,0" Padding="4,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="{Binding PluginName}" FontSize="10.5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Content="↑" Tag="{Binding}" Padding="9,2" Margin="0,0,4,0" Click="PluginComponentUp_Click" ToolTip="上移"/>
+                                                            <Button Content="↓" Tag="{Binding}" Padding="9,2" Margin="0,0,10,0" Click="PluginComponentDown_Click" ToolTip="下移"/>
+                                                            <Button Content="{Binding ToggleText}" Tag="{Binding}" Padding="10,3" Click="PluginComponentToggle_Click"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="TxtPluginComponentsEmpty" FontSize="11" Margin="4,6,4,6" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
                             <TextBlock x:Name="TxtCompNote" Text="空闲 = 无歌曲播放时；播放 = 有歌曲播放时。" FontSize="11"
                                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="2,8,0,0"/>
 
@@ -1323,6 +1359,43 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                            </Border>
+                            <TextBlock x:Name="LblPluginPages" Style="{StaticResource Label}" Margin="0,16,0,0" Text="插件页面"/>
+                            <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="10,4">
+                                <StackPanel>
+                                    <ItemsControl x:Name="PluginPageList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,1,0,0" Padding="4,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="{Binding PluginName}" FontSize="10.5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Content="↑" Tag="{Binding}" Padding="9,2" Margin="0,0,4,0" Click="PluginPageUp_Click" ToolTip="上移"/>
+                                                            <Button Content="↓" Tag="{Binding}" Padding="9,2" Margin="0,0,10,0" Click="PluginPageDown_Click" ToolTip="下移"/>
+                                                            <Button Content="设置…" Tag="{Binding}" Padding="10,3" Margin="0,0,10,0" Click="PluginPageSettings_Click"/>
+                                                            <Button Content="{Binding ToggleText}" Tag="{Binding}" Padding="10,3" Click="PluginPageToggle_Click"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="TxtPluginPagesEmpty" FontSize="11" Margin="4,6,4,6" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed"/>
+                                </StackPanel>
                             </Border>
                             <TextBlock Text="至少保留一个页面。" FontSize="11"
                                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,8,0,0"/>
