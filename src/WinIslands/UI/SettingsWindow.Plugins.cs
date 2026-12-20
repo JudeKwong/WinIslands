@@ -148,7 +148,8 @@ public partial class SettingsWindow : Window
     private void PageSettings_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not PageManageRow row || string.IsNullOrEmpty(row.SettingsElement)) return;
-        if (FindName(row.SettingsElement) is not FrameworkElement target) return;
+        var target = ResolveNamedElement(row.SettingsElement);
+        if (target is null) return;
 
         for (var parent = VisualTreeHelper.GetParent(target); parent is not null; parent = VisualTreeHelper.GetParent(parent))
         {
@@ -164,6 +165,26 @@ public partial class SettingsWindow : Window
             target.BringIntoView();
             if (target is Control control) control.Focus();
         }));
+    }
+
+    /// <summary>
+    /// 按 x:Name 找设置控件：先走窗口名域，再走逻辑树，最后逐个页签切换后查找
+    /// （未选中的 TabItem 内容可能还没实例化到可视树里）。
+    /// </summary>
+    private FrameworkElement? ResolveNamedElement(string name)
+    {
+        if (FindName(name) is FrameworkElement direct) return direct;
+        if (LogicalTreeHelper.FindLogicalNode(this, name) is FrameworkElement logical) return logical;
+
+        for (var i = 0; i < MainTabs.Items.Count; i++)
+        {
+            if (MainTabs.Items[i] is not TabItem tab) continue;
+            MainTabs.SelectedItem = tab;
+            UpdateLayout();
+            if (FindName(name) is FrameworkElement found) return found;
+            if (LogicalTreeHelper.FindLogicalNode(tab, name) is FrameworkElement inTab) return inTab;
+        }
+        return null;
     }
 
     // ── 页内切换：已安装 / 市场 ──
