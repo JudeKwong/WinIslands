@@ -8,7 +8,7 @@
                         "description":  "Sample local component plugin for WinIslands.",
                         "author":  "WinIslands plugin example",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.example.hello-world-1.0.0.zip",
-                        "sha256":  "c347741c5ed051c0ae20cbd61b780120bac9d900bfffacc0cfd5b01e15fe8629",
+                        "sha256":  "4d27f448b0973dcd7383e76cc95d72f3c6e92fca6130fe73fa1d6b628e15adf5",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -18,7 +18,7 @@
                         "description":  "汇总 DSH、Codex、Claude 等 AI Agent 今天消耗的 token 与调用次数；可选 DeepSeek API Key 查官方余额。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.ai-usage-1.0.0.zip",
-                        "sha256":  "25e8df857e0bcd7839a9bb322da41daddf6034be73c870ffc103adaebddb6264",
+                        "sha256":  "4f7fb7be59f27a627942b5b8742dc924b3dfcc7f098f6f5003a433c6efaaa277",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/tree/main/plugins/samples/ai-usage"
                     },
                     {
@@ -28,7 +28,7 @@
                         "description":  "显示笔记本电池电量与充电状态；点击打开电源设置。台式机无电池时自动隐藏。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.battery-1.0.0.zip",
-                        "sha256":  "620dbe96f60c144520b26a87c2eb46159aeb51b53a890071e266c58e48cfad6a",
+                        "sha256":  "c1b8703ae6d7dfc58a255e8017811f2daeba311b0295458438656a088e8ac736",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -38,7 +38,7 @@
                         "description":  "显示距离指定日期还剩多少天。格式：yyyy-MM-dd|名称，用英文逗号分隔，例如 2027-02-17|春节,2027-01-01|元旦。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.countdown-1.0.0.zip",
-                        "sha256":  "48d467b17f701223f36056f6c228fc6cd65eea8e86cc229f6477286610e9f8f6",
+                        "sha256":  "479f224bb57bae468bc7ec4b7de59dcf53589fd157140b0b6b4457ec9358db92",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -58,7 +58,7 @@
                         "description":  "显示当前上行/下行网速；点击打开 Windows 网络状态设置。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.network-speed-1.0.0.zip",
-                        "sha256":  "01bed302b3246939a0981311e4d448d39eedd67c601ebd32f51ca748830453a2",
+                        "sha256":  "0483618b6819691d03c9d57a92a9be7a2ab21d1cf26c4c65bacffb8424fc4687",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -68,7 +68,7 @@
                         "description":  "每小时轮换一句离线格言，无需联网，不泄露数据。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.quote-1.0.0.zip",
-                        "sha256":  "c65484f921030774b6da70f544621af49e808f3be1f53b28f683b76d8489777b",
+                        "sha256":  "5acd56fc4b0069a0a0bc0dbc19b992299cb1306a0ae2b1134850bf41e7c00aa3",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -78,7 +78,7 @@
                         "description":  "显示系统已开机时长与当前 IPv4 地址；点击 IP 打开网络状态设置。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.sysinfo-1.0.0.zip",
-                        "sha256":  "7c5b7488f63e50f2496a23a6f8d67fc024bcbe6f9af6cbb867e4340115e753fd",
+                        "sha256":  "dbf1d4dfe7b42aceb8171d9f68f258f33033ea2572061b9828fbdeb3e3997253",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -88,7 +88,7 @@
                         "description":  "在灵动岛显示 CPU、内存与磁盘占用，带进度条；点击打开任务管理器或存储设置。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.system-stats-1.0.0.zip",
-                        "sha256":  "d0f4ec011f19cee2dde3d9287916fce32de696fa2c96eee209af3fd6b32d7342",
+                        "sha256":  "5bb849b3377d18f9bdb0e433689773e7931a415391dafc7a68cd2b82c0362c2b",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -98,7 +98,7 @@
                         "description":  "同时显示多个城市的当前时间。格式：时区|标签，用英文逗号分隔，例如 Asia/Shanghai|上海,America/New_York|纽约。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.world-clock-1.0.0.zip",
-                        "sha256":  "7f4f929b983445f2e75d7040a9776c3cea8e1bca739a35e01e36c8dad9db4416",
+                        "sha256":  "3d6c748e7d5e003c9040dc9bb06681d615515940caebb1c4c7f8ceea1a042e74",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -108,7 +108,7 @@
                         "description":  "显示今年已过百分比与当前周数，带进度条。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.year-progress-1.0.0.zip",
-                        "sha256":  "0e4bc7fb98574b145cd9dfae000be25dc5e5d6a3e593d38549bc98ed4ef382ba",
+                        "sha256":  "4be9387570293b16a8ee49d58a1f412a9239dd716d269d5843b69ed3bcb85728",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     }
                 ]

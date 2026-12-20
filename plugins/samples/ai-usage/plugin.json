@@ -43,5 +43,23 @@
         ]
       }
     ]
-  }
+  },
+  "components": [
+    {
+      "id": "ai-usage",
+      "name": "AI 用量",
+      "description": "今日所有 Agent 的 token 合计",
+      "order": 40,
+      "show_when_playing": true,
+      "show_when_idle": true
+    },
+    {
+      "id": "deepseek-balance",
+      "name": "DeepSeek 余额",
+      "description": "余额或 DSH 账本快照",
+      "order": 41,
+      "show_when_playing": true,
+      "show_when_idle": true
+    }
+  ]
 }
