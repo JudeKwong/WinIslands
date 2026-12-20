@@ -3,21 +3,21 @@
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
-      "version": "3.2.7",
+      "version": "3.2.8",
       "date": "2026-12-20",
       "channel": "stable",
-      "title": "3.2.7",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.7",
-      "summary": "WinIslands 3.2.7（正式版 / Stable）",
+      "title": "3.2.8",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.8",
+      "summary": "WinIslands 3.2.8（正式版 / Stable）",
       "highlights": [
-        "🪟 设置窗口接入液态玻璃：整窗背景换成折射桌面的一层玻璃，跟随同一套外观模式（关闭 / 通透 / 磨砂）",
-        "🧱 设置窗口材质单独压一档：透明度 ≤ 0.30、模糊 ≥ 0.85，再叠 25% 主题色，长段正文与 12px 次要文字都保持可读",
-        "🧯 分层窗口没有 DWM 圆角与阴影，内容层按 23 圆角自裁；拿不到排除权限或抓屏失败时整窗回到实色底板",
-        "♻️ 每次打开设置窗口都会新建玻璃图层，关闭时释放 GDI 缓冲，反复开关不再累积句柄",
-        "🖱️ 右键菜单的「液态玻璃」改成三项平铺（关闭 / 通透 / 磨砂）；原先的二级菜单因模板缺少 Popup 一直打不开",
-        "dotnet build src/WinIslands/WinIslands.csproj 0 错误（2 个原有 WFO0003 提示）",
-        "Windows 测试 1148/1148 通过（新增设置窗口材质与空闲帧率夹取用例）",
-        "🪟 Liquid glass on the settings window: the whole window now refracts the desktop behind it and follows the same appearance mode (off / clear / frosted)"
+        "🧊 设置窗口、右键菜单的液态玻璃材质更新，失焦暂停渲染",
+        "🧩 插件设置界面：插件在 \\plugin.json\\ 里声明 \\settings\\，宿主渲染分组表单；11 个官方插件全部带设置",
+        "🎛️ 插件声明 \\components\\ / \\pages\\：组件页可开关与调位置，页面管理与展开页出现插件页面并可打开设置",
+        "🪟 页面管理每页独立设置窗口（音乐、天气），天气卡片带设置入口",
+        "🎞️ 展开态切页统一为横向滑动（滚轮 / 箭头 / 方向键），340ms 指数缓出非线性动画，不再跳动或改尺寸",
+        "🌗 紧凑态歌词按胶囊底色自动取色，浅色主题下不再黑字黑底；「歌词」设置并入「媒体」",
+        "🕒 定时深色主题的开始/结束改为小时输入框；外观下拉全部改为可读文字",
+        "🧹 修复页面管理设置无效、插件设置窗口白边、官方插件脚本中文乱码与哈希失配"
       ]
     }
   ]
