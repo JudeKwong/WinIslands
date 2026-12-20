@@ -1,10 +1,10 @@
-## WinIslands 3.2.10-beta1（测试版 / Beta）
+## WinIslands 3.3.0（正式版）
 ### 更新内容
 
 - 🎨 删除「主题预设」下拉：不再让用户面对 20 套参数，外观只保留模式选择
 - 🏷️ 主题选项只留下真正需要的文字：「跟随系统」「浅色模式」「深色模式」
 
-## WinIslands 3.2.10-beta1 (Beta)
+## WinIslands 3.3.0 (Stable)
 ### What's New
 
 - 🎨 Removed the theme-preset dropdown (20 parameterised presets)
