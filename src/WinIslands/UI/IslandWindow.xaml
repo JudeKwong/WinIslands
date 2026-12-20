@@ -222,11 +222,10 @@
                     <MenuItem x:Name="MenuLock" Header="上锁" Click="MenuLock_Click"/>
                     <Separator/>
                     <MenuItem x:Name="MenuOnlineLyrics" Header="在线歌词（免配置）" IsCheckable="True" Click="MenuOnlineLyrics_Click"/>
-                    <MenuItem x:Name="MenuLiquidGlass" Header="液态玻璃">
-                        <MenuItem x:Name="MenuGlassOff" Header="关闭（原有效果）" IsCheckable="True" Tag="Off" Click="MenuGlassMode_Click"/>
-                        <MenuItem x:Name="MenuGlassLiquid" Header="通透" IsCheckable="True" Tag="Liquid" Click="MenuGlassMode_Click"/>
-                        <MenuItem x:Name="MenuGlassFrosted" Header="磨砂" IsCheckable="True" Tag="Frosted" Click="MenuGlassMode_Click"/>
-                    </MenuItem>
+                    <Separator/>
+                    <MenuItem x:Name="MenuGlassOff" Header="液态玻璃：关闭（原有效果）" IsCheckable="True" Tag="Off" Click="MenuGlassMode_Click"/>
+                    <MenuItem x:Name="MenuGlassLiquid" Header="液态玻璃：通透" IsCheckable="True" Tag="Liquid" Click="MenuGlassMode_Click"/>
+                    <MenuItem x:Name="MenuGlassFrosted" Header="液态玻璃：磨砂" IsCheckable="True" Tag="Frosted" Click="MenuGlassMode_Click"/>
                 </ContextMenu>
             </Border.ContextMenu>
 

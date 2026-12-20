@@ -163,6 +163,9 @@ public partial class SettingsWindow : Window
                 MainTabs.SelectionChanged += _onTabChanged;
             }
         };
+
+        // 液态玻璃：整窗最底层的图层，跟随外观模式；关闭时就是原来的实色底板。
+        InitializeLiquidGlass();
     }
         /// <summary>兜底修复：深色模式下模板/继承链断裂处 TextBlock 会回退为默认黑色。
         /// 遍历可视树，将“未显式设置前景色且当前继承结果为纯黑”的文本统一改为主题主文字色（动态资源，跟随深浅主题）。</summary>
@@ -636,8 +639,12 @@ public partial class SettingsWindow : Window
         Add("AccentBrush", new SolidColorBrush(accent));
         Add("AccentSoftBrush", new SolidColorBrush(Color.FromArgb(0x38, accent.R, accent.G, accent.B)));
 
-        // 纯色底板：窗口本身与根边框都跟随主题实色，主题切换时同步刷新。
-        Background = (Brush)Resources["WindowBgBrush"];
+        // 分层窗口（AllowsTransparency）：窗口本身必须透明，底色由根边框或玻璃图层来画。
+        Background = Brushes.Transparent;
+        ApplyWindowSurface();
+
+        // 主题切换后材质染色要跟着换（窗口还没 Loaded 时等 Loaded 里的首次刷新）。
+        if (IsLoaded) RefreshLiquidGlass();
 
         // 根治文字颜色：Window.Foreground 的 DynamicResource 在属性继承链上可能不刷新，
         // 导致深色模式下继承了默认黑色前景的文字看不清。资源构建完成后直接写入确定的前景色

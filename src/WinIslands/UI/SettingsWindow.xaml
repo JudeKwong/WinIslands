@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:converters="clr-namespace:WinIslands.UI.Converters"
+        xmlns:glass="clr-namespace:WinIslands.Glass"
         Title="WinIslands 设置" Width="790" Height="720" MinWidth="660" MinHeight="560"
         WindowStartupLocation="CenterScreen"
-        WindowStyle="None" AllowsTransparency="False" Background="Transparent"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False"
         FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Microsoft YaHei" TextOptions.TextFormattingMode="Ideal"
         PreviewMouseWheel="Root_PreviewMouseWheel"
@@ -416,6 +417,10 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
+
+            <!-- 液态玻璃：整窗最底层的一张位图，由 SettingsWindow.Glass.cs 在窗口打开时启用；
+                 外观模式为「关闭」或窗口无法排除出屏幕捕获时，图层什么都不画，回到 WindowBgBrush 实色底板。 -->
+            <glass:LiquidGlassLayer x:Name="GlassSurface" Grid.RowSpan="3" CornerRadius="24"/>
 
             <Grid x:Name="TitleBar" Grid.Row="0" Height="54" Background="Transparent"
                   MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">

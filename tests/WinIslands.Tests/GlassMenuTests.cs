@@ -102,6 +102,64 @@ public class GlassMenuTests
     {
         Assert.Equal(0, GlassMaterials.Build(Settings(), GlassSurfaceKind.Island).Shadow, 6);
         Assert.Equal(0, GlassMaterials.Build(Settings(), GlassSurfaceKind.Menu, 0xFFFFFF).Shadow, 6);
+        Assert.Equal(0, GlassMaterials.Build(Settings(), GlassSurfaceKind.Settings, 0xFFFFFF).Shadow, 6);
+    }
+
+    // ── 设置窗口（整窗大小的文字表面，比菜单还实） ──
+
+    [Fact]
+    public void SettingsMaterial_IsTheMostOpaqueSurface()
+    {
+        var island = GlassMaterials.Build(Settings(), GlassSurfaceKind.Island);
+        var menu = GlassMaterials.Build(Settings(), GlassSurfaceKind.Menu, 0x1C1C22);
+        var settings = GlassMaterials.Build(Settings(), GlassSurfaceKind.Settings, 0x1C1C22);
+
+        Assert.True(settings.Transparency < menu.Transparency,
+            $"设置窗口应当比菜单更实：settings={settings.Transparency}, menu={menu.Transparency}");
+        Assert.True(settings.Blur > menu.Blur,
+            $"设置窗口应当比菜单更糊：settings={settings.Blur}, menu={menu.Blur}");
+        Assert.True(settings.Transparency < island.Transparency);
+        Assert.True(settings.Refraction <= GlassMaterials.SettingsMaxRefraction);
+        Assert.True(settings.Edge <= GlassMaterials.SettingsMaxEdge);
+        Assert.Equal(0x1C1C22u, settings.Tint);
+    }
+
+    [Fact]
+    public void SettingsMaterial_ClampsCustomParametersToReadableRange()
+    {
+        var settings = Settings();
+        settings.LiquidGlassUseCustomParameters = true;
+        settings.LiquidGlassTransparency = 1.0;
+        settings.LiquidGlassBlur = 0.0;
+        settings.LiquidGlassRefraction = 80;
+        settings.LiquidGlassEdge = 80;
+        settings.LiquidGlassDispersion = 1.0;
+
+        var material = GlassMaterials.Build(settings, GlassSurfaceKind.Settings, 0xF2F2F7);
+
+        Assert.Equal(GlassMaterials.SettingsMaxTransparency, material.Transparency, 6);
+        Assert.Equal(GlassMaterials.SettingsMinBlur, material.Blur, 6);
+        Assert.Equal(GlassMaterials.SettingsMaxRefraction, material.Refraction, 6);
+        Assert.Equal(GlassMaterials.SettingsMaxEdge, material.Edge, 6);
+        Assert.Equal(GlassMaterials.SettingsMaxDispersion, material.Dispersion, 6);
+        Assert.Equal(0xF2F2F7u, material.Tint);
+    }
+
+    [Fact]
+    public void IdleFrameInterval_IsClampedAndDefaultsToTwentyFps()
+    {
+        RunOnSta(() =>
+        {
+            var layer = new LiquidGlassLayer();
+            Assert.Equal(50, layer.IdleFrameIntervalMs);   // 灵动岛默认 20fps
+            layer.IdleFrameIntervalMs = 5;
+            Assert.Equal(16, layer.IdleFrameIntervalMs);
+            layer.IdleFrameIntervalMs = 5000;
+            Assert.Equal(1000, layer.IdleFrameIntervalMs);
+            layer.IdleFrameIntervalMs = 100;               // 设置窗口用 10fps
+            Assert.Equal(100, layer.IdleFrameIntervalMs);
+            layer.Dispose();
+        });
     }
 
     [Theory]

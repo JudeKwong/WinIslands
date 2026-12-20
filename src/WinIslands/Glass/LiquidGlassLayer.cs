@@ -38,6 +38,8 @@ public sealed class LiquidGlassLayer : FrameworkElement
     private int _lastRenderHeight;
     private double _lastDpi = 1;
     private GlassSpec _lastSpec;
+    private int _idleFrameIntervalMs = 50;
+    private bool _disposed;
 
     public LiquidGlassLayer()
     {
@@ -90,6 +92,16 @@ public sealed class LiquidGlassLayer : FrameworkElement
         }
     }
 
+    /// <summary>
+    /// 静止时多久抓一帧（毫秒）。灵动岛这类小图层用 50（20fps）就够；
+    /// 设置窗口那种整窗大小的大图层建议 100，抓屏本身也会占 UI 线程。
+    /// </summary>
+    public int IdleFrameIntervalMs
+    {
+        get => _idleFrameIntervalMs;
+        set => _idleFrameIntervalMs = Math.Clamp(value, 16, 1000);
+    }
+
     /// <summary>强制下一帧重绘（材质、圆角、位置变化时调用）。</summary>
     public void RequestRedraw()
     {
@@ -114,7 +126,7 @@ public sealed class LiquidGlassLayer : FrameworkElement
     private void Tick()
     {
         // 卡片尺寸变化后的 700ms 内用高帧率跟住动画，静止时退回 20fps 省电。
-        var interval = Environment.TickCount64 < _fastUntilTicks ? 16 : 50;
+        var interval = Environment.TickCount64 < _fastUntilTicks ? 16 : _idleFrameIntervalMs;
         if (Math.Abs(_timer.Interval.TotalMilliseconds - interval) > 0.5)
             _timer.Interval = TimeSpan.FromMilliseconds(interval);
         if (_active) Update();
@@ -128,6 +140,7 @@ public sealed class LiquidGlassLayer : FrameworkElement
 
     private void Update()
     {
+        if (_disposed) return;
         var width = ActualWidth;
         var height = ActualHeight;
         if (width < 2 || height < 2)
@@ -227,5 +240,20 @@ public sealed class LiquidGlassLayer : FrameworkElement
         if (!_active || _failed || _bitmap is null || _pixelWidth == 0 || _pixelHeight == 0)
             return;
         dc.DrawImage(_bitmap, new Rect(0, 0, ActualWidth, ActualHeight));
+    }
+
+    /// <summary>
+    /// 停止抓屏并释放 GDI 缓冲。长期存在的图层（灵动岛）不必调用；
+    /// 每次打开都会新建的窗口（设置窗口）关闭时必须调用，否则每开一次就漏一份 DIB 与 DC。
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _active = false;
+        _timer.Stop();
+        _capture.Dispose();
+        _bitmap = null;
+        _pixels = Array.Empty<byte>();
     }
 }

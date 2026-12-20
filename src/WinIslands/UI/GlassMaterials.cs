@@ -12,6 +12,9 @@ internal enum GlassSurfaceKind
 
     /// <summary>右键菜单：小面积文字表面，背景必须压住，文字才读得清。</summary>
     Menu,
+
+    /// <summary>设置窗口：大面积、成段文字与控件，比菜单更实、更糊，只露出边沿的玻璃质感。</summary>
+    Settings,
 }
 
 /// <summary>
@@ -33,6 +36,19 @@ internal static class GlassMaterials
     internal const double MenuMaxRefraction = 22;
     internal const double MenuMaxEdge = 18;
     internal const double MenuMaxDispersion = 0.20;
+
+    /// <summary>
+    /// 设置窗口的透明度上限。整窗都是文字与控件，透明到 0.62 时浅色壁纸会把正文冲淡，
+    /// 这里再压一档，只保留边沿的折射与高光。
+    /// </summary>
+    internal const double SettingsMaxTransparency = 0.30;
+
+    /// <summary>设置窗口的模糊下限：背景必须是糊的，否则滚动时字后面全是壁纸细节。</summary>
+    internal const double SettingsMinBlur = 0.85;
+
+    internal const double SettingsMaxRefraction = 26;
+    internal const double SettingsMaxEdge = 22;
+    internal const double SettingsMaxDispersion = 0.15;
 
     internal static GlassMaterial Build(AppSettings settings, GlassSurfaceKind surface, uint? menuTint = null)
     {
@@ -62,6 +78,17 @@ internal static class GlassMaterials
             material.Refraction = Math.Min(material.Refraction, MenuMaxRefraction);
             material.Edge = Math.Min(material.Edge, MenuMaxEdge);
             material.Dispersion = Math.Min(material.Dispersion, MenuMaxDispersion);
+            material.Highlight = Math.Min(material.Highlight, 1.0);
+        }
+        else if (surface == GlassSurfaceKind.Settings)
+        {
+            if (menuTint is uint tint) material.Tint = tint;
+
+            material.Transparency = Math.Min(material.Transparency, SettingsMaxTransparency);
+            material.Blur = Math.Max(material.Blur, SettingsMinBlur);
+            material.Refraction = Math.Min(material.Refraction, SettingsMaxRefraction);
+            material.Edge = Math.Min(material.Edge, SettingsMaxEdge);
+            material.Dispersion = Math.Min(material.Dispersion, SettingsMaxDispersion);
             material.Highlight = Math.Min(material.Highlight, 1.0);
         }
 
