@@ -1,4 +1,4 @@
-## WinIslands 3.2.8（正式版）
+## WinIslands 3.2.9（正式版）
 ### 更新内容
 
 - 🧩 插件体系扩展：manifest 支持 `components` / `pages` 声明，插件自己决定在灵动岛与展开页里有什么
@@ -15,7 +15,7 @@
 - `dotnet build` / `dotnet publish` 0 错误
 - Windows 测试 1151/1151 通过；插件市场守护测试 3/3 通过（11 个官方插件已重打包、索引哈希刷新）
 
-## WinIslands 3.2.8 (Stable)
+## WinIslands 3.2.9 (Stable)
 ### What's New
 
 - 🧩 Manifest `components` / `pages` declarations: plugins decide what they contribute to the island and its expanded pages
