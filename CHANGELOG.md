@@ -1,3 +1,36 @@
+## WinIslands 3.2.8（正式版）
+### 更新内容
+
+- 🧩 插件体系扩展：manifest 支持 `components` / `pages` 声明，插件自己决定在灵动岛与展开页里有什么
+- 🎛️ 「组件」页可直接开关插件组件、调整位置；「页面管理」可开关插件页面、排序并打开该插件的设置
+- 🪟 每个页面卡片都有独立设置窗口（音乐、天气），与插件设置窗口同一套圆角与主题样式
+- 🔌 插件设置改成声明式表单：分组、说明、文本框 / 多行 / 数字 / 开关 / 下拉；11 个官方插件全部带可用选项
+- 🌀 展开态切页重写：滚轮、左右按钮、方向键统一为 340ms 指数缓出的横向滑动，不再跳位或改尺寸
+- 🌗 紧凑态歌词按胶囊底色自动取色，浅色主题下不再出现黑字黑底；展开高度 190 → 215，底部组件不再被裁
+- 📑 设置页「歌词」并入「媒体」，外观下拉全部改为可读文字，定时深色主题改用时间输入框
+- 🧊 修复插件设置窗口四角白边、页面管理「设置…」点击无效、市场窗口崩溃
+
+### 校验
+
+- `dotnet build` / `dotnet publish` 0 错误
+- Windows 测试 1151/1151 通过；插件市场守护测试 3/3 通过（11 个官方插件已重打包、索引哈希刷新）
+
+## WinIslands 3.2.8 (Stable)
+### What's New
+
+- 🧩 Manifest `components` / `pages` declarations: plugins decide what they contribute to the island and its expanded pages
+- 🎛️ Plugin components can be toggled and reordered in Components; plugin pages in Page Management with settings
+- 🪟 Every page card has its own settings dialog (music, weather) with the same rounded, themed chrome
+- 🔌 Declarative plugin settings (groups, hints, text / textarea / number / switch / select); all 11 official plugins ship real options
+- 🌀 Page switching rewritten: wheel, arrows and arrow keys share one 340 ms exponential-ease horizontal slide
+- 🌗 Compact lyrics pick contrast-aware colours; expanded height 190 → 215 so bottom components are not clipped
+- 📑 Lyrics settings merged into Media, readable dropdown labels, scheduled dark mode uses time inputs
+- 🧊 Fixed the plugin dialog's white corners, the dead page-management Settings button and the market window crash
+
+### Verification
+
+- Build and publish: 0 errors
+- 1151/1151 Windows tests pass; the 3 marketplace guard tests pass with all 11 official plugins repacked
 ## WinIslands 3.2.8（正式版 / Stable）
 ### 更新内容
 
