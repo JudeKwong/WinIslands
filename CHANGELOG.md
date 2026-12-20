@@ -1,3 +1,26 @@
+## WinIslands 3.2.8-beta10（测试版 / Beta）
+### 更新内容
+
+- 🌗 修复紧凑态歌词看不清：胶囊永远是深色，歌词改为固定浅色（普通 70% 白、高亮纯白），浅色主题下不再变成黑字；自定义歌词颜色仍优先
+- 📑 设置页「歌词」并入「媒体」：左侧导航少一项，媒体页底部新增「歌词」分区，原有全部歌词设置都在
+- 🧭 导航项、页签与页标题三处数量重新对齐（12 项）
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta10 (Beta)
+### What's New
+
+- 🌗 Fixed compact lyric legibility: the capsule is always dark, so lyrics now use fixed light colours (70% white for the base line, pure white for the highlight) instead of following the theme text colour; custom lyric colours still win
+- 📑 The Lyrics settings tab is merged into Media: one less sidebar entry, with a Lyrics section at the bottom of the Media page
+- 🧭 Sidebar items, tabs and page titles realigned (12 each)
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta9（测试版 / Beta）
 ### 更新内容
 

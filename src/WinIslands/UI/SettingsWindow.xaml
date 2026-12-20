@@ -525,13 +525,7 @@
                         </StackPanel>
                     </ListBoxItem>
 
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavLyrics" Text="歌词" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
-
+                    
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
@@ -1405,137 +1399,138 @@
 
                 <TabItem x:Name="TabMedia" Header="媒体">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="10,6">
-                            <CheckBox x:Name="ChkUseSystemVolume" Content="非 Cider 来源时控制系统音量" IsChecked="{Binding Working.UseSystemVolume}"/>
-                            <TextBlock x:Name="LblAudioOutput" Style="{StaticResource Label}" Margin="0,14,0,0"/>
-                            <ComboBox x:Name="CboAudioOutput" Width="380" HorizontalAlignment="Left" DisplayMemberPath="Name"
-                                      SelectionChanged="AudioOutput_SelectionChanged"/>
-                            <TextBlock x:Name="TxtAudioOutputNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            <TextBlock x:Name="TxtMediaInfo" Text="媒体来源优先级：Cider 本地 API → Windows 全局媒体会话 (SMTC) → 窗口标题识别"
-                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-
-                            <TextBlock x:Name="LblMediaApps" Style="{StaticResource Label}"/>
-                            <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
-                                    BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4,2">
-                                <ItemsControl ItemsSource="{Binding MediaAppRows}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="2,4,2,4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Button Width="20" Height="20" Padding="0" FontSize="10" Background="Transparent" BorderThickness="0"
-                                                            Content="▲" ToolTip="上移" Click="MediaUp_Click"/>
-                                                    <Button Width="20" Height="20" Padding="0" FontSize="10" Background="Transparent" BorderThickness="0" Margin="2,0,0,0"
-                                                            Content="▼" ToolTip="下移" Click="MediaDown_Click"/>
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="8,0,0,0"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <CheckBox Grid.Column="2" Content="启用" IsChecked="{Binding Enabled, Mode=TwoWay}" Margin="0,0,8,0"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                            <TextBlock x:Name="TxtMediaNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,8,0,0"/>
-
-                            <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
-                                    BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
-                                    Padding="14,12" Margin="0,18,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="媒体源检查" FontSize="12.5" FontWeight="SemiBold"/>
-                                        <TextBlock Text="检查 SMTC、Cider、播放器进程与歌词来源是否正常。"
-                                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   TextWrapping="Wrap" Margin="0,4,12,0"/>
-                                    </StackPanel>
-                                    <Button x:Name="BtnMediaCheck" Grid.Column="1" Content="开始检查"
-                                            Padding="14,7" VerticalAlignment="Center" Click="MediaCheck_Click"/>
-                                </Grid>
-                            </Border>
-                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
-                            <TextBlock x:Name="LblMediaInfoSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="媒体信息展示"/>
-                            <CheckBox x:Name="ChkShowMediaInfo" IsChecked="{Binding Working.ShowMediaInfo}"/>
-                            <TextBlock x:Name="LblExpandedSections" Style="{StaticResource Label}" Margin="0,10,0,0"/>
-                            <CheckBox x:Name="ChkExpandedArtTitle" IsChecked="{Binding Working.ExpandedShowArtTitle}"/>
-                            <CheckBox x:Name="ChkExpandedProgress" IsChecked="{Binding Working.ExpandedShowProgress}"/>
-                            <CheckBox x:Name="ChkExpandedControls" IsChecked="{Binding Working.ExpandedShowControls}"/>
-                            <CheckBox x:Name="ChkExpandedLyrics" IsChecked="{Binding Working.ExpandedShowLyrics}"/>
-                            <TextBlock x:Name="LblCardStyle" Style="{StaticResource Label}" Margin="0,12,0,0"/>
-                            <ComboBox x:Name="CboCardStyle" Width="320" HorizontalAlignment="Left" Padding="6,4"
-                                      SelectionChanged="CardStyle_SelectionChanged"/>
-                            <TextBlock x:Name="TxtMediaInfoNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </ScrollViewer>
+                        <StackPanel>
+                            <StackPanel Margin="10,6">
+                                <CheckBox x:Name="ChkUseSystemVolume" Content="非 Cider 来源时控制系统音量" IsChecked="{Binding Working.UseSystemVolume}"/>
+                                <TextBlock x:Name="LblAudioOutput" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+                                <ComboBox x:Name="CboAudioOutput" Width="380" HorizontalAlignment="Left" DisplayMemberPath="Name"
+                                          SelectionChanged="AudioOutput_SelectionChanged"/>
+                                <TextBlock x:Name="TxtAudioOutputNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="TxtMediaInfo" Text="媒体来源优先级：Cider 本地 API → Windows 全局媒体会话 (SMTC) → 窗口标题识别"
+                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+    
+                                <TextBlock x:Name="LblMediaApps" Style="{StaticResource Label}"/>
+                                <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4,2">
+                                    <ItemsControl ItemsSource="{Binding MediaAppRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="2,4,2,4">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Width="20" Height="20" Padding="0" FontSize="10" Background="Transparent" BorderThickness="0"
+                                                                Content="▲" ToolTip="上移" Click="MediaUp_Click"/>
+                                                        <Button Width="20" Height="20" Padding="0" FontSize="10" Background="Transparent" BorderThickness="0" Margin="2,0,0,0"
+                                                                Content="▼" ToolTip="下移" Click="MediaDown_Click"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <CheckBox Grid.Column="2" Content="启用" IsChecked="{Binding Enabled, Mode=TwoWay}" Margin="0,0,8,0"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <TextBlock x:Name="TxtMediaNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,8,0,0"/>
+    
+                                <Border CornerRadius="12" Background="{DynamicResource ControlBgBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                                        Padding="14,12" Margin="0,18,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="媒体源检查" FontSize="12.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="检查 SMTC、Cider、播放器进程与歌词来源是否正常。"
+                                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextWrapping="Wrap" Margin="0,4,12,0"/>
+                                        </StackPanel>
+                                        <Button x:Name="BtnMediaCheck" Grid.Column="1" Content="开始检查"
+                                                Padding="14,7" VerticalAlignment="Center" Click="MediaCheck_Click"/>
+                                    </Grid>
+                                </Border>
+                                <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="LblMediaInfoSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="媒体信息展示"/>
+                                <CheckBox x:Name="ChkShowMediaInfo" IsChecked="{Binding Working.ShowMediaInfo}"/>
+                                <TextBlock x:Name="LblExpandedSections" Style="{StaticResource Label}" Margin="0,10,0,0"/>
+                                <CheckBox x:Name="ChkExpandedArtTitle" IsChecked="{Binding Working.ExpandedShowArtTitle}"/>
+                                <CheckBox x:Name="ChkExpandedProgress" IsChecked="{Binding Working.ExpandedShowProgress}"/>
+                                <CheckBox x:Name="ChkExpandedControls" IsChecked="{Binding Working.ExpandedShowControls}"/>
+                                <CheckBox x:Name="ChkExpandedLyrics" IsChecked="{Binding Working.ExpandedShowLyrics}"/>
+                                <TextBlock x:Name="LblCardStyle" Style="{StaticResource Label}" Margin="0,12,0,0"/>
+                                <ComboBox x:Name="CboCardStyle" Width="320" HorizontalAlignment="Left" Padding="6,4"
+                                          SelectionChanged="CardStyle_SelectionChanged"/>
+                                <TextBlock x:Name="TxtMediaInfoNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+    
+                                <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,14,0,10"/>
+                                <TextBlock Text="歌词" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <StackPanel Margin="10,6">
+                                    <CheckBox x:Name="ChkLyricsSourcePick" IsChecked="{Binding Working.LyricsSourcePick}" Margin="0,0,0,6"/>
+                                    <TextBlock x:Name="LblLyricsPreferredSource" Style="{StaticResource Label}" Margin="0,2,0,2"/>
+                                    <ComboBox ItemsSource="{Binding LyricsSourceOptions}" SelectedValuePath="Value"
+                                              DisplayMemberPath="Display" SelectedValue="{Binding Working.LyricsPreferredSource}"
+                                              Width="260" HorizontalAlignment="Left"/>
+                                    <CheckBox x:Name="ChkAmllTtml" IsChecked="{Binding Working.AmllTtmlEnabled}" Margin="0,10,0,6"/>
+                                    <CheckBox x:Name="ChkOnlineLyrics" Content="在线歌词（网易云，非官方接口，默认开启）" IsChecked="{Binding Working.OnlineLyricsEnabled}"/>
+                                    <TextBlock x:Name="TxtLyricsNote" Text="在线歌词使用非官方接口，仅供个人学习，请尊重版权。" FontSize="11" Foreground="#E6A055" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                                    <TextBlock x:Name="LblLyricsFolder" Style="{StaticResource Label}" Text="歌词文件夹（留空自动搜索）"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding Working.LyricsFolder}"/>
+                                        <Button x:Name="BtnBrowse" Grid.Column="1" Content="浏览..." Margin="6,0,0,0" Click="BrowseLyrics_Click"/>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="BtnClearLyricsCache" Content="清空远程歌词缓存" Padding="10,4" Click="ClearLyricsCache_Click"/>
+                                        <TextBlock x:Name="TxtLyricsCacheStatus" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>                        <CheckBox x:Name="ChkStandaloneLyrics" Content="启用独立歌词小窗" IsChecked="{Binding Working.StandaloneLyricsWindow}" Margin="0,10,0,0"/>
+                                    <CheckBox x:Name="ChkBilingual" Content="双语歌词（自动合并相邻翻译行）" IsChecked="{Binding Working.BilingualLyrics}" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="LblLyricsOpacity" Style="{StaticResource Label}" Text="歌词小窗不透明度" Margin="0,12,0,0"/>
+                                    <Slider Minimum="0.3" Maximum="1" Value="{Binding Working.LyricsWindowOpacity}" Width="300" HorizontalAlignment="Left"
+                                            IsSnapToTickEnabled="True" TickFrequency="0.05"/>
+                                    <CheckBox x:Name="ChkLyricsLocked" Content="锁定歌词小窗（锁定后鼠标穿透，不挡操作）" IsChecked="{Binding Working.LyricsWindowLocked}" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="LblLyricsStyleTitle" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,14,0,0" Text="歌词样式"/>
+                                    <TextBlock x:Name="LblLyricsBaseSize" Style="{StaticResource Label}" Text="普通歌词字号"/>
+                                    <Slider Minimum="9" Maximum="28" Value="{Binding Working.LyricFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                    <TextBlock x:Name="LblLyricsCurrentSize" Style="{StaticResource Label}" Text="当前行字号"/>
+                                    <Slider Minimum="12" Maximum="36" Value="{Binding Working.LyricCurrentFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                    <TextBlock x:Name="LblLyricsLineSpacing" Style="{StaticResource Label}" Text="行间距"/>
+                                    <Slider Minimum="0.8" Maximum="2.0" Value="{Binding Working.LyricLineSpacing}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                                    <TextBlock x:Name="LblLyricsKaraokeSpeed" Style="{StaticResource Label}" Text="卡拉OK速度"/>
+                                    <Slider Minimum="0.5" Maximum="2.0" Value="{Binding Working.KaraokeSpeed}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
+                                    <TextBlock x:Name="LblLyricsHighlightColor" Style="{StaticResource Label}" Text="高亮颜色"/>
+                                    <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricHighlightColor, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock x:Name="LblLyricsBaseColor" Style="{StaticResource Label}" Text="基础颜色"/>
+                                    <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricBaseColor, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock x:Name="TxtLyricsColorNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="520"/>
+        
+                                    <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
+                                    <TextBlock x:Name="LblCiderSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="Cider"/>
+                                    <CheckBox x:Name="ChkCiderEnabled" Content="启用 Cider 本地 API" IsChecked="{Binding Working.CiderEnabled}"/>
+                                    <TextBlock x:Name="LblCiderPort" Style="{StaticResource Label}" Text="端口（0 = 自动检测，默认 10767）"/>
+                                    <TextBox Width="130" HorizontalAlignment="Left" Text="{Binding Working.CiderPort}"/>
+                                    <TextBlock x:Name="LblCiderToken" Style="{StaticResource Label}" Text="API Token（可留空）"/>
+                                    <TextBox Text="{Binding Working.CiderToken}" Width="320" HorizontalAlignment="Left"/>
+                                    <TextBlock x:Name="TxtCiderHint" Text="在 Cider 中开启：设置 → 连接性 → 允许外部控制（Manage External Application Access），生成 Token 后填入。"
+                                               FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                </StackPanel>
+                        
+                        </StackPanel></ScrollViewer>
                 </TabItem>
-                <TabItem x:Name="TabLyrics" Header="歌词">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="10,6">
-                            <CheckBox x:Name="ChkLyricsSourcePick" IsChecked="{Binding Working.LyricsSourcePick}" Margin="0,0,0,6"/>
-                            <TextBlock x:Name="LblLyricsPreferredSource" Style="{StaticResource Label}" Margin="0,2,0,2"/>
-                            <ComboBox ItemsSource="{Binding LyricsSourceOptions}" SelectedValuePath="Value"
-                                      DisplayMemberPath="Display" SelectedValue="{Binding Working.LyricsPreferredSource}"
-                                      Width="260" HorizontalAlignment="Left"/>
-                            <CheckBox x:Name="ChkAmllTtml" IsChecked="{Binding Working.AmllTtmlEnabled}" Margin="0,10,0,6"/>
-                            <CheckBox x:Name="ChkOnlineLyrics" Content="在线歌词（网易云，非官方接口，默认开启）" IsChecked="{Binding Working.OnlineLyricsEnabled}"/>
-                            <TextBlock x:Name="TxtLyricsNote" Text="在线歌词使用非官方接口，仅供个人学习，请尊重版权。" FontSize="11" Foreground="#E6A055" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                            <TextBlock x:Name="LblLyricsFolder" Style="{StaticResource Label}" Text="歌词文件夹（留空自动搜索）"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding Working.LyricsFolder}"/>
-                                <Button x:Name="BtnBrowse" Grid.Column="1" Content="浏览..." Margin="6,0,0,0" Click="BrowseLyrics_Click"/>
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button x:Name="BtnClearLyricsCache" Content="清空远程歌词缓存" Padding="10,4" Click="ClearLyricsCache_Click"/>
-                                <TextBlock x:Name="TxtLyricsCacheStatus" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            </StackPanel>                        <CheckBox x:Name="ChkStandaloneLyrics" Content="启用独立歌词小窗" IsChecked="{Binding Working.StandaloneLyricsWindow}" Margin="0,10,0,0"/>
-                            <CheckBox x:Name="ChkBilingual" Content="双语歌词（自动合并相邻翻译行）" IsChecked="{Binding Working.BilingualLyrics}" Margin="0,8,0,0"/>
-                            <TextBlock x:Name="LblLyricsOpacity" Style="{StaticResource Label}" Text="歌词小窗不透明度" Margin="0,12,0,0"/>
-                            <Slider Minimum="0.3" Maximum="1" Value="{Binding Working.LyricsWindowOpacity}" Width="300" HorizontalAlignment="Left"
-                                    IsSnapToTickEnabled="True" TickFrequency="0.05"/>
-                            <CheckBox x:Name="ChkLyricsLocked" Content="锁定歌词小窗（锁定后鼠标穿透，不挡操作）" IsChecked="{Binding Working.LyricsWindowLocked}" Margin="0,8,0,0"/>
-                            <TextBlock x:Name="LblLyricsStyleTitle" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,14,0,0" Text="歌词样式"/>
-                            <TextBlock x:Name="LblLyricsBaseSize" Style="{StaticResource Label}" Text="普通歌词字号"/>
-                            <Slider Minimum="9" Maximum="28" Value="{Binding Working.LyricFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                            <TextBlock x:Name="LblLyricsCurrentSize" Style="{StaticResource Label}" Text="当前行字号"/>
-                            <Slider Minimum="12" Maximum="36" Value="{Binding Working.LyricCurrentFontSize}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                            <TextBlock x:Name="LblLyricsLineSpacing" Style="{StaticResource Label}" Text="行间距"/>
-                            <Slider Minimum="0.8" Maximum="2.0" Value="{Binding Working.LyricLineSpacing}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                            <TextBlock x:Name="LblLyricsKaraokeSpeed" Style="{StaticResource Label}" Text="卡拉OK速度"/>
-                            <Slider Minimum="0.5" Maximum="2.0" Value="{Binding Working.KaraokeSpeed}" Width="300" HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.1"/>
-                            <TextBlock x:Name="LblLyricsHighlightColor" Style="{StaticResource Label}" Text="高亮颜色"/>
-                            <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricHighlightColor, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock x:Name="LblLyricsBaseColor" Style="{StaticResource Label}" Text="基础颜色"/>
-                            <TextBox Width="160" HorizontalAlignment="Left" Text="{Binding Working.LyricBaseColor, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock x:Name="TxtLyricsColorNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="520"/>
-
-                            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,20,0,12" HorizontalAlignment="Stretch"/>
-                            <TextBlock x:Name="LblCiderSection" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,0,0,4" Text="Cider"/>
-                            <CheckBox x:Name="ChkCiderEnabled" Content="启用 Cider 本地 API" IsChecked="{Binding Working.CiderEnabled}"/>
-                            <TextBlock x:Name="LblCiderPort" Style="{StaticResource Label}" Text="端口（0 = 自动检测，默认 10767）"/>
-                            <TextBox Width="130" HorizontalAlignment="Left" Text="{Binding Working.CiderPort}"/>
-                            <TextBlock x:Name="LblCiderToken" Style="{StaticResource Label}" Text="API Token（可留空）"/>
-                            <TextBox Text="{Binding Working.CiderToken}" Width="320" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="TxtCiderHint" Text="在 Cider 中开启：设置 → 连接性 → 允许外部控制（Manage External Application Access），生成 Token 后填入。"
-                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
-
+                
                 <TabItem x:Name="TabIsland" Header="上岛 API">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,6">

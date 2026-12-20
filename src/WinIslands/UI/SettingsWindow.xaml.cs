@@ -666,7 +666,7 @@ public partial class SettingsWindow : Window
     private static readonly string[] NavKeys =
     {
         "Settings_General", "Settings_QuickActions", "Settings_Appearance", "Settings_Components", "Settings_Plugins", "Settings_Pages", "Settings_Media",
-        "Settings_Lyrics", "Settings_Island", "Settings_Update", "Settings_Dnd", "Settings_Notifications", "Settings_About",
+        "Settings_Island", "Settings_Update", "Settings_Dnd", "Settings_Notifications", "Settings_About",
     };
 
     /// <summary>左侧导航选中 → 同步切换右侧页面。</summary>
@@ -1257,7 +1257,6 @@ public partial class SettingsWindow : Window
         TxtPluginsHint.Text = Localization.Get("Plugins_Hint");
         RefreshPluginList();
         LblCompOrder.Text = Localization.Get("Comp_OrderHint");
-        TabLyrics.Header = Localization.Get("Settings_Lyrics");
         LblCiderSection.Text = Localization.Get("Settings_Cider");
         TabAbout.Header = Localization.Get("Settings_About");
         TabDnd.Header = Localization.Get("Settings_Dnd");
@@ -1290,7 +1289,6 @@ public partial class SettingsWindow : Window
         NavPages.Text = Localization.Get("Settings_Pages");
         TabPages.Header = Localization.Get("Settings_Pages");
         NavMedia.Text = Localization.Get("Settings_Media");
-        NavLyrics.Text = Localization.Get("Settings_Lyrics");
         NavIsland.Text = Localization.Get("Settings_Island");
 
         NavUpdate.Text = Localization.Get("Settings_Update");

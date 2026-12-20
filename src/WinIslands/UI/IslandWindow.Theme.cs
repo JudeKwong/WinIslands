@@ -85,23 +85,22 @@ public partial class IslandWindow
     {
         get
         {
-            var dark = _theme.IsDark;
-            if (_cachedCmpLyricBase is null || _lyricBrushDark != dark)
-            {
-                var bc = BrushColor(_theme.TextSecondary);
-                _cachedCmpLyricBase = FreezeBrush(System.Windows.Media.Color.FromArgb(96, bc.R, bc.G, bc.B));
-            }
-            return _cachedCmpLyricBase;
+            // 紧凑态是深色胶囊：歌词必须用浅色，不能跟随主题文字色（浅色主题下会变成黑字看不清）。
+            var fallback = System.Windows.Media.Color.FromArgb(178, 255, 255, 255);
+            var custom = _settings.Current.LyricBaseColor;
+            var color = string.IsNullOrWhiteSpace(custom) ? fallback : ParseHexColor(custom, fallback);
+            if (!string.IsNullOrWhiteSpace(custom) && color.A == 255) color = System.Windows.Media.Color.FromArgb(178, color.R, color.G, color.B);
+            return FreezeBrush(color);
         }
     }
     public Brush CompactLyricHighlightBrush
     {
         get
         {
-            var dark = _theme.IsDark;
-            if (_cachedCmpLyricHL is null || _lyricBrushDark != dark)
-                _cachedCmpLyricHL = FreezeBrush(BrushColor(_theme.TextPrimary));
-            return _cachedCmpLyricHL;
+            var fallback = System.Windows.Media.Color.FromArgb(255, 255, 255, 255);
+            var custom = _settings.Current.LyricHighlightColor;
+            var color = string.IsNullOrWhiteSpace(custom) ? fallback : ParseHexColor(custom, fallback);
+            return FreezeBrush(color);
         }
     }
 
