@@ -1,3 +1,28 @@
+## WinIslands 3.2.8-beta9（测试版 / Beta）
+### 更新内容
+
+- 🌀 展开态滚轮切页改为横向滑动（320ms、CubicEase）：新旧页同画布平移 + 轻微淡入，不再整页闪一下
+- 📐 展开参考高度 190 → 215，内容多的页面不再把底部组件裁掉
+- 🏷️ 外观下拉全部改成可读文字：主题跟随系统/浅色/深色、位置居中/靠右、显示器、20 套主题预设、动画风格、波形风格都有中文（英文界面显示英文）
+- 🕒 定时深色主题的开始/结束时间从滑块改成输入框（0–23 时，带「时」单位和提示）
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta9 (Beta)
+### What's New
+
+- 🌀 Wheel page switching now slides horizontally (320 ms, CubicEase) with both pages moving on the same canvas plus a gentle fade
+- 📐 Expanded reference height 190 → 215 so taller pages no longer clip the bottom components
+- 🏷️ Appearance dropdowns show readable labels (system/light/dark, position, monitor, 20 presets, animation and wave styles) with Chinese and English variants
+- 🕒 Scheduled dark-mode start/end hours are now text inputs (0–23 with a "时" suffix and hint) instead of sliders
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta8（测试版 / Beta）
 ### 更新内容
 

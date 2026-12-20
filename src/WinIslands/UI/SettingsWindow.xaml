@@ -806,13 +806,21 @@
                             <CheckBox x:Name="ChkThemeScheduled" IsChecked="{Binding Working.ThemeScheduledEnabled}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                 <TextBlock x:Name="LblThemeDarkStart" Style="{StaticResource Label}" Margin="0,0,10,0"/>
-                                <Slider Minimum="0" Maximum="23" Value="{Binding Working.ThemeScheduleDarkStartHour}" Width="130" HorizontalAlignment="Left"
-                                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtThemeDarkStart" Width="72" Height="28" Padding="8,4" FontSize="12"
+                                         VerticalContentAlignment="Center" HorizontalAlignment="Left"
+                                         Text="{Binding Working.ThemeScheduleDarkStartHour, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="0–23 时，例如 19 表示晚上 7 点"/>
+                                <TextBlock Text="时" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                 <TextBlock x:Name="LblThemeDarkEnd" Style="{StaticResource Label}" Margin="0,0,10,0"/>
-                                <Slider Minimum="0" Maximum="23" Value="{Binding Working.ThemeScheduleDarkEndHour}" Width="130" HorizontalAlignment="Left"
-                                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtThemeDarkEnd" Width="72" Height="28" Padding="8,4" FontSize="12"
+                                         VerticalContentAlignment="Center" HorizontalAlignment="Left"
+                                         Text="{Binding Working.ThemeScheduleDarkEndHour, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="0–23 时，例如 7 表示早上 7 点"/>
+                                <TextBlock Text="时" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                             <TextBlock x:Name="TxtThemeScheduleNote" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,2,0,0"/>

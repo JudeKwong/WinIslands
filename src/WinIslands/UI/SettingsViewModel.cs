@@ -180,43 +180,43 @@ public sealed class SettingsViewModel : ObservableObject
 
         ThemeOptions = new[]
         {
-            new EnumOption<ThemeMode>(ThemeMode.Auto, Localization.Get("Appearance_ThemeAuto")),
-            new EnumOption<ThemeMode>(ThemeMode.Light, Localization.Get("Appearance_ThemeLight")),
-            new EnumOption<ThemeMode>(ThemeMode.Dark, Localization.Get("Appearance_ThemeDark")),
+            new EnumOption<ThemeMode>(ThemeMode.Auto, L("Appearance_ThemeAuto", "跟随系统", "System")),
+            new EnumOption<ThemeMode>(ThemeMode.Light, L("Appearance_ThemeLight", "浅色", "Light")),
+            new EnumOption<ThemeMode>(ThemeMode.Dark, L("Appearance_ThemeDark", "深色", "Dark")),
         };
         PositionOptions = new[]
         {
-            new EnumOption<IslandPosition>(IslandPosition.Center, Localization.Get("Appearance_PositionCenter")),
-            new EnumOption<IslandPosition>(IslandPosition.Right, Localization.Get("Appearance_PositionRight")),
+            new EnumOption<IslandPosition>(IslandPosition.Center, L("Appearance_PositionCenter", "居中", "Center")),
+            new EnumOption<IslandPosition>(IslandPosition.Right, L("Appearance_PositionRight", "靠右", "Right")),
         };
         MonitorOptions = new[]
         {
-            new EnumOption<MonitorSelection>(MonitorSelection.Primary, Localization.Get("Appearance_MonitorPrimary")),
-            new EnumOption<MonitorSelection>(MonitorSelection.All, Localization.Get("Appearance_MonitorAll")),
-            new EnumOption<MonitorSelection>(MonitorSelection.Index, Localization.Get("Appearance_MonitorIndex")),
+            new EnumOption<MonitorSelection>(MonitorSelection.Primary, L("Appearance_MonitorPrimary", "主显示器", "Primary display")),
+            new EnumOption<MonitorSelection>(MonitorSelection.All, L("Appearance_MonitorAll", "所有显示器", "All displays")),
+            new EnumOption<MonitorSelection>(MonitorSelection.Index, L("Appearance_MonitorIndex", "指定显示器", "Specific display")),
         };
         ThemePresetOptions = new[]
         {
-            new EnumOption<string>("Daozai", Localization.Get("Appearance_PresetDaozai")),
-            new EnumOption<string>("Default", Localization.Get("Appearance_PresetDefault")),
-            new EnumOption<string>("Ocean", Localization.Get("Appearance_PresetOcean")),
-            new EnumOption<string>("Forest", Localization.Get("Appearance_PresetForest")),
-            new EnumOption<string>("Sunset", Localization.Get("Appearance_PresetSunset")),
-            new EnumOption<string>("Neon", Localization.Get("Appearance_PresetNeon")),
-            new EnumOption<string>("Mono", Localization.Get("Appearance_PresetMono")),
-            new EnumOption<string>("Grape", Localization.Get("Appearance_PresetGrape")),
-            new EnumOption<string>("Sky", Localization.Get("Appearance_PresetSky")),
-            new EnumOption<string>("Rose", Localization.Get("Appearance_PresetRose")),
-            new EnumOption<string>("Amber", Localization.Get("Appearance_PresetAmber")),
-            new EnumOption<string>("Lime", Localization.Get("Appearance_PresetLime")),
-            new EnumOption<string>("Teal", Localization.Get("Appearance_PresetTeal")),
-            new EnumOption<string>("Lavender", Localization.Get("Appearance_PresetLavender")),
-            new EnumOption<string>("Crimson", Localization.Get("Appearance_PresetCrimson")),
-            new EnumOption<string>("Midnight", Localization.Get("Appearance_PresetMidnight")),
-            new EnumOption<string>("Coffee", Localization.Get("Appearance_PresetCoffee")),
-            new EnumOption<string>("Sakura", Localization.Get("Appearance_PresetSakura")),
-            new EnumOption<string>("Aurora", Localization.Get("Appearance_PresetAurora")),
-            new EnumOption<string>("Custom", Localization.Get("Appearance_PresetCustom")),
+            new EnumOption<string>("Daozai", L("Appearance_PresetDaozai", "道在（默认）", "Daozai (default)")),
+            new EnumOption<string>("Default", L("Appearance_PresetDefault", "简约", "Simple")),
+            new EnumOption<string>("Ocean", L("Appearance_PresetOcean", "海洋", "Ocean")),
+            new EnumOption<string>("Forest", L("Appearance_PresetForest", "森林", "Forest")),
+            new EnumOption<string>("Sunset", L("Appearance_PresetSunset", "日落", "Sunset")),
+            new EnumOption<string>("Neon", L("Appearance_PresetNeon", "霓虹", "Neon")),
+            new EnumOption<string>("Mono", L("Appearance_PresetMono", "单色", "Mono")),
+            new EnumOption<string>("Grape", L("Appearance_PresetGrape", "葡萄", "Grape")),
+            new EnumOption<string>("Sky", L("Appearance_PresetSky", "天空", "Sky")),
+            new EnumOption<string>("Rose", L("Appearance_PresetRose", "玫瑰", "Rose")),
+            new EnumOption<string>("Amber", L("Appearance_PresetAmber", "琥珀", "Amber")),
+            new EnumOption<string>("Lime", L("Appearance_PresetLime", "青柠", "Lime")),
+            new EnumOption<string>("Teal", L("Appearance_PresetTeal", "青碧", "Teal")),
+            new EnumOption<string>("Lavender", L("Appearance_PresetLavender", "薰衣草", "Lavender")),
+            new EnumOption<string>("Crimson", L("Appearance_PresetCrimson", "绯红", "Crimson")),
+            new EnumOption<string>("Midnight", L("Appearance_PresetMidnight", "午夜", "Midnight")),
+            new EnumOption<string>("Coffee", L("Appearance_PresetCoffee", "咖啡", "Coffee")),
+            new EnumOption<string>("Sakura", L("Appearance_PresetSakura", "樱花", "Sakura")),
+            new EnumOption<string>("Aurora", L("Appearance_PresetAurora", "极光", "Aurora")),
+            new EnumOption<string>("Custom", L("Appearance_PresetCustom", "自定义", "Custom")),
         };
         NotificationFilterModeOptions = new[]
         {
@@ -225,10 +225,10 @@ public sealed class SettingsViewModel : ObservableObject
             new EnumOption<NotificationAppFilterMode>(NotificationAppFilterMode.Blacklist, Localization.Get("Notifications_ModeBlacklist")),
         };        WaveStyleOptions = new[]
         {
-            new EnumOption<string>("Bars", Localization.Get("Wave_StyleBars")),
-            new EnumOption<string>("Spectrum", Localization.Get("Wave_StyleSpectrum")),
-            new EnumOption<string>("Ring", Localization.Get("Wave_StyleRing")),
-            new EnumOption<string>("Particles", Localization.Get("Wave_StyleParticles")),
+            new EnumOption<string>("Bars", L("Wave_StyleBars", "条形", "Bars")),
+            new EnumOption<string>("Spectrum", L("Wave_StyleSpectrum", "频谱", "Spectrum")),
+            new EnumOption<string>("Ring", L("Wave_StyleRing", "环形", "Ring")),
+            new EnumOption<string>("Particles", L("Wave_StyleParticles", "粒子", "Particles")),
         };
         LyricsSourceOptions = new[]
         {
@@ -239,10 +239,10 @@ public sealed class SettingsViewModel : ObservableObject
             new EnumOption<string>("Online", Localization.Get("Lyrics_SrcOnline")),
         };        AnimationStyleOptions = new[]
         {
-            new EnumOption<string>("Spring", Localization.Get("Appearance_AnimSpring")),
-            new EnumOption<string>("Soft", Localization.Get("Appearance_AnimSoft")),
-            new EnumOption<string>("Elastic", Localization.Get("Appearance_AnimElastic")),
-            new EnumOption<string>("Fade", Localization.Get("Appearance_AnimFade")),
+            new EnumOption<string>("Spring", L("Appearance_AnimSpring", "弹簧", "Spring")),
+            new EnumOption<string>("Soft", L("Appearance_AnimSoft", "柔和", "Soft")),
+            new EnumOption<string>("Elastic", L("Appearance_AnimElastic", "弹性", "Elastic")),
+            new EnumOption<string>("Fade", L("Appearance_AnimFade", "淡入淡出", "Fade")),
         };
         _components = BuildComponents(Working.Components);
         if (plugins is not null) _components.AddRange(BuildPluginComponents(plugins));
@@ -590,6 +590,15 @@ public sealed class SettingsViewModel : ObservableObject
         Working.WidgetOrder = string.Join(",", list.Select(x => x.Key));
         RebuildOrderItems();
         OnPropertyChanged(nameof(ComponentManageRows));
+    }
+
+    /// <summary>外观下拉的中文/英文文案：字典缺键时也给出可读文字，绝不把键名显示给用户。</summary>
+    private static string L(string key, string zh, string en)
+    {
+        var value = Localization.Get(key);
+        return string.Equals(value, key, StringComparison.Ordinal)
+            ? (Localization.IsChinese ? zh : en)
+            : value;
     }
 
     private void RebuildPageManageRows()
