@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -316,6 +316,11 @@ AppPaths.EnsureDirectories();
                 Localization.Get("SafeMode_Title"), Localization.Get("SafeMode_Body"), "\uE7BA", "warning", 12));
         }
         _vm.OpenSettingsRequested += (_, _) => OpenSettings();
+        _vm.PluginSettingsRequested += _ => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OpenSettings();
+            _settingsWindow?.ShowPluginsTab();
+        }));
         _vm.ToggleLyricsWindowRequested += (_, _) => ToggleLyricsWindow();
         // 低电量 / 开始充电 / 充电完成 / 磁盘不足：统一以灵动岛卡片展示（iOS 风格）。
         _vm.LowBatteryRequested += percent =>
@@ -340,7 +345,12 @@ AppPaths.EnsureDirectories();
             // 系统省电模式会暂停定时插件进程；启动运行保留，接回电源后自动恢复。
             _plugins.BackgroundWorkSuspended = () => UI.PerformanceProfile.IsBatterySaverEnabled;
             _plugins.ComponentsChanged += (_, e) =>
-                Dispatcher.BeginInvoke(() => _vm?.SetPluginComponents(e.PluginId, e.Components));
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _vm?.SetPluginComponents(e.PluginId, e.Components);
+                    var pages = _plugins?.Plugins.FirstOrDefault(p => p.Id == e.PluginId)?.Pages;
+                    if (pages is not null) _vm?.SetPluginPages(e.PluginId, pages);
+                });
         }
         // ── 上岛 API：第三方软件推送信息到灵动岛 ──
         _islandApi = new IslandApiServer(_settings);

@@ -136,6 +136,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ActivePage));
         OnPropertyChanged(nameof(ActivePageTitle));
         OnPropertyChanged(nameof(ActivePageAccentBrush));
+        RefreshPluginPageItems();
     }
 
     public void NavigatePage(int delta)
@@ -151,10 +152,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public void RebuildPages()
     {
         var order = _settings.Current.PageOrder ?? new List<string>();
-        var known = order.Where(k => PageDefs.Any(d => string.Equals(d.Key, k, StringComparison.OrdinalIgnoreCase)))
+        var pluginKeys = _pluginPages.Select(x => "Plugin:" + x.PluginId + "/" + x.Page.Id).ToList();
+        var allKeys = PageDefs.Select(d => d.Key).Concat(pluginKeys).ToList();
+        var known = order.Where(k => allKeys.Contains(k, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (var d in PageDefs)
-            if (!known.Contains(d.Key, StringComparer.OrdinalIgnoreCase)) known.Add(d.Key);
+        foreach (var key in allKeys)
+            if (!known.Contains(key, StringComparer.OrdinalIgnoreCase)) known.Add(key);
         var hidden = _settings.Current.HiddenPages ?? new List<string>();
         var visible = known.Where(k => !hidden.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
         if (visible.Count == 0) visible.Add("Music");
@@ -163,7 +166,23 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _pages.Clear();
         foreach (var key in visible)
         {
-            var def = PageDefs.First(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (key.StartsWith("Plugin:", StringComparison.OrdinalIgnoreCase))
+            {
+                var rest = key.Substring("Plugin:".Length);
+                var slash = rest.IndexOf('/');
+                if (slash <= 0) continue;
+                var pluginId = rest[..slash];
+                var pageId = rest[(slash + 1)..];
+                var entry = _pluginPages.FirstOrDefault(x =>
+                    string.Equals(x.PluginId, pluginId, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Page.Id, pageId, StringComparison.OrdinalIgnoreCase));
+                if (entry.Page is null) continue;
+                _pages.Add(new IslandPage(key, entry.Page.Title, entry.Page.Description, "#8E8E93", pluginId));
+                continue;
+            }
+
+            var def = PageDefs.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (def.Key is null) continue;
             _pages.Add(new IslandPage(def.Key, def.Title, def.Description, def.Accent));
         }
         var target = _pages.FirstOrDefault(p => string.Equals(p.Key, currentKey, StringComparison.OrdinalIgnoreCase)) ?? _pages[0];

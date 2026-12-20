@@ -120,6 +120,40 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<IslandPage> Pages => _pages;
     public IslandPage? ActivePage => _pages.FirstOrDefault(p => p.IsActive);
+
+    public ObservableCollection<string> PluginPageItems => _pluginPageItems;
+
+    /// <summary>当前页是插件声明的页面时，插件的「设置…」请求交给宿主（App）打开设置窗口。</summary>
+    public event Action<string>? PluginSettingsRequested;
+
+    public void RequestPluginSettings()
+    {
+        var pluginId = ActivePage?.PluginId;
+        if (!string.IsNullOrEmpty(pluginId)) PluginSettingsRequested?.Invoke(pluginId);
+    }
+
+    /// <summary>插件页里显示该插件当前的组件文本（最多 3 条，展开面板只有 126 高）。</summary>
+    public void RefreshPluginPageItems()
+    {
+        _pluginPageItems.Clear();
+        var page = ActivePage;
+        if (page is null || string.IsNullOrEmpty(page.PluginId)) return;
+        foreach (var entry in _pluginComponents
+            .Where(x => string.Equals(x.PluginId, page.PluginId, StringComparison.OrdinalIgnoreCase))
+            .Take(3))
+        {
+            var text = string.IsNullOrWhiteSpace(entry.Component.Text) ? entry.Component.Id : entry.Component.Text;
+            _pluginPageItems.Add(text);
+        }
+    }
+
+    /// <summary>插件声明了哪些展开页；由宿主在插件刷新时与 SetPluginComponents 一起调用。</summary>
+    public void SetPluginPages(string pluginId, IReadOnlyList<PluginSurfacePage> pages)
+    {
+        _pluginPages.RemoveAll(x => string.Equals(x.PluginId, pluginId, StringComparison.OrdinalIgnoreCase));
+        foreach (var page in pages) _pluginPages.Add((pluginId, page));
+        RebuildPages();
+    }
     public string ActivePageTitle => ActivePage?.Title ?? "音乐";
     public Brush ActivePageAccentBrush => ActivePage?.AccentBrush ?? new SolidColorBrush(Color.FromRgb(0x00, 0x7A, 0xFF));
     public bool HasMultiplePages => _pages.Count > 1;
@@ -826,6 +860,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private sealed record PluginComponentEntry(string PluginId, PluginComponentSpec Component);
     private readonly List<PluginComponentEntry> _pluginComponents = new();
+    private readonly List<(string PluginId, PluginSurfacePage Page)> _pluginPages = new();
+    private readonly ObservableCollection<string> _pluginPageItems = new();
 
     private IReadOnlyList<IslandComponent> _compactItems = Array.Empty<IslandComponent>();
     public IReadOnlyList<IslandComponent> CompactItems { get => _compactItems; private set => Set(ref _compactItems, value); }

@@ -61,5 +61,18 @@
       "show_when_playing": true,
       "show_when_idle": true
     }
+  ],
+  "pages": [
+    {
+      "id": "ai",
+      "title": "AI 用量",
+      "description": "今天各 Agent 的 token 与余额",
+      "icon": "📊",
+      "order": 30,
+      "components": [
+        "ai-usage",
+        "deepseek-balance"
+      ]
+    }
   ]
 }

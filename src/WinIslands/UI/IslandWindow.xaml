@@ -1066,6 +1066,28 @@
                     </Grid>
                     <!-- 页面切换过渡：所有页面叠放在同一单元格。 -->
                     <Grid x:Name="DaozaiPageHost" Width="399" Height="126" ClipToBounds="True">
+                        <!-- 插件声明的展开页：标题 + 当前组件 + 打开该插件的设置 -->
+                        <Grid x:Name="PluginPagePanel" Width="399" Height="126" Visibility="Collapsed" ClipToBounds="True">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="PluginPageTranslate" X="0"/>
+                            </Grid.RenderTransform>
+                            <StackPanel Margin="12,10,12,10">
+                                <TextBlock Text="{Binding ActivePage.Title}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{Binding ActivePageAccentBrush}"/>
+                                <TextBlock Text="{Binding ActivePage.Description}" FontSize="10" Margin="0,3,0,6"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <ItemsControl ItemsSource="{Binding PluginPageItems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="11" Margin="0,1,0,0"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="设置…" Click="PluginPageSettings_Click" HorizontalAlignment="Left"
+                                        Margin="0,6,0,0" Padding="12,3" FontSize="11"/>
+                            </StackPanel>
+                        </Grid>
                     <StackPanel x:Name="MusicPagePanel" Width="399" Height="126"
                                 Visibility="Collapsed">
                         <StackPanel.RenderTransform>

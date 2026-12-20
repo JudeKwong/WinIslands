@@ -195,6 +195,12 @@ public partial class SettingsWindow : Window
 
     private PluginMarketService Market => _market ??= new PluginMarketService();
 
+    /// <summary>供 App 在插件页「设置…」时把设置窗口切到插件页。</summary>
+    internal void ShowPluginsTab()
+    {
+        if (MainTabs is not null && TabPlugins is not null) MainTabs.SelectedItem = TabPlugins;
+    }
+
     private async Task RefreshMarketAsync(bool force)
     {
         if (_marketBusy) return;

@@ -18,7 +18,7 @@
                         "description":  "汇总 DSH、Codex、Claude 等 AI Agent 今天消耗的 token 与调用次数；可选 DeepSeek API Key 查官方余额。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.ai-usage-1.0.0.zip",
-                        "sha256":  "4f7fb7be59f27a627942b5b8742dc924b3dfcc7f098f6f5003a433c6efaaa277",
+                        "sha256":  "b5b6153d063c8141b24af863857689906b01c5c41443bab071e87e0dc56580eb",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/tree/main/plugins/samples/ai-usage"
                     },
                     {
@@ -28,7 +28,7 @@
                         "description":  "显示笔记本电池电量与充电状态；点击打开电源设置。台式机无电池时自动隐藏。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.battery-1.0.0.zip",
-                        "sha256":  "c1b8703ae6d7dfc58a255e8017811f2daeba311b0295458438656a088e8ac736",
+                        "sha256":  "5537df78026a84d1a99214a65661321cb7ca76583e0f2c4d0c29964b76b31b2b",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {
@@ -88,7 +88,7 @@
                         "description":  "在灵动岛显示 CPU、内存与磁盘占用，带进度条；点击打开任务管理器或存储设置。",
                         "author":  "WinIslands 官方插件",
                         "download_url":  "https://raw.githubusercontent.com/JudeKwong/WinIslands/main/plugins/packages/com.winislands.system-stats-1.0.0.zip",
-                        "sha256":  "5bb849b3377d18f9bdb0e433689773e7931a415391dafc7a68cd2b82c0362c2b",
+                        "sha256":  "69ec0b4fd3a29fa3104671bcfaf5de42031f93863bbd07e991c3cbb48c0d5f2f",
                         "homepage":  "https://github.com/JudeKwong/WinIslands/blob/main/docs/PLUGIN_DEVELOPMENT.md"
                     },
                     {

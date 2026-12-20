@@ -9,12 +9,13 @@ public sealed class IslandPage : ObservableObject
 {
     private bool _isActive;
 
-    public IslandPage(string key, string title, string description, string accentHex)
+    public IslandPage(string key, string title, string description, string accentHex, string pluginId = "")
     {
         Key = key;
         Title = title;
         Description = description;
         AccentHex = accentHex;
+        PluginId = pluginId;
         AccentBrush = MakeBrush(accentHex);
     }
 
@@ -22,6 +23,7 @@ public sealed class IslandPage : ObservableObject
     public string Title { get; }
     public string Description { get; }
     public string AccentHex { get; }
+    public string PluginId { get; }
     public Brush AccentBrush { get; }
 
     public bool IsActive

@@ -653,7 +653,7 @@ public partial class IslandWindow
     {
         "Music" => (MusicPagePanel, MusicPageTranslate),
         "Weather" => (WeatherPagePanel, WeatherPageTranslate),
-        _ => null,
+        _ => string.IsNullOrEmpty(page.PluginId) ? null : (PluginPagePanel, PluginPageTranslate),
     };
 
     private void StopPageTransition(bool resetVisuals = true)
@@ -671,6 +671,8 @@ public partial class IslandWindow
         var activeKey = _vm.ActivePage?.Key;
         ResetPageVisual(MusicPagePanel, MusicPageTranslate, activeKey == "Music");
         ResetPageVisual(WeatherPagePanel, WeatherPageTranslate, activeKey == "Weather");
+        ResetPageVisual(PluginPagePanel, PluginPageTranslate,
+            !string.IsNullOrEmpty(_vm.ActivePage?.PluginId));
 
         ActivePageTitleText.Opacity = 1;
         ActivePageTitleTranslate.X = 0;
@@ -681,6 +683,8 @@ public partial class IslandWindow
         foreach (var (page, dot) in _pageDotVisuals)
             dot.Width = page.Key == activeKey ? 16 : 4;
     }
+
+    private void PluginPageSettings_Click(object sender, RoutedEventArgs e) => _vm.RequestPluginSettings();
 
     private static void ResetPageVisual(FrameworkElement element, TranslateTransform transform, bool visible)
     {
