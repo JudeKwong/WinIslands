@@ -53,18 +53,24 @@ public sealed class PageManageRow : ObservableObject
     private bool _visible;
 
     public PageManageRow(string key, string title, string description, bool visible,
-        Action<PageManageRow, bool> onVisibilityChanged)
+        Action<PageManageRow, bool> onVisibilityChanged, string settingsElement = "")
     {
         Key = key;
         Title = title;
         Description = description;
         _visible = visible;
         _onVisibilityChanged = onVisibilityChanged;
+        SettingsElement = settingsElement;
     }
 
     public string Key { get; }
     public string Title { get; }
     public string Description { get; }
+
+    /// <summary>该页面对应的设置控件名（x:Name）；空表示没有可调项，页面管理里不显示「设置…」。</summary>
+    public string SettingsElement { get; }
+
+    public bool HasSettings => !string.IsNullOrEmpty(SettingsElement);
 
     public bool Visible
     {

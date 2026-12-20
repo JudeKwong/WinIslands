@@ -595,9 +595,9 @@ public sealed class SettingsViewModel : ObservableObject
     private void RebuildPageManageRows()
     {
         var en = !Localization.IsChinese;
-        var defs = new (string Key, string Title, string Description)[]
+        var defs = new (string Key, string Title, string Description, string SettingsElement)[]
         {
-            ("Music", en ? "Music" : "音乐", en ? "Artwork, lyrics and playback controls" : "封面、歌词与播放控制"),
+            ("Music", en ? "Music" : "音乐", en ? "Artwork, lyrics and playback controls" : "封面、歌词与播放控制", "ChkUseSystemVolume"),
         };
         var order = (Working.PageOrder ?? new List<string>())
             .Where(k => defs.Any(d => string.Equals(d.Key, k, StringComparison.OrdinalIgnoreCase)))
@@ -609,7 +609,7 @@ public sealed class SettingsViewModel : ObservableObject
         {
             var def = defs.First(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
             return new PageManageRow(def.Key, def.Title, def.Description,
-                !hidden.Contains(def.Key, StringComparer.OrdinalIgnoreCase), OnPageVisibilityChanged);
+                !hidden.Contains(def.Key, StringComparer.OrdinalIgnoreCase), OnPageVisibilityChanged, def.SettingsElement);
         }).ToList();
         OnPropertyChanged(nameof(PageManageRows));
     }

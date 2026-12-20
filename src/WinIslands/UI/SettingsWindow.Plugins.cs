@@ -140,6 +140,31 @@ public partial class SettingsWindow : Window
         RefreshPluginList();
     }
 
+    /// <summary>
+    /// 页面管理里的「设置…」：切到该卡片设置所在的页签，滚动到控件并聚焦。
+    /// 设置控件名写在 <see cref="PageManageRow.SettingsElement"/> 里；没有就隐藏按钮。
+    /// </summary>
+    private void PageSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not PageManageRow row || string.IsNullOrEmpty(row.SettingsElement)) return;
+        if (FindName(row.SettingsElement) is not FrameworkElement target) return;
+
+        for (var parent = VisualTreeHelper.GetParent(target); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            if (parent is TabItem tab)
+            {
+                MainTabs.SelectedItem = tab;
+                break;
+            }
+        }
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        {
+            target.BringIntoView();
+            if (target is Control control) control.Focus();
+        }));
+    }
+
     // ── 页内切换：已安装 / 市场 ──
 
     private void PluginSeg_Click(object sender, RoutedEventArgs e)
