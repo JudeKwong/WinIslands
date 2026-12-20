@@ -1,23 +1,23 @@
 {
-  "updated": "2026-12-13",
+  "updated": "2026-12-20",
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
-      "version": "3.2.5",
-      "date": "2026-12-13",
+      "version": "3.2.6",
+      "date": "2026-12-20",
       "channel": "stable",
-      "title": "3.2.5",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.5",
-      "summary": "WinIslands 3.2.5（正式版 / Stable）",
+      "title": "3.2.6",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.2.6",
+      "summary": "WinIslands 3.2.6（正式版 / Stable）",
       "highlights": [
-        "🧊 设置窗口去掉液态玻璃与亚克力模糊，改为不透明纯色底板：深色 #1C1C1E、浅色 #F2F2F7，切换主题时即时同步",
-        "🪟 保留 24 DIP 圆角、1 px 内描边与拖动/缩放行为；其余工具窗口的毛玻璃外观保持不变",
-        "🧩 设置「插件」页移除「创建示例插件」按钮，保留插件市场、插件目录、开发指南与重新扫描入口",
-        "Release 编译 0 错误",
-        "Windows 测试 1097/1097 通过",
-        "独立实例冒烟：设置窗口为纯色不透明，插件页不再显示「创建示例插件」按钮",
-        "🧊 The settings window no longer uses liquid glass or acrylic blur; it is now an opaque solid surface (#1C1C1E in dark mode, #F2F2F7 in light mode) that follows theme switches immediately",
-        "🪟 The 24 DIP corner radius, 1 px inner stroke, dragging and resizing stay unchanged; other tool windows keep their frosted backdrop"
+        "🧊 右键菜单接入液态玻璃：灵动岛与托盘的右键菜单和卡片共用同一套外观模式（关闭 / 通透 / 磨砂），打开时折射背后的桌面，关闭时立刻还原",
+        "🪟 菜单材质单独调校：透明度 ≤ 0.62、模糊 ≥ 0.70、染色跟随主题，再叠一层 30% 主题底色，任意壁纸下菜单文字都够对比度",
+        "🧯 完整回退：Win10 2004 以下、远程会话、抓屏失败时菜单自动回到原来的不透明外观，日志里写明原因",
+        "🎛️ 自定义参数同样作用于菜单，但会被夹到可读范围；灵动岛卡片不受影响",
+        "🌫️ 沿用 beta 通道：默认（通透）质感模糊 0.10，自定义参数旁保留「恢复默认参数」按钮",
+        "dotnet build src/WinIslands/WinIslands.csproj 0 错误（2 个原有 WFO0003 提示）",
+        "Windows 测试 1145/1145 通过（新增 12 个菜单玻璃用例：模板接线、材质夹取、控制器守卫、真实 Popup 冒烟）",
+        "真实 Popup 冒烟：菜单窗口成功排除出屏幕捕获，玻璃图层正常启用；关闭后窗口重新回到捕获"
       ]
     }
   ]
