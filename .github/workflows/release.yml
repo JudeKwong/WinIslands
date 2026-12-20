@@ -366,8 +366,6 @@ jobs:
               echo "::error::Missing release asset: $name"
               exit 1
             fi
-            shasum -a 256 "$name" > "$name.sha256"
-            cat "$name.sha256"
           done
 
       - name: Upload release assets
@@ -382,8 +380,6 @@ jobs:
             "artifacts/WinIslands-$version-for-Windows.exe"
             "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg"
             "artifacts/WinIslands-$version-for-MacOS-Intel.dmg"
-            "artifacts/WinIslands-$version-for-MacOS-Apple-Silicon.dmg.sha256"
-            "artifacts/WinIslands-$version-for-MacOS-Intel.dmg.sha256"
           )
           for asset in "${assets[@]}"; do
             if [ ! -f "$asset" ]; then
@@ -403,8 +399,6 @@ jobs:
           WinIslands-${{ needs.validate.outputs.version }}-for-Windows.exe
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg
           WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg
-          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Apple-Silicon.dmg.sha256
-          WinIslands-${{ needs.validate.outputs.version }}-for-MacOS-Intel.dmg.sha256
           EOF
           while IFS=$'\t' read -r id name; do
             [ -z "$id" ] && continue
