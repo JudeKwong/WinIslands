@@ -147,52 +147,39 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void PageSettings_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not PageManageRow row || string.IsNullOrEmpty(row.SettingsElement)) return;
-        ActivateNamedSetting(row.SettingsElement);
-    }
+        if ((sender as FrameworkElement)?.Tag is not PageManageRow row) return;
 
-    /// <summary>
-    /// 逐个页签切换（未选中页签的内容不在可视树里），找到目标控件后滚动并聚焦。
-    /// 页签在查找前就已经选中，所以不会出现「找到了但没跳过去」。
-    /// </summary>
-    private void ActivateNamedSetting(string name)
-    {
-        for (var i = 0; i < (MainTabs?.Items.Count ?? 0); i++)
+        var fields = BuildPageSettings(row.Key);
+        if (fields.Count == 0) return;
+
+        var dialog = new PageSettingsWindow(_vm, row.Title + "设置", fields, () =>
         {
-            if (MainTabs.Items[i] is not TabItem tab) continue;
-            if (MainTabs.SelectedItem != tab) MainTabs.SelectedItem = tab;
-            UpdateLayout();
-
-            var found = FindByName(tab, name) ?? FindName(name) as FrameworkElement;
-            if (found is null) continue;
-
-            // 设置项可能收在折叠面板里：先展开所有祖先 Expander，再滚动。
-            for (var p = VisualTreeHelper.GetParent(found); p is not null; p = VisualTreeHelper.GetParent(p))
-                if (p is Expander expander) expander.IsExpanded = true;
-
-            UpdateLayout();
-
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
-            {
-                found.BringIntoView();
-                if (found is Control control) control.Focus();
-            }));
-            return;
-        }
-    }
-
-    /// <summary>在某个页签的可视树里按 Name 找控件。</summary>
-    private static FrameworkElement? FindByName(DependencyObject root, string name)
-    {
-        if (root is FrameworkElement element && element.Name == name) return element;
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
+            _vm.Save();
+            RefreshPluginList();
+        })
         {
-            var found = FindByName(VisualTreeHelper.GetChild(root, i), name);
-            if (found is not null) return found;
-        }
-        return null;
+            Owner = this,
+        };
+        dialog.ShowDialog();
     }
+
+    /// <summary>每个内置页面自己的设置字段（绑定到 SettingsViewModel.Working）。</summary>
+    private static List<PageSettingField> BuildPageSettings(string key) => key switch
+    {
+        "Music" => new List<PageSettingField>
+        {
+            new("使用系统音量控制", "Working.UseSystemVolume", true, "关闭时由播放器自己处理音量。"),
+        },
+        "Weather" => new List<PageSettingField>
+        {
+            new("城市（多个用逗号分隔）", "Working.WeatherCitiesText", false,
+                "例如 上海,北京；展开页会按顺序轮换。"),
+            new("显示空气质量", "Working.WeatherAirQualityEnabled", true),
+            new("显示逐小时预报", "Working.WeatherHourlyEnabled", true),
+            new("显示日出日落", "Working.WeatherAstroEnabled", true),
+        },
+        _ => new List<PageSettingField>(),
+    };
 
     // ── 页内切换：已安装 / 市场 ──
 

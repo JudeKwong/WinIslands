@@ -1,3 +1,28 @@
+## WinIslands 3.2.8-beta8（测试版 / Beta）
+### 更新内容
+
+- 🪟 页面管理的「设置…」改为每页独立设置窗口：音乐、天气各自一个对话框（和插件设置窗口同一套样式），不再跳到「通用」页
+- 🎨 天气设置窗口：城市列表、空气质量、逐小时、日出日落四项直接可改；音乐设置窗口：系统音量控制开关
+- 🧊 修复插件设置窗口白边：分层窗口 + 24 圆角裁剪 + 主题底色，四角不再露出白色矩形
+- 🧩 内置页面与插件页面依旧共用同一张页面管理列表，插件页的「设置…」仍打开该插件的设置
+
+### 校验
+
+- dotnet build src/WinIslands/WinIslands.csproj 0 错误
+- Windows 测试 1151/1151 通过
+
+## WinIslands 3.2.8-beta8 (Beta)
+### What's New
+
+- 🪟 Page management "Settings…" now opens a dedicated dialog per page (music, weather), styled like the plugin settings dialog, instead of jumping to the General tab
+- 🎨 Weather dialog: cities, air quality, hourly forecast and sunrise/sunset; music dialog: system volume control
+- 🧊 Fixed the white edge around the plugin settings dialog: layered window, 24-radius clip and a themed surface
+- 🧩 Built-in and plugin pages still share one page-management list; plugin pages keep opening their own settings
+
+### Verification
+
+- Build: 0 errors
+- 1151/1151 Windows tests pass
 ## WinIslands 3.2.8-beta7（测试版 / Beta）
 ### 更新内容
 

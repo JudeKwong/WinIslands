@@ -57,6 +57,10 @@ public partial class PluginConfigWindow : Window
         SubtitleText.Text = manifest.Id;
         BuildFields(schema, dark);
 
+        // 与设置窗口同款圆角：把根边框按 24 圆角裁一次，毛玻璃层不会在四角露出白边。
+        SizeChanged += (_, _) => UpdateClip();
+        Loaded += (_, _) => UpdateClip();
+
         if (_fields.Count == 0)
         {
             SaveButton.Visibility = Visibility.Collapsed;
@@ -292,7 +296,11 @@ public partial class PluginConfigWindow : Window
         var secondary = new SolidColorBrush(dark ? Color.FromRgb(0xB8, 0xB8, 0xC8) : Color.FromRgb(0x5B, 0x5B, 0x68));
         var control = new SolidColorBrush(dark ? Color.FromArgb(0x35, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x18, 0x00, 0x00, 0x00));
         var controlBorder = new SolidColorBrush(dark ? Color.FromArgb(0x45, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x30, 0x00, 0x00, 0x00));
-        RootBorder.Background = null;
+        var surface = new SolidColorBrush(dark ? Color.FromRgb(0x16, 0x17, 0x1E) : Color.FromRgb(0xF6, 0xF6, 0xFA));
+        surface.Freeze();
+        RootBorder.Background = surface;
+        RootBorder.BorderBrush = border;
+        RootBorder.BorderThickness = new Thickness(1);
         GlassSurface.TintBrush = bg;
         GlassSurface.IsDark = dark;
         RootBorder.BorderBrush = border;
@@ -318,6 +326,13 @@ public partial class PluginConfigWindow : Window
                 entry.Combo.BorderBrush = controlBorder;
             }
         }
+    }
+
+    private void UpdateClip()
+    {
+        if (RootBorder.ActualWidth <= 0 || RootBorder.ActualHeight <= 0) return;
+        RootBorder.Clip = new RectangleGeometry(
+            new Rect(0, 0, RootBorder.ActualWidth, RootBorder.ActualHeight), 24, 24);
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
