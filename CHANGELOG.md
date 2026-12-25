@@ -1,3 +1,31 @@
+## WinIslands 3.4.0（正式版）
+### 更新内容
+
+- 🌀 重做灵动岛展开 / 收起动效：宽、高、圆角与内容过渡由同一套阻尼弹簧驱动，中途反向也能按当前速度平滑接续
+- 💧 内容交接按形变进度分批完成：胶囊内容先原位淡出，展开内容随后浮现，并带一段自然的过渡模糊
+- 📐 收起更克制：宽 / 高回弹设了上限，圆角独立成弹簧，收尾精确回到最终尺寸
+- 🪟 修复带推送 / 媒体时展开收尾把宿主窗口回退到最小高度、导致底部内容被裁切的问题
+
+### 校验
+
+- `dotnet build` Debug / Release 0 错误
+- Windows 测试 1163/1163 通过（含新增 12 个动效测试）
+- 展开→收起圆角逐帧诊断通过；5 轮展开 / 收起 + 快速打断 + 减少动态效果回归通过
+
+## WinIslands 3.4.0 (Stable)
+### What's New
+
+- 🌀 Reworked the Dynamic Island expand / collapse motion: width, height, corner radius and content transitions now share one damped-spring system, and a mid-flight reversal continues smoothly from the current velocity
+- 💧 Content now hands over in stages by morph progress: compact content fades in place first, expanded content follows with a brief, natural transition blur
+- 📐 Calmer collapse: width / height overshoot is bounded, the corner radius has its own spring, and the card lands exactly on its final size
+- 🪟 Fixed the host window shrinking back to its minimum height when an expanded card with a notification or media content settled, which clipped the bottom of the card
+
+### Verification
+
+- `dotnet build`: Debug / Release, 0 errors
+- Windows tests: 1163/1163 pass (including 12 new motion tests)
+- Collapse corner-radius frame diagnostics pass; 5 expand / collapse cycles, rapid interruption and Reduce Motion checks pass
+
 ## WinIslands 3.3.0（正式版）
 ### 更新内容
 
