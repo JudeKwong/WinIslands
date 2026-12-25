@@ -339,6 +339,7 @@ public partial class IslandWindow
             _theme.ThemeChanged -= _onThemeChanged;
             _settings.Changed -= _onSettingsChanged;
             SpringTicker.FrameUpdated -= OnSpringFrameUpdated;
+            StopCardSprings(); // 摘除 Wacisland 卡片弹簧，避免关闭/重建窗口后仍被帧循环持有
 
             _collapseTimer.Stop();
             _hoverExpandTimer.Stop();

@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Brush = System.Windows.Media.Brush;
@@ -198,6 +199,9 @@ public partial class IslandWindow
         _currentStoryboard?.Stop();
         _currentStoryboard = null;
         _compactAnimationValid = false;
+        // 动效皮肤切到非 Spring 时，先摘除可能仍在途的卡片弹簧，避免弹簧与 Storyboard 同时写几何/透明度。
+        if (_settings.Current.AnimationStyle != "Spring" && (_cardMorph is not null || _cardAnimating))
+            StopCardSprings();
 
         // 3.1.7：本次请求的凭证。之后所有收尾/迟到回调都必须通过代数校验。
         var ticket = _motion.Begin(expand);
@@ -340,41 +344,111 @@ public partial class IslandWindow
         sb.Begin();
     }
 
-    // ── iOS 真弹簧物理：卡片展开/收起 ──────────────────────────────
+    // ── Wacisland 同源弹簧：卡片展开/收起 ──────────────────────────────
+    //
+    // 参考实现：https://github.com/GEORGEWWWU/Wacisland （MIT）
+    //   src/physics.rs  — 解析解二阶弹簧
+    //   src/island/mod.rs — 宽/高/圆角 k=290、bounce=0.34；morph 弹簧 k×1.05、bounce=0；
+    //                       收起时 soften_undershoot 限制宽/高过冲
+    //   src/island/renderer.rs — morph 驱动的 panel/compact 淡入窗口与过渡模糊 σ
+    // 数学部分在 WacislandMotion.cs（纯逻辑），这里只负责把姿态写回 WPF 卡片。
 
-    /// <summary>确保卡片三个弹簧（宽/高/淡入）已创建并绑定回调。回调只绑定一次，弹簧可反复 Start/Retarget。</summary>
+    /// <summary>创建卡片的一套 Wacisland 弹簧（宽/高/圆角/morph），只创建一次，可反复改目标。</summary>
     private void EnsureCardSprings()
     {
-        if (_cardWSpring is not null) return;
-        _cardWSpring = new IOSSpring();
-        _cardHSpring = new IOSSpring();
-        _cardFadeSpring = new IOSSpring();
-        // Radius is not a separate spring: derive it from the live animated height on
-        // every size tick. This keeps the pill fully rounded throughout collapse/expand.
-        // 宽、高各自写入后只记脏；SpringTicker 在本帧所有弹簧推进完后统一提交一次
-        // FinalizeCardShape，确保裁剪矩形和圆角始终来自同一帧的宽高组合。
-        _cardWSpring.SetCallbacks(v => { Card.Width = v; _cardSizeTickPending = true; }, OnCardSpringSettled);
-        _cardHSpring.SetCallbacks(v => { Card.Height = v; _cardSizeTickPending = true; }, OnCardSpringSettled);
-        _cardFadeSpring.SetCallbacks(v => { ExpandedContent.Opacity = v; PillRow.Opacity = CrossFadeCurves.PillOpacity(v, _expandedFadeIn); ApplyContentParallax(v, _expandedFadeIn); ApplyPillRowParallax(v, _expandedFadeIn); }, OnCardSpringSettled);
+        if (_cardMorph is not null) return;
+        _cardMorph = new IslandCardMorph();
     }
 
+    /// <summary>停止并摘除全部卡片弹簧（减少动态效果 / 窗口收尾时调用）。</summary>
     private void StopCardSprings()
     {
-        _cardWSpring?.Stop();
-        _cardHSpring?.Stop();
-        _cardFadeSpring?.Stop();
-        _cardSizeTickPending = false;
+        if (_cardMorph is not null)
+        {
+            SpringTicker.Remove(_cardMorph.Width);
+            SpringTicker.Remove(_cardMorph.Height);
+            SpringTicker.Remove(_cardMorph.Radius);
+            SpringTicker.Remove(_cardMorph.Morph);
+        }
         _cardAnimating = false;
         _cardSpringCompleted = null;
+        ClearMorphTransitionBlur();
     }
 
-    /// <summary>所有弹簧完成本帧推进后，把宽、高合并成一次裁剪/圆角提交。</summary>
+    /// <summary>把四个弹簧挂入共享帧循环（已挂入的去重；不活跃的会在下一帧由帧循环自动摘除）。</summary>
+    private void ArmCardSprings()
+    {
+        if (_cardMorph is null) return;
+        SpringTicker.Add(_cardMorph.Width);
+        SpringTicker.Add(_cardMorph.Height);
+        SpringTicker.Add(_cardMorph.Radius);
+        SpringTicker.Add(_cardMorph.Morph);
+    }
+
+    /// <summary>所有弹簧完成本帧推进后，把宽、高、圆角、形变内容合并成一次提交（每帧最多一次布局/裁剪写入）。</summary>
     private void OnSpringFrameUpdated()
     {
-        if (!_cardSizeTickPending) return;
-        _cardSizeTickPending = false;
+        if (!_cardAnimating || _cardMorph is null) return;
         if (!IsLoaded || _cardClip is null || Card is null) return;
-        FinalizeCardShape(Card.Width, Card.Height);
+        ApplyCardMorphFrame();
+        if (!_cardMorph.IsActive()) OnCardSpringSettled();
+    }
+
+    /// <summary>把当前弹簧姿态写到卡片：宽高、圆角裁剪、morph 驱动的内容淡入与过渡模糊。</summary>
+    private void ApplyCardMorphFrame()
+    {
+        var m = _cardMorph!;
+        Card.Width = m.DisplayWidth;
+        Card.Height = m.DisplayHeight;
+        FinalizeCardShape(Card.Width, Card.Height, radiusOverride: m.DisplayRadius);
+        ApplyCardMorphContent(m);
+    }
+
+    /// <summary>
+    /// Wacisland 的内容交接：展开内容按 morph 0.50→0.90 淡入，紧凑基础区按
+    /// 1−smoothstep(0.05,0.30) 原位淡出；同一 morph 还驱动过渡模糊 σ。
+    /// 内容不做额外缩放/位移（参考实现的形变不自带内容视差）。
+    /// </summary>
+    private void ApplyCardMorphContent(IslandCardMorph m)
+    {
+        if (ExpandedContent is not null) ExpandedContent.Opacity = m.PanelOpacity;
+        if (PillRow is not null) PillRow.Opacity = m.CompactOpacity;
+        ApplyMorphTransitionBlur(m.BlurSigma(!PerformanceProfile.PreferReducedEffects));
+    }
+
+    /// <summary>
+    /// Wacisland transition_blur_sigma 的 WPF 实现：仅在形变途中把 ContentGrid 整体
+    /// 过一遍高斯模糊（σ 由 morph 决定，两端自然归零 → 自动移除 Effect，静止态零开销）。
+    /// 远程桌面 / 低端 GPU / 省电时由 PerformanceProfile 关闭（对应参考实现的 performance_mode）。
+    /// </summary>
+    private void ApplyMorphTransitionBlur(double sigma)
+    {
+        if (ContentGrid is null) return;
+        if (sigma > 0.0)
+        {
+            if (ContentGrid.Effect is not BlurEffect blur)
+            {
+                blur = new BlurEffect { KernelType = KernelType.Gaussian, RenderingBias = RenderingBias.Performance };
+                ContentGrid.Effect = blur;
+            }
+            if (Math.Abs(blur.Radius - sigma) > 0.01) blur.Radius = sigma;
+        }
+        else if (ContentGrid.Effect is BlurEffect)
+        {
+            ContentGrid.Effect = null;
+        }
+    }
+
+    private void ClearMorphTransitionBlur()
+    {
+        if (ContentGrid?.Effect is BlurEffect) ContentGrid.Effect = null;
+    }
+
+    /// <summary>当前（静止态）圆角；优先取卡片上已生效的圆角，缺失时按高度推导。</summary>
+    private double CurrentCardRadius(double fallbackHeight)
+    {
+        var r = Card.CornerRadius.TopLeft;
+        return double.IsFinite(r) && r > 0.0 ? r : ComputeRuntimeRadius(fallbackHeight);
     }
 
     /// <summary>
@@ -407,78 +481,66 @@ public partial class IslandWindow
     private double _lastCollapseTargetH;
 
     /// <summary>
-    /// iOS 真弹簧展开/收起（默认 Spring 动效）：
-    /// 尺寸用欠阻尼/近临界弹簧（展开 ζ=0.86 轻微 Q 弹、收起 ζ=0.97 无回弹，响应 0.66s/0.56s 慢而自然），
-    /// 透明度用临界阻尼弹簧，且与尺寸共用同一帧循环——内容随卡片生长/收拢自然浮现/隐去，
-    /// 文字不再"额外弹出"。动画可中途打断：以当前值+速度连续改目标（iOS 打断语义）。
+    /// Wacisland 展开/收起（默认 Spring 动效）：
+    ///   • 宽、高、圆角三个弹簧共用刚度 k=290、回弹 bounce=0.34（可通过设置里的动画时长按 k/s² 缩放）；
+    ///   • 形变进度 morph 用 k×1.05 的临界阻尼弹簧，驱动展开内容淡入 / 紧凑区淡出 / 过渡模糊；
+    ///   • 展开与收起使用同一组参数（参考实现如此），收起时对宽/高的过冲做 soften_undershoot 柔化；
+    ///   • 中途反向只改目标，值与速度连续（可无缝打断）。
     /// </summary>
     private void AnimateCardSpring(double width, double height, bool expand,
         double fromWidth, double fromHeight, IslandMotionTicket ticket, Action? onCompleted)
     {
         BeginAnimationSurface();
         EnsureCardSprings();
+        var m = _cardMorph!;
 
-        // 用户时长调节：默认 700ms 保持参考实现的原始节奏；低功耗模式整体加快。
-        var durScale = _animDurScale;
-        var lm = _animLowPowerMp;
-        // 打开动画对齐参考实现：宽度 k=330/ζ=0.70、高度 k=290/ζ=0.74（欠阻尼，末段轻微过冲后回落），
-        // 收起 k=620/ζ=1.0（临界阻尼，干净收回）。二阶弹簧 ω0=√k，response=2π/ω0。
-        var widthZeta = expand ? OpenWidthZeta : CloseZeta;
-        var widthResponse = (expand ? ResponseFromStiffness(OpenWidthStiffness) : ResponseFromStiffness(CloseStiffness)) * durScale * lm;
-        var heightZeta = expand ? OpenHeightZeta : CloseZeta;
-        var heightResponse = (expand ? ResponseFromStiffness(OpenHeightStiffness) : ResponseFromStiffness(CloseStiffness)) * durScale * lm;
-        var fadeResponse = Math.Min(widthResponse, heightResponse);
+        // 用户时长调节：默认 700ms ↔ 时间倍率 1 ↔ 与 Wacisland 默认刚度 290 完全一致；低功耗整体加快。
+        m.SetTuning(WacislandMotion.TimeScaledStiffness(WacislandMotion.Stiffness, _animDurScale * _animLowPowerMp));
 
-        // 清除可能残留的独立缩放/位移动画与交错状态，让内容只随卡片动
+        // 清除可能残留的独立缩放/位移动画与交错状态：Wacisland 形变不做内容缩放/视差，只按 morph 淡入。
         ExpandedScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         ExpandedScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         ExpandedTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         ExpandedScale.ScaleX = ExpandedScale.ScaleY = 1;
         ExpandedTranslate.Y = 0;
+        if (PillRowScale is not null)
+        {
+            PillRowScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            PillRowScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            PillRowScale.ScaleX = PillRowScale.ScaleY = 1;
+        }
+        if (PillRowTranslate is not null)
+        {
+            PillRowTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            PillRowTranslate.Y = 0;
+        }
         ApplyCascadeState(1, 0);
         ExpandedContent.BeginAnimation(UIElement.OpacityProperty, null);
         PillRow.BeginAnimation(UIElement.OpacityProperty, null);
+        Card.BeginAnimation(FrameworkElement.WidthProperty, null);
+        Card.BeginAnimation(FrameworkElement.HeightProperty, null);
         ExpandedContent.Visibility = Visibility.Visible;
         PillRow.Visibility = Visibility.Visible;
         // 动画期间固定展开内容宽度，避免逐帧重排（60fps 保持布局稳定）
         ExpandedContent.Width = Math.Max(120, (expand ? ExpandedWidth : Math.Max(Card.ActualWidth, width)) - 20 - ExpandedContentExtraHorizontalMargin);
 
-        _expandedFadeIn = expand; // 2.0.9：记录淡入方向，交叉淡入曲线据此解耦胶囊行与内容
-        var fadeTo = expand ? 1.0 : 0.0;
-        var wasAnimating = _cardAnimating; // 记录进入前的动画状态，用于打断判断
+        // 未在运动中的弹簧从当前真实几何起步（静态时 ApplySize 可能直接写过尺寸）；
+        // 仍在运动的弹簧保持 value/velocity，只换目标（打断语义，与参考实现一致）。
+        if (!m.Width.IsActive(m.Width.Tolerance)) m.Width.SnapTo(fromWidth);
+        if (!m.Height.IsActive(m.Height.Tolerance)) m.Height.SnapTo(fromHeight);
+        if (!m.Radius.IsActive(m.Radius.Tolerance)) m.Radius.SnapTo(CurrentCardRadius(fromHeight));
+        var morphTarget = expand ? 1.0 : 0.0;
+        if (!m.Morph.IsActive(m.Morph.Tolerance) && Math.Abs(m.Morph.Target - morphTarget) > 0.0001)
+            m.Morph.SnapTo(m.Morph.Target); // 从静止态出发：起点就是上一稳态（紧凑 0 / 展开 1）
+
         _cardAnimating = true;
         _cardTargetW = width;
         _cardTargetH = height;
-        _cardSpringCompleted = onCompleted; // 收尾时统一回调（支持打断重定向后仍生效）
+        _cardSpringCompleted = onCompleted;
 
-        // iOS 分层弹簧（2.0.7）：圆角弹簧比尺寸快约 18%——"形状先导、尺寸跟随"，形变观感更接近 iOS 灵动岛液态形变；
-        // 透明度：展开内容稍快浮现、收起内容先淡出再收拢（与尺寸共用帧循环，文字不额外弹出）。
-
-        if (wasAnimating && _cardWSpring!.IsActive && _cardHSpring!.IsActive)
-        {
-            // 打断重定向（如展开一半点收起）：先重设弹簧参数再改目标——
-            // 展开（欠阻尼、Q弹）与收起（近临界、收尾柔和）的手感参数不同，
-            // 只 Retarget 会沿用旧方向参数导致方向切换后过冲/发僵（2.1.5 修复）。
-            // Retarget 本身保留当前值+速度，改参数后速度依然连续，完整 iOS 打断语义。
-            _cardWSpring.Configure(widthZeta, widthResponse);
-            _cardHSpring.Configure(heightZeta, heightResponse);
-            _cardFadeSpring!.Configure(1.0, CrossFadeCurves.FadeResponse(fadeResponse, expand));
-            _cardWSpring.Retarget(width);
-            _cardHSpring.Retarget(height);
-            _cardFadeSpring!.Retarget(fadeTo);
-            return;
-        }
-
-        // 全新开始：一次写到位，避免首帧闪烁
-        ExpandedContent.Opacity = expand ? 0 : 1;
-        PillRow.Opacity = expand ? 1 : 0;
-        var fadeFrom = ExpandedContent.Opacity;
-        _cardWSpring!.Configure(widthZeta, widthResponse);
-        _cardWSpring.Start(fromWidth, width);
-        _cardHSpring!.Configure(heightZeta, heightResponse);
-        _cardHSpring.Start(fromHeight, height);
-        _cardFadeSpring!.Configure(1.0, CrossFadeCurves.FadeResponse(fadeResponse, expand)); // 临界阻尼：展开内容略滞后形变浮现（形状先导、内容跟随），收起先淡出再收拢；无回弹
-        _cardFadeSpring.Start(fadeFrom, fadeTo);
+        m.SetTargets(width, height, ComputeRuntimeRadius(height), morphTarget);
+        ApplyCardMorphFrame(); // 首帧前先写入当前姿态（值仍是 from*），避免旧透明度/尺寸残留一帧
+        ArmCardSprings();
     }
 
     /// <summary>统一恢复紧凑态布局：快速展开/收回后避免尺寸、层级或宽度残留导致胶囊显示不全。</summary>
@@ -521,20 +583,21 @@ public partial class IslandWindow
     /// <summary>卡片三个弹簧全部收敛后的统一收尾（与旧 Storyboard 路径一致的最终状态）。</summary>
     private void OnCardSpringSettled()
     {
-        if (!_cardAnimating) return;
+        if (!_cardAnimating || _cardMorph is null) return;
         // 3.1.7：旧请求的迟到收尾直接丢弃，绝不把旧目标几何写回卡片。
-        if (!_motion.IsCurrent(_cardTicket)) return;
-        if (_cardWSpring?.IsActive == true || _cardHSpring?.IsActive == true || _cardFadeSpring?.IsActive == true)
-            return; // 还有弹簧在收敛，等最后一个结束再收尾
+        // 紧凑尺寸调整不持有展开/收起凭证（_motion 不在途），因此只在有请求在途时校验代数。
+        if (_motion.InFlight && !_motion.IsCurrent(_cardTicket)) return;
+        if (_cardMorph.IsActive()) return; // 还有弹簧在收敛，等最后一个结束再收尾
         try
         {
             _cardAnimating = false;
-            _cardSizeTickPending = false;
-            _motion.TrySettle(_cardTicket);
+            if (_motion.InFlight) _motion.TrySettle(_cardTicket);
             Card.BeginAnimation(FrameworkElement.WidthProperty, null);
             Card.BeginAnimation(FrameworkElement.HeightProperty, null);
-            // 收尾前先把宿主窗口扩到最终卡片宽度，避免窗口尺寸落后导致左右裁边。
-            EnsureWindowSizeFits(_cardTargetW);
+            // 收尾前先把宿主窗口扩到最终卡片宽/高，避免窗口尺寸落后导致裁边。
+            // 展开态必须带上目标高度：带推送/媒体时展开内容会高于统一最小高度 215，
+            // 若只传宽度会被回退到最小高度，把底部内容裁掉。
+            EnsureWindowSizeFits(_cardTargetW, _vm.IsExpanded ? _cardTargetH * FontScale : null);
             Card.Width = _cardTargetW;
             Card.Height = _cardTargetH;
             _lastAppliedCardRadius = double.NaN;
@@ -543,6 +606,7 @@ public partial class IslandWindow
             FinalizeCardShape(_cardTargetW, _cardTargetH, force: true);
             ArmShapeGuard();
             ResetContentParallax(); // 收尾：圆角裁剪与最终尺寸精确对齐
+            ClearMorphTransitionBlur();
             if (_vm.IsExpanded)
             {
                 PillRow.Visibility = Visibility.Collapsed;
@@ -589,43 +653,36 @@ public partial class IslandWindow
         catch { /* 窗口已关闭时忽略 */ }
     }
 
-    /// <summary>紧凑尺寸变化（无展开时）：真实弹簧平滑调整卡片宽高，避免内容变化时"跳变"。</summary>
+    /// <summary>
+    /// 紧凑尺寸变化（切歌 / 组件增删 / 推送到达）：继续用同一组 Wacisland 弹簧调整宽高，
+    /// 圆角弹簧跟随新的高度目标；若已有展开/收起在途，只改几何目标并保留速度与 morph 目标。
+    /// </summary>
     private void AnimateCompactSizeSpring(double targetWidth, double targetHeight)
     {
-        if (_cardAnimating)
-        {
-            // 已有卡片动画（展开/收起/尺寸调整）进行中：先按紧凑方向重设弹簧参数
-            // （近临界、更快的收尾手感），再连续改目标——避免打断后沿用展开的
-            // 欠阻尼参数产生不必要的过冲（2.1.5）。
-            var durScale2 = _animDurScale;
-            var lm2 = _animLowPowerMp;
-            var resp2 = CrossFadeCurves.CompactShapeResponseSec * durScale2 * lm2;
-            if (_cardWSpring?.IsActive == true) { _cardWSpring.Configure(0.96, resp2); _cardWSpring.Retarget(targetWidth); }
-            if (_cardHSpring?.IsActive == true) { _cardHSpring.Configure(0.96, resp2); _cardHSpring.Retarget(targetHeight); }
-            _cardTargetW = targetWidth;
-            _cardTargetH = targetHeight;
-            return;
-        }
-        if (ToleranceMath.NearWithin(Card.ActualWidth, targetWidth, 0.5)
-            && ToleranceMath.NearWithin(Card.ActualHeight, targetHeight, 0.5))
-        {
-            Card.Width = targetWidth;
-            Card.Height = targetHeight;
-            return;
-        }
-
         BeginAnimationSurface();
         EnsureCardSprings();
+        var m = _cardMorph!;
+        m.SetTuning(WacislandMotion.TimeScaledStiffness(WacislandMotion.Stiffness, _animDurScale * _animLowPowerMp));
+
+        var wasAnimating = _cardAnimating;
+        if (!wasAnimating)
+        {
+            // 静态时 ApplySize 可能直接写过尺寸：从当前真实几何（而非弹簧旧值）起步。
+            var fromWidth = ResolveAnimationFrom(Card.ActualWidth, Card.Width, targetWidth);
+            var fromHeight = ResolveAnimationFrom(Card.ActualHeight, Card.Height, targetHeight);
+            m.Width.SnapTo(fromWidth);
+            m.Height.SnapTo(fromHeight);
+            m.Radius.SnapTo(CurrentCardRadius(fromHeight));
+            m.Morph.SnapTo(m.Morph.Target); // 静止态 morph：紧凑 0（或已展开 1）
+        }
+
         _cardAnimating = true;
         _cardTargetW = targetWidth;
         _cardTargetH = targetHeight;
-        var durScale = _animDurScale;
-        var lm = _animLowPowerMp;
-        var response = CrossFadeCurves.CompactShapeResponseSec * durScale * lm; // 紧凑尺寸调整略放慢，贴合自然手感
-        _cardWSpring!.Configure(0.96, response);
-        _cardWSpring.Start(ResolveAnimationFrom(Card.ActualWidth, Card.Width, targetWidth), targetWidth);
-        _cardHSpring!.Configure(0.96, response);
-        _cardHSpring.Start(ResolveAnimationFrom(Card.ActualHeight, Card.Height, targetHeight), targetHeight);
+        // 展开/收起在途时保持它的 morph 目标；纯紧凑调整时 morph 固定为 0。
+        m.SetTargets(targetWidth, targetHeight, ComputeRuntimeRadius(targetHeight),
+            wasAnimating ? m.Morph.Target : 0.0);
+        ArmCardSprings();
     }
 
     // ── iOS 真弹簧物理：窗口位置 / 推送卡片 ─────────────────────────

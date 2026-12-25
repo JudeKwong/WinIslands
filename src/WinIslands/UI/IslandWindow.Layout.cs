@@ -209,15 +209,21 @@ public partial class IslandWindow
         return true;
     }
 
-    /// <summary>重建圆角裁剪 RectangleGeometry 并强制重绘卡片/玻璃层，让动画收尾后圆角干净利落。</summary>
-    private void FinalizeCardShape(double? preferredWidth = null, double? preferredHeight = null, bool force = false)
+    /// <summary>
+    /// 重建圆角裁剪 RectangleGeometry 并强制重绘卡片/玻璃层，让动画收尾后圆角干净利落。
+    /// <paramref name="radiusOverride"/> 用于 Wacisland 展开动画：圆角由独立弹簧驱动
+    /// （每帧传入弹簧值，按 [4, min(w,h)/2] 钳制）；静止/收尾时不传，按高度推导。
+    /// </summary>
+    private void FinalizeCardShape(double? preferredWidth = null, double? preferredHeight = null, bool force = false, double? radiusOverride = null)
     {
         if (_cardClip is null || Card is null) return;
         try
         {
             var w = ResolveCardClipLength(preferredWidth ?? Card.Width, Card.ActualWidth);
             var h = ResolveCardClipLength(preferredHeight ?? Card.Height, Card.ActualHeight);
-            var r = ComputeRuntimeRadius(h);
+            var r = radiusOverride.HasValue
+                ? WacislandMotion.ClampRadius(radiusOverride.Value, w, h)
+                : ComputeRuntimeRadius(h);
             var rounded = new CornerRadius(r);
             var rectChanged = force
                 || Math.Abs(_cardClip.Rect.Width - w) >= 0.001
@@ -339,7 +345,10 @@ public partial class IslandWindow
             var width = Card.ActualWidth > 1 ? Card.ActualWidth : Math.Max(0, Card.Width);
             var height = Card.ActualHeight > 1 ? Card.ActualHeight : Math.Max(0, Card.Height);
             var radiusHeight = double.IsFinite(height) && height > 0 ? height : Card.Height;
-            var expectedRadius = ComputeRuntimeRadius(radiusHeight);
+            // 动画中圆角由 Wacisland 圆角弹簧驱动（独立于高度），静止/收尾后才回到高度推导值。
+            var expectedRadius = _cardAnimating && _cardMorph is not null
+                ? _cardMorph.DisplayRadius
+                : ComputeRuntimeRadius(radiusHeight);
             var clip = Card.Clip as RectangleGeometry;
             var cardRadius = Card.CornerRadius.TopLeft;
             var expandTintRadius = ExpandTintLayer?.CornerRadius.TopLeft ?? double.NaN;
@@ -365,6 +374,7 @@ public partial class IslandWindow
             var detail =
                 $"expanded={_vm.IsExpanded}, card={Card.Width:0.###}x{Card.Height:0.###}, " +
                 $"actual={Card.ActualWidth:0.###}x{Card.ActualHeight:0.###}, " +
+                $"window={ActualWidth:0.###}x{ActualHeight:0.###}, " +
                 $"radius={cardRadius:0.###}, expandTint={expandTintRadius:0.###}, clipRadius={clipRadius:0.###}, " +
                 $"expected={expectedRadius:0.###}, radiusOk={radiusOk}, fitsWindow={fitsWindow}, " +
                 $"offset={offsetX:0.###},{offsetY:0.###}, animating={_cardAnimating}";
@@ -419,6 +429,27 @@ public partial class IslandWindow
     /// Full diagnostic snapshot: renders the host window, verifies corner transparency,
     /// and checks that all three radius consumers match the current card height.
     /// </summary>
+    /// <summary>诊断：把 Root 当前画面保存为 PNG（不强制布局，用于形变途中帧检查）。</summary>
+    internal void SaveMorphFrameSnapshot(string path)
+    {
+        try
+        {
+            var winW = Math.Max(1, (int)Math.Ceiling(Root.ActualWidth > 0 ? Root.ActualWidth : ActualWidth));
+            var winH = Math.Max(1, (int)Math.Ceiling(Root.ActualHeight > 0 ? Root.ActualHeight : ActualHeight));
+            var bitmap = new RenderTargetBitmap(winW, winH, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(Root);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using var stream = File.Create(path);
+            encoder.Save(stream);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("SaveMorphFrameSnapshot failed", ex);
+        }
+    }
+
     internal CardDiagnosticResult CaptureCardDiagnostic(string path, string stage)
     {
         try
@@ -521,8 +552,13 @@ public partial class IslandWindow
             && ToleranceMath.NearWithin(targetWidth, _compactAnimationWidth, 0.5)
             && ToleranceMath.NearWithin(targetHeight, _compactAnimationHeight, 0.5))
             return;
+        // Wacisland 弹簧在途：同一目标重复到达时无需重复改目标/重挂弹簧。
+        if (_cardAnimating && !_vm.IsExpanded
+            && ToleranceMath.NearWithin(targetWidth, _cardTargetW, 0.5)
+            && ToleranceMath.NearWithin(targetHeight, _cardTargetH, 0.5))
+            return;
 
-        if (_currentStoryboard is null
+        if (_currentStoryboard is null && !_cardAnimating
             && ToleranceMath.NearWithin(Card.ActualWidth, targetWidth, 0.5)
             && ToleranceMath.NearWithin(Card.ActualHeight, targetHeight, 0.5))
         {

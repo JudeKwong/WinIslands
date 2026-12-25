@@ -35,3 +35,4 @@ WinIslands 应用本体为 **MIT License**（见 [LICENSE](LICENSE)）。
 | 岛仔 Daozai（Renly1994/xiaotang-daozai） | 岛体布局、纯黑配色、字体层级、页标题、圆形徽标、页码豆与组件视觉语言；WPF 端按其设计常量重新设计 | MIT |
 | LiquidMusic（JudeKwong） | 歌词滚动 ease-out cubic tween、逐行焦点缩放/透明度、半透明底与柔和投影的视觉语言；WPF 端按相同参数重新设计 | 同作者项目，随本仓库分发 |
 | Atrium Desktop（wynter-yaxley/atrium-desktop） | 液态玻璃（Liquid Glass）材质：`glass.hlsl` 的折射/色散/染色/高光数学、`GlassParams` 参数模型、连续圆角（corner profile）、`GlassPreview.cs` 的 CPU 逐像素实现与 Liquid/Frosted 预设数值；WPF 端移植为 `src/WinIslands/Glass/`，逐像素数学保持一致，去掉了 Dock 波峰/尾巴/熔化多形状分支 | MIT |
+| Wacisland（GEORGEWWWU/Wacisland） | 灵动岛展开/收起动效：`src/physics.rs` 的解析解弹簧、`k=290 / bounce=0.34` 的宽高圆角同源弹簧、`k×1.05` 临界阻尼 morph 弹簧、收起 `soften_undershoot`、morph 淡入窗口与过渡模糊 σ；WPF 端重写为 `UI/WacislandMotion.cs`（`WacislandSpring` / `WacislandMotion` / `IslandCardMorph`），数学与曲线参数保持一致。许可证副本见 [`licenses/Wacisland-LICENSE.txt`](licenses/Wacisland-LICENSE.txt) | MIT |

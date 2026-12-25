@@ -43,14 +43,8 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
     /// </summary>
     private const double ReferenceExpandedWidth = 496.0;
     private const double ReferenceExpandedHeight = 215.0;
-    // 打开/收起动画参数（对齐参考实现的二阶弹簧：ω0=√k、response=2π/ω0）。
-    private const double OpenWidthStiffness = 330.0;
-    private const double OpenWidthZeta = 0.70;
-    private const double OpenHeightStiffness = 290.0;
-    private const double OpenHeightZeta = 0.74;
-    private const double CloseStiffness = 620.0;
-    private const double CloseZeta = 1.0;
-    private static double ResponseFromStiffness(double stiffness) => 2.0 * Math.PI / Math.Sqrt(stiffness);
+    // 打开/收起动画参数（Wacisland 同源弹簧：k=290、bounce=0.34，morph 弹簧 k×1.05/临界阻尼）
+    // 统一在 WacislandMotion 中定义，由 IslandWindow.Animation.cs 驱动。
     /// <summary>展开内容在 ContentGrid 基础留白外额外增加的左右间距。</summary>
     private const double ExpandedContentExtraHorizontalMargin = 8.0;
     // 通知条与轻提示尺寸常量。
@@ -265,16 +259,14 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
     private bool _compactAnimationValid;
     private double _compactAnimationWidth;
     private double _compactAnimationHeight;
-    // ── iOS 真弹簧物理动画（2.0.5）：卡片尺寸 / 展开淡入 / 窗口位置 / 推送卡片 ──
-    private IOSSpring? _cardWSpring;      // 卡片宽度弹簧
-    private IOSSpring? _cardHSpring;      // 卡片高度弹簧
-    private IOSSpring? _cardFadeSpring;   // 展开↔收起内容交叉淡入弹簧（与尺寸同步，文字不"额外弹出"）
+    // ── 卡片展开/收起物理动画 ──────────────────────────────────────
+    // 宽/高/圆角/morph 改用 Wacisland（GEORGEWWWU/Wacisland）同源弹簧：同刚度同回弹、
+    // 可打断、按 morph 进度做内容淡入与过渡模糊。窗口位置 / 推送卡片仍用 IOSSpring。
+    private IslandCardMorph? _cardMorph;
     private bool _cardAnimating;          // 卡片弹簧进行中（声波 / 取色渲染让路）
-    private bool _cardSizeTickPending;    // 本帧已有尺寸变化，待宽高都推进后统一提交裁剪
     private double _cardTargetW;
     private double _cardTargetH;
     private Action? _cardSpringCompleted; // 卡片弹簧收敛后的完成回调（兼容旧 Storyboard 语义）
-    private bool _expandedFadeIn = true;   // 2.0.9：当前淡入方向（true=展开，false=收起），供胶囊行交叉淡入曲线使用
     // 展开目标高度：音乐页固定为参考高度，其他页按内容测量；保留缓存/脏标记，
     // 避免展开动画期间反复布局。内容变化置脏，下一次展开或切换页面时重新测量。
     private double _expandedTargetHeight = double.NaN;
@@ -517,5 +509,3 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
 
 
 }
-
-

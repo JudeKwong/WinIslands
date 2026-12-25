@@ -348,13 +348,17 @@ public static class SpringTicker
 {
     private static readonly List<IOSSpring> _active = new();
     private static readonly HashSet<IOSSpring> _seen = new(); // 2.2.10：去重索引（O(1) 判重），与 _active 同生命周期，避免 List.Contains 线性扫描
+    // Wacisland 同源弹簧（3.3.0+）：展开/收起卡片的宽、高、圆角、morph 与 IOSSpring 共用同一个
+    // CompositionTarget.Rendering 钩子和帧节拍，空闲时一并摘钩。
+    private static readonly List<WacislandSpring> _wacActive = new();
+    private static readonly HashSet<WacislandSpring> _wacSeen = new();
     private static readonly Stopwatch _clock = Stopwatch.StartNew();
     private static readonly FrameClock _frameClock = new();  // 2.2.7：帧节拍状态机（平滑/降频/挂起重同步）
     private static bool _hooked;
     /// <summary>低功耗模式：将弹簧动画帧率上限降至 60 FPS（App 在设置变化时更新）。</summary>
     public static bool CapAt60Fps;
 
-    public static int ActiveCount => _active.Count;
+    public static int ActiveCount => _active.Count + _wacActive.Count;
 
     /// <summary>所有活跃弹簧完成本帧推进后触发一次；用于把同一帧内的多个尺寸更新合并成一次布局/裁剪提交。</summary>
     internal static event Action? FrameUpdated;
@@ -374,7 +378,30 @@ public static class SpringTicker
     {
         _active.Remove(spring);
         _seen.Remove(spring); // 2.2.10：索引同步移除，避免残留孤儿记录
-        if (_active.Count == 0 && _hooked)
+        if (_active.Count == 0 && _wacActive.Count == 0 && _hooked)
+        {
+            CompositionTarget.Rendering -= OnRendering;
+            _hooked = false;
+        }
+    }
+
+    /// <summary>把一枚 Wacisland 弹簧挂入共享帧循环（去重；收敛后由 OnRendering 自动摘除）。</summary>
+    internal static void Add(WacislandSpring spring)
+    {
+        if (!_hooked)
+        {
+            _frameClock.ResetBaseline(CurrentSeconds());
+            CompositionTarget.Rendering += OnRendering;
+            _hooked = true;
+        }
+        if (_wacSeen.Add(spring)) _wacActive.Add(spring);
+    }
+
+    internal static void Remove(WacislandSpring spring)
+    {
+        _wacActive.Remove(spring);
+        _wacSeen.Remove(spring);
+        if (_active.Count == 0 && _wacActive.Count == 0 && _hooked)
         {
             CompositionTarget.Rendering -= OnRendering;
             _hooked = false;
@@ -389,6 +416,12 @@ public static class SpringTicker
     {
         var all = _active.ToArray();
         foreach (var s in all) s.Complete();
+        var wac = _wacActive.ToArray();
+        foreach (var s in wac)
+        {
+            s.SnapToTarget();
+            Remove(s);
+        }
     }
 
     /// <summary>
@@ -399,7 +432,7 @@ public static class SpringTicker
 
     private static void OnRendering(object? sender, EventArgs e)
     {
-        if (_active.Count == 0) return;
+        if (_active.Count == 0 && _wacActive.Count == 0) return;
         // 2.2.7：帧间隔状态机收敛到 FrameClock（EWMA 平滑 / 低功耗 60FPS 降频 / 挂起巨帧自动重同步）
         var dt = _frameClock.Step(CurrentSeconds(), CapAt60Fps);
         if (dt <= 0) return; // 低功耗降频跳过本帧
@@ -408,7 +441,14 @@ public static class SpringTicker
         for (var i = _active.Count - 1; i >= 0; i--)
             _active[i].Tick(dt);
 
+        // Wacisland 弹簧：解析解步进，返回 false 表示已吸附目标，可以摘除。
+        for (var i = _wacActive.Count - 1; i >= 0; i--)
+        {
+            if (i >= _wacActive.Count) continue;
+            var spring = _wacActive[i];
+            if (!spring.Update(dt, spring.Tolerance)) Remove(spring);
+        }
+
         try { FrameUpdated?.Invoke(); } catch { /* 调用方自行兜底，单帧异常不影响弹簧引擎 */ }
     }
 }
-

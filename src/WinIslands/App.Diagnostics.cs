@@ -350,8 +350,9 @@ public partial class App : Application
     }
     /// <summary>
     /// Collapse-frame regression diagnostic: samples every 16 ms for 1.5 s, covering the
-    /// full spring plus the 1.2 s compact-restore window. Any frame whose three radius
-    /// consumers disagree with the live card height fails the run.
+    /// full spring plus the 1.2 s compact-restore window. During the Wacisland morph the
+    /// expected radius is the radius-spring pose (clamped to the card); at rest it is the
+    /// height-derived value. Any frame whose three radius consumers disagree fails the run.
     /// </summary>
     private async Task CaptureCollapseFramesAsync(string rawDir)
     {
@@ -392,6 +393,8 @@ public partial class App : Application
             var expanded = window.CaptureCardShapeProbe();
             AppLogger.Info($"Collapse probe [expanded]: {expanded.Detail}");
             Record(0, expanded);
+            var snapshotAt = new List<double> { 80, 160, 240, 320, 480, 720 };
+            window.SaveMorphFrameSnapshot(Path.Combine(dir, "morph-0000-expanded.png"));
 
             _vm.IsExpanded = false;
             var start = DateTime.UtcNow;
@@ -404,6 +407,11 @@ public partial class App : Application
                 var probe = window.CaptureCardShapeProbe();
                 frame++;
                 Record(elapsed, probe);
+                if (snapshotAt.Count > 0 && elapsed >= snapshotAt[0])
+                {
+                    snapshotAt.RemoveAt(0);
+                    window.SaveMorphFrameSnapshot(Path.Combine(dir, $"morph-{elapsed:0000}ms.png"));
+                }
                 if (elapsed >= nextLogMs)
                 {
                     AppLogger.Info($"Collapse probe [{elapsed:0} ms #{frame}]: {probe.Detail}");
@@ -430,7 +438,7 @@ public partial class App : Application
             foreach (var failure in failures.Take(40))
                 AppLogger.Error("Collapse-frame FAIL: " + failure);
             AppLogger.Info(passed
-                ? "Collapse-frame diagnostic PASSED: every sampled frame kept a height-derived radius for 1.5 s."
+                ? "Collapse-frame diagnostic PASSED: every sampled frame kept the radius-spring pose (height-derived at rest) for 1.5 s."
                 : $"Collapse-frame diagnostic FAILED: {failures.Count} issue(s).");
             Shutdown(passed ? 0 : 1);
         }
