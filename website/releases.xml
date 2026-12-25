@@ -6,14 +6,14 @@
     <atom:link href="https://winislands.judekwong.com/releases.xml" rel="self" type="application/rss+xml" />
     <description>WinIslands 正式版更新说明，与 GitHub Releases 同步。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 20 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
-      <title>WinIslands 3.3.0 — 3.3.0</title>
-      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.3.0</link>
-      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.3.0</guid>
-      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
+      <title>WinIslands 3.4.0 — 3.4.0</title>
+      <link>https://github.com/JudeKwong/WinIslands/releases/tag/v3.4.0</link>
+      <guid isPermaLink="true">https://github.com/JudeKwong/WinIslands/releases/tag/v3.4.0</guid>
+      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
       <category>stable</category>
-      <description>WinIslands 3.3.0（正式版） 🎨 删除「主题预设」下拉：不再让用户面对 20 套参数，外观只保留模式选择 🏷️ 主题选项只留下真正需要的文字：「跟随系统」「浅色模式」「深色模式」 🎨 Removed the theme-preset dropdown (20 parameterised presets) 🏷️ The theme dropdown now lists only System / Light mode / Dark mode</description>
+      <description>WinIslands 3.4.0（正式版） 🌀 重做灵动岛展开 / 收起动效：宽、高、圆角与内容过渡由同一套阻尼弹簧驱动，中途反向也能按当前速度平滑接续 💧 内容交接按形变进度分批完成：胶囊内容先原位淡出，展开内容随后浮现，并带一段自然的过渡模糊 📐 收起更克制：宽 / 高回弹设了上限，圆角独立成弹簧，收尾精确回到最终尺寸 🪟 修复带推送 / 媒体时展开收尾把宿主窗口回退到最小高度、导致底部内容被裁切的问题 dotnet build Debug / Release 0 错误 Windows 测试 1163/1163 通过（含新增 12 个动效测试） 展开→收起圆角逐帧诊断通过；5 轮展开 / 收起 + 快速打断 + 减少动态效果回归通过 🌀 Reworked the Dynamic Island expand / collapse motion: width, height, corner radius and content transitions now share one damped-spring system, and a mid-flight reversal continues smoothly from the current velocity</description>
     </item>
   </channel>
 </rss>
