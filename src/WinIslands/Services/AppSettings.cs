@@ -82,7 +82,7 @@ public sealed class IslandPairedDevice
 /// <summary>Persisted user configuration. JSON at %APPDATA%\WinIslands\settings.json.</summary>
 public sealed class AppSettings
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 12;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -237,6 +237,36 @@ public sealed class AppSettings
     public bool MiniPlayerEnabled { get; set; } = false;
     public double? MiniPlayerLeft { get; set; } = null; // null = 尚未拖动过，使用自动定位
     public double? MiniPlayerTop { get; set; } = null;
+
+    // ── Dock（macOS 风格底部程序坞，交互参考 MacDock，MIT）──
+    public bool DockEnabled { get; set; } = false;                      // 底部程序坞总开关（默认关闭）
+    public bool DockAutoHide { get; set; } = false;                     // 自动隐藏：默认关闭（Dock 常驻显示）；开启后鼠标靠近屏幕底边再滑出
+    public bool DockReserveSpace { get; set; } = true;                  // 保证应用窗口不被 Dock 覆盖：只为 Dock 实际显示的条带预留底部工作区
+    public bool DockShowRunningApps { get; set; } = true;               // 未固定的运行中程序也显示在 Dock
+    public double DockIconSize { get; set; } = DockLayoutMath.DefaultIconSize;                 // 图标边长（DIP）
+    public double DockMagnification { get; set; } = DockLayoutMath.DefaultMagnification;       // 悬停最大放大倍率
+    public double DockMagnificationRange { get; set; } = DockLayoutMath.DefaultRange;          // 放大影响范围（DIP）
+    public double DockIconSpacing { get; set; } = DockLayoutMath.DefaultSpacing;               // 图标间距（DIP）
+    public double DockBottomMargin { get; set; } = DockLayoutMath.DefaultBottomMargin;         // 距屏幕底边（DIP）
+    public List<string> DockPinnedApps { get; set; } = DockAppInfo.CreateDefaultPinnedApps();  // 固定应用 exe 路径（有序）
+    public bool DockShowRecents { get; set; } = true;                  // 显示最近使用（≤3 个，未固定且已退出）
+    public List<string> DockRecentApps { get; set; } = new();          // 最近使用过的未固定应用（最新在前）
+    public bool DockShowAppsEntry { get; set; } = true;                // 显示「应用」入口（应用库窗口）
+    public bool DockShowDownloads { get; set; } = true;                // 显示下载文件夹入口
+    public bool DockShowTrash { get; set; } = true;                    // 显示回收站入口
+    public bool DockBadges { get; set; } = true;                       // 从窗口标题 (N) 解析并显示徽标
+    public bool DockHideTaskbar { get; set; } = false;                 // Dock 显示时隐藏 Windows 任务栏（退出/关闭时恢复）
+
+    // ── 顶部菜单栏（macOS 风格，参考 MacDock 的 MenuBar）──
+    public bool MenuBarEnabled { get; set; } = false;                   // 顶部菜单栏总开关（默认关闭）
+    public bool MenuBarTransparent { get; set; } = true;                 // 全透明：不画底板与玻璃（默认）
+    public bool MenuBarShowClock { get; set; } = true;                  // 右侧显示时间
+    public bool MenuBarShowDate { get; set; } = true;                   // 时间前显示日期
+    public bool MenuBarShowBattery { get; set; } = true;                // 显示电量
+    public bool MenuBarShowNetwork { get; set; } = true;                // 显示网络状态图标
+    public bool MenuBarSolid { get; set; } = false;                     // 纯色背景（「全透明」关闭时生效）
+    public double MenuBarHeight { get; set; } = 28;                     // 菜单栏高度（DIP，22~40）
+    public double MenuBarOpacity { get; set; } = 0.72;                  // 菜单栏背景不透明度（0.2~1，「全透明」关闭时生效）
 
 
     // ── Idle widgets（无媒体时组件）──────────────────────────
@@ -562,6 +592,32 @@ public sealed class AppSettings
         return true;
     }
 
+    /// <summary>
+    /// Settings version 10 -> 11: the Dock is shown by default now (always visible).
+    /// Older builds defaulted to auto-hide, so switch old configs once to the shown state;
+    /// auto-hide can be re-enabled in Dock settings.
+    /// </summary>
+    internal static bool ApplyDockVisibleByDefaultV11(AppSettings s)
+    {
+        if (s.Version >= 11) return false;
+        s.DockAutoHide = false;
+        s.Version = 11;
+        return true;
+    }
+
+    /// <summary>
+    /// Settings version 11 -> 12: the Dock and the top menu bar are off by default now.
+    /// Older configs had both enabled by default, so switch them off once; they can be enabled in Settings.
+    /// </summary>
+    internal static bool ApplyCompanionsOffByDefaultV12(AppSettings s)
+    {
+        if (s.Version >= 12) return false;
+        s.DockEnabled = false;
+        s.MenuBarEnabled = false;
+        s.Version = 12;
+        return true;
+    }
+
     /// <summary>判定组件是否仍是 3.1.2 及以前的默认组合（用于安全迁移）。</summary>
     private static bool LooksLikeLegacyComponentDefaults(ComponentFlags c) =>
         c.TimeWhenIdle && !c.TimeWhenPlaying
@@ -594,6 +650,15 @@ public sealed class AppSettings
         IslandManualTop = NormalizeCoordinate(IslandManualTop);
         MiniPlayerLeft = NormalizeCoordinate(MiniPlayerLeft);
         MiniPlayerTop = NormalizeCoordinate(MiniPlayerTop);
+        DockIconSize = DockLayoutMath.NormalizeIconSize(DockIconSize);
+        DockMagnification = DockLayoutMath.NormalizeMagnification(DockMagnification);
+        DockMagnificationRange = DockLayoutMath.NormalizeRange(DockMagnificationRange);
+        DockIconSpacing = DockLayoutMath.NormalizeSpacing(DockIconSpacing);
+        DockBottomMargin = DockLayoutMath.NormalizeBottomMargin(DockBottomMargin);
+        DockPinnedApps ??= new List<string>();
+        DockRecentApps ??= new List<string>();
+        MenuBarHeight = double.IsFinite(MenuBarHeight) ? Math.Clamp(MenuBarHeight, 22.0, 40.0) : 28.0;
+        MenuBarOpacity = double.IsFinite(MenuBarOpacity) ? Math.Clamp(MenuBarOpacity, 0.2, 1.0) : 0.72;
     }
 
     private static double? NormalizeCoordinate(double? value)
@@ -628,6 +693,8 @@ public sealed class AppSettings
         c.PageOrder = new List<string>(PageOrder ?? new());
         c.HiddenPages = new List<string>(HiddenPages ?? new());
         c.NotificationAppFilters = new List<string>(NotificationAppFilters ?? new());
+        c.DockPinnedApps = new List<string>(DockPinnedApps ?? new());
+        c.DockRecentApps = new List<string>(DockRecentApps ?? new());
         return c;
     }
 }
@@ -701,6 +768,10 @@ public sealed class SettingsService
                     migrated |= AppSettings.ApplyIntegrationsV9(loaded);
                     // 3.2.3-beta13: high-refresh defaults (120 FPS on hardware acceleration)
                     migrated |= AppSettings.ApplyHighRefreshDefaultsV10(loaded);
+                    // 3.4.1-beta5: Dock 默认改为常驻显示（旧配置一次性迁移）
+                    migrated |= AppSettings.ApplyDockVisibleByDefaultV11(loaded);
+                    // 3.4.1: Dock 与顶部菜单栏默认关闭（旧配置一次性迁移）
+                    migrated |= AppSettings.ApplyCompanionsOffByDefaultV12(loaded);
                     if (migrated)
                     {
                         AppLogger.Info("Settings migrated: lean components + Daozai black skin");

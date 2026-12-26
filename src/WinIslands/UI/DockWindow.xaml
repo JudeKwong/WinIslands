@@ -1,0 +1,36 @@
+<Window x:Class="WinIslands.UI.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glass="clr-namespace:WinIslands.Glass"
+        Title="WinIslands Dock"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        Focusable="False"
+        Width="640" Height="160"
+        UseLayoutRounding="False"
+        SnapsToDevicePixels="False">
+    <!-- Dock 的图标在代码里按需生成并放到 Stage 画布上。
+         背景用与灵动岛同一套液态玻璃图层（WinIslands.Glass.LiquidGlassLayer）；
+         玻璃不可用 / 外观关闭时由 DockBackdrop 的半透明底色兜底。 -->
+    <Grid x:Name="Root" Background="{x:Null}">
+        <Canvas x:Name="Stage" ClipToBounds="False">
+            <Canvas.RenderTransform>
+                <TranslateTransform x:Name="StageTranslate" Y="0"/>
+            </Canvas.RenderTransform>
+            <Border x:Name="DockBackdrop" CornerRadius="24" BorderThickness="1"
+                    Background="#C0161618" BorderBrush="#30FFFFFF">
+                <glass:LiquidGlassLayer x:Name="DockGlass"/>
+            </Border>
+            <!-- 鼠标悬停在图标上时，在图标上方显示应用名称（macOS Dock 风格）。 -->
+            <Border x:Name="DockLabel" Panel.ZIndex="100" Visibility="Collapsed" IsHitTestVisible="False"
+                    CornerRadius="9" Padding="8,3" Background="#E61C1C1E" BorderBrush="#40FFFFFF" BorderThickness="1">
+                <TextBlock x:Name="DockLabelText" FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>

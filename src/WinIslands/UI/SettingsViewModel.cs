@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using WinIslands.Services;
 
 namespace WinIslands.UI;
@@ -166,17 +167,34 @@ public sealed class QuickActionRow : ObservableObject
     public void RefreshName() => OnPropertyChanged(nameof(Label));
 }
 
+/// <summary>Dock 固定应用列表的一行：图标、显示名与 exe 路径。</summary>
+public sealed class DockAppRow
+{
+    public string Path { get; }
+    public string Name { get; }
+    public System.Windows.Media.ImageSource? Icon { get; }
+
+    public DockAppRow(string path)
+    {
+        Path = path;
+        Name = DockAppInfo.GetDisplayName(path);
+        Icon = DockAppInfo.GetIcon(path);
+    }
+}
+
 /// <summary>View model for the settings window. Edits a working copy, saves on demand.</summary>
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _service;
     private readonly EventHandler _onLanguageChanged;
+    private readonly ObservableCollection<DockAppRow> _dockPinnedRows = new();
 
     public SettingsViewModel(SettingsService service, MediaAppRegistry? registry = null, PluginService? plugins = null)
     {
         _service = service;
         Working = service.Current.Clone();
         Language = Working.Language;
+        RebuildDockPinnedRows();
 
         ThemeOptions = new[]
         {
@@ -251,6 +269,47 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public AppSettings Working { get; }
+
+    /// <summary>Dock 固定应用（设置页 Dock tab 的列表，随 Working.DockPinnedApps 重建）。</summary>
+    public ObservableCollection<DockAppRow> DockPinnedRows => _dockPinnedRows;
+
+    public void RebuildDockPinnedRows()
+    {
+        _dockPinnedRows.Clear();
+        foreach (var raw in Working.DockPinnedApps ?? new List<string>())
+        {
+            var path = (raw ?? string.Empty).Trim().Trim('"');
+            if (path.Length > 0) _dockPinnedRows.Add(new DockAppRow(path));
+        }
+    }
+
+    public bool AddDockPinnedApp(string path)
+    {
+        var p = (path ?? string.Empty).Trim().Trim('"');
+        if (p.Length == 0) return false;
+        Working.DockPinnedApps ??= new List<string>();
+        if (Working.DockPinnedApps.Any(x => string.Equals((x ?? string.Empty).Trim().Trim('"'), p, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        Working.DockPinnedApps.Add(p);
+        RebuildDockPinnedRows();
+        return true;
+    }
+
+    public bool RemoveDockPinnedApp(string path)
+    {
+        var p = (path ?? string.Empty).Trim().Trim('"');
+        if (p.Length == 0 || Working.DockPinnedApps is null) return false;
+        var removed = Working.DockPinnedApps.RemoveAll(x =>
+            string.Equals((x ?? string.Empty).Trim().Trim('"'), p, StringComparison.OrdinalIgnoreCase)) > 0;
+        if (removed) RebuildDockPinnedRows();
+        return removed;
+    }
+
+    public void ResetDockPinnedApps()
+    {
+        Working.DockPinnedApps = DockAppInfo.CreateDefaultPinnedApps();
+        RebuildDockPinnedRows();
+    }
 
     /// <summary>
     /// Working 的字段被代码直接改写后（例如「恢复默认参数」），让所有 Working.* 绑定重新读一次。

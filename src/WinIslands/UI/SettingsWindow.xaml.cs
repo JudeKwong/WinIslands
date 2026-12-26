@@ -99,7 +99,7 @@ public partial class SettingsWindow : Window
         _service.Changed += _onSettingsChanged;
 
         // 初始化完成后显式设置初始选中页（不在 XAML 里用 IsSelected，避免解析期提前触发事件）
-        NavList.SelectedIndex = 0;
+        SelectNavForTab(0);
         MainTabs.SelectedIndex = 0;
 
         ApplyLocalization();
@@ -667,15 +667,67 @@ public partial class SettingsWindow : Window
     {
         "Settings_General", "Settings_QuickActions", "Settings_Appearance", "Settings_Components", "Settings_Plugins", "Settings_Pages", "Settings_Media",
         "Settings_Island", "Settings_Update", "Settings_Dnd", "Settings_Notifications", "Settings_About",
+        "Settings_Dock", "Settings_MenuBar",
     };
+
+    // 左侧导航现在带分组标题（不可选 ListBoxItem），不能再假设 SelectedIndex == MainTabs.SelectedIndex。
+    // 每个可导航项用 Tag 记录它对应的 TabItem 索引；分组标题没有 Tag。
+    private static int NavTabIndexOf(object? item)
+        => item is ListBoxItem li && li.Tag is not null && int.TryParse(li.Tag.ToString(), out var idx) ? idx : -1;
+
+    private void SelectNavForTab(int tabIndex)
+    {
+        if (NavList is null || tabIndex < 0) return;
+        foreach (var entry in NavList.Items)
+        {
+            if (NavTabIndexOf(entry) == tabIndex)
+            {
+                if (!ReferenceEquals(NavList.SelectedItem, entry)) NavList.SelectedItem = entry;
+                return;
+            }
+        }
+    }
+
+    /// <summary>按稳定键切换设置页（Dock / 菜单栏 / 插件 / 关于等入口用）。</summary>
+    internal void ShowTab(string key)
+    {
+        if (MainTabs is null) return;
+        TabItem? tab = (key ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "general" => TabGeneral,
+            "quick" => TabQuick,
+            "appearance" => TabAppearance,
+            "components" => TabComponents,
+            "plugins" or "plugin" => TabPlugins,
+            "pages" => TabPages,
+            "media" => TabMedia,
+            "island" or "api" => TabIsland,
+            "update" => TabUpdate,
+            "dnd" => TabDnd,
+            "notifications" or "rules" => TabRules,
+            "about" => TabAbout,
+            "dock" => TabDock,
+            "menubar" or "menu-bar" => TabMenuBar,
+            _ => null,
+        };
+        if (tab is not null) MainTabs.SelectedItem = tab;
+    }
 
     /// <summary>左侧导航选中 → 同步切换右侧页面。</summary>
     private void NavList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         // 防御：XAML 解析期间 MainTabs 可能尚未初始化完成
         if (MainTabs is null || MainTabs.Items.Count == 0) return;
-        if (NavList.SelectedIndex >= 0 && NavList.SelectedIndex < MainTabs.Items.Count)
-            MainTabs.SelectedIndex = NavList.SelectedIndex;
+        var idx = NavTabIndexOf(NavList.SelectedItem);
+        if (idx >= 0 && idx < MainTabs.Items.Count)
+        {
+            if (MainTabs.SelectedIndex != idx) MainTabs.SelectedIndex = idx;
+        }
+        else if (MainTabs.SelectedIndex >= 0)
+        {
+            // 分组标题不可选；若键盘/焦点把选中项落到标题上，恢复为当前页对应的导航项。
+            SelectNavForTab(MainTabs.SelectedIndex);
+        }
     }
 
     /// <summary>右侧页面切换 → 同步左侧导航高亮，并更新页标题。</summary>
@@ -684,8 +736,7 @@ public partial class SettingsWindow : Window
         // 防御：XAML 解析期间 NavList 可能尚未初始化完成
         if (NavList is null) return;
         var idx = MainTabs.SelectedIndex;
-        if (NavList.SelectedIndex != idx && idx >= 0)
-            NavList.SelectedIndex = idx;
+        if (idx >= 0) SelectNavForTab(idx);
         UpdatePageTitle();
     }
 
@@ -708,12 +759,13 @@ public partial class SettingsWindow : Window
         new[] { "插件", "plugin", "plugins", "扩展", "extension" },
         new[] { "页面", "排序", "隐藏页面", "pages", "order", "page order" },
         new[] { "媒体", "播放器", "来源", "smtc", "cider", "专辑", "媒体信息", "媒体信息展示", "封面", "进度条", "控制按钮", "media", "player", "source", "album", "media info", "artwork", "cover", "progress", "controls" },
-        new[] { "歌词", "lyrics", "lyric", "滚动", "字体", "karaoke", "ttml", "卡拉ok", "对齐", "cider", "令牌", "token", "端口", "port", "api" },
         new[] { "上岛", "api", "推送", "http", "island", "push" },
         new[] { "更新", "update", "版本", "version", "channel", "更新通道" },
         new[] { "勿扰", "免打扰", "静音", "白名单", "起止时间", "dnd", "do not disturb", "quiet hours", "allowlist", "focus" },
         new[] { "通知", "免打扰", "规则", "dnd", "勿扰", "notifications", "notification", "rules", "do not disturb" },
         new[] { "关于", "about", "致谢", "diagnostics", "诊断", "日志", "logs" },
+        new[] { "dock", "程序坞", "图标", "图标大小", "放大", "倍率", "自动隐藏", "固定", "应用", "icon", "magnification", "autohide", "pinned" },
+        new[] { "菜单栏", "状态栏", "顶栏", "menu bar", "menubar", "状态", "时钟", "时间", "日期", "电量", "网络", "clock", "battery", "network" },
     };
 
     private readonly List<SettingsSearchEntry> _searchEntries = new();
@@ -849,7 +901,7 @@ public partial class SettingsWindow : Window
         if (entry.TabIndex >= 0 && entry.TabIndex < MainTabs.Items.Count)
         {
             MainTabs.SelectedIndex = entry.TabIndex;
-            NavList.SelectedIndex = entry.TabIndex;
+            SelectNavForTab(entry.TabIndex);
         }
 
         if (SettingsSearchPopup is not null) SettingsSearchPopup.IsOpen = false;
@@ -992,6 +1044,7 @@ public partial class SettingsWindow : Window
             _vm.Working.ResetToDefaults(language);
             DataContext = null;
             DataContext = _vm;
+            _vm.RebuildDockPinnedRows();
             if (TxtMailPass is not null) TxtMailPass.Password = _vm.Working.MailPassword;
             InitAudioOutput();
             InitCardStyle();
@@ -1218,6 +1271,73 @@ public partial class SettingsWindow : Window
             case "ExpandedHeight": if (_vm.Working.MaxExpandedHeightAuto) _vm.Working.MaxExpandedHeightAuto = false; break;
         }
     }
+    // ── Dock 设置页：固定应用列表 ─────────────────────────────
+
+    private void DockAddApp_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = Localization.Get("Dock_AddAppTitle"),
+            Filter = Localization.Get("Dock_AppFilter"),
+            Multiselect = true,
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var any = false;
+        foreach (var file in dialog.FileNames) any |= _vm.AddDockPinnedApp(file);
+        if (any) AutoApply();
+    }
+
+    private void DockRemoveApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (DockPinnedList?.SelectedItem is not DockAppRow row) return;
+        if (_vm.RemoveDockPinnedApp(row.Path)) AutoApply();
+    }
+
+    private void DockResetApps_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.ResetDockPinnedApps();
+        AutoApply();
+    }
+
+    /// <summary>
+    /// 把 Windows 原生任务栏的固定应用顺序同步到 Dock 固定列表：
+    /// 只读 Taskband 的固定项（不含仅因运行而出现在任务栏上的按钮）。
+    /// </summary>
+    private void DockSyncTaskbar_Click(object sender, RoutedEventArgs e)
+    {
+        var zh = (Localization.CurrentLanguage ?? "zh-CN").StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        var pins = WindowsTaskbarPins.ReadPinnedApps();
+        if (pins.Count == 0)
+        {
+            MessageBox.Show(this,
+                zh ? "没有读到 Windows 任务栏的固定应用（可能任务栏上没有固定应用）。" : "No pinned apps were found on the Windows taskbar.",
+                "WinIslands", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var merged = WindowsTaskbarPins.MergePinnedOrder(_vm.Working.DockPinnedApps, pins, out var synced, out var skipped);
+        _vm.Working.DockPinnedApps = merged;
+        _vm.Working.DockRecentApps = (_vm.Working.DockRecentApps ?? new List<string>())
+            .Where(p => !merged.Any(m => string.Equals(
+                (m ?? string.Empty).Trim().Trim('"'), (p ?? string.Empty).Trim().Trim('"'), StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        _vm.RebuildDockPinnedRows();
+        AutoApply();
+
+        var msg = zh
+            ? $"已按 Windows 任务栏的固定顺序同步 {synced} 个固定应用。\nDock 原有、但未固定在任务栏上的应用保留在后面。"
+            : $"Synced {synced} pinned app(s) in Windows taskbar order.\nDock-only pins are kept after them.";
+        if (skipped.Count > 0)
+        {
+            var names = string.Join(zh ? "、" : ", ", skipped.Take(8));
+            msg += zh
+                ? $"\n\n以下 {skipped.Count} 个任务栏固定项暂时无法加入 Dock：{names}{(skipped.Count > 8 ? "…" : "")}"
+                : $"\n\n{skipped.Count} pinned taskbar item(s) could not be added to the Dock: {names}{(skipped.Count > 8 ? "…" : "")}";
+        }
+        MessageBox.Show(this, msg, "WinIslands", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     /// <summary>Refresh all hardcoded labels from the localization tables.</summary>
     private void ApplyLocalization()
     {
@@ -1285,7 +1405,7 @@ public partial class SettingsWindow : Window
         NavQuick.Text = Localization.Get("Settings_QuickActions");
         NavAppearance.Text = Localization.Get("Settings_Appearance");
         NavComponents.Text = Localization.Get("Settings_Components");
-        NavPlugins.Text = Localization.Get("Settings_Plugins");
+        NavPlugins.Text = Localization.Get("Settings_PluginsManage");
         NavPages.Text = Localization.Get("Settings_Pages");
         TabPages.Header = Localization.Get("Settings_Pages");
         NavMedia.Text = Localization.Get("Settings_Media");
@@ -1295,6 +1415,52 @@ public partial class SettingsWindow : Window
         NavAbout.Text = Localization.Get("Settings_About");
         NavDnd.Text = Localization.Get("Settings_Dnd");
         NavRules.Text = Localization.Get("Settings_Notifications");
+        NavGroupIsland.Text = Localization.Get("Settings_GroupIsland");
+        NavGroupDock.Text = Localization.Get("Settings_GroupDock");
+        NavGroupMenuBar.Text = Localization.Get("Settings_GroupMenuBar");
+        NavGroupPlugins.Text = Localization.Get("Settings_GroupPlugins");
+        NavDock.Text = Localization.Get("Settings_Dock");
+        NavMenuBar.Text = Localization.Get("Settings_MenuBar");
+        TabDock.Header = Localization.Get("Settings_Dock");
+        TabMenuBar.Header = Localization.Get("Settings_MenuBar");
+        TxtDockIntro.Text = Localization.Get("Dock_Intro");
+        ChkDockEnabled.Content = Localization.Get("Dock_Enabled");
+        ChkDockAutoHide.Content = Localization.Get("Dock_AutoHide");
+        ChkDockReserveSpace.Content = Localization.Get("Dock_ReserveSpace");
+        ChkDockShowRunning.Content = Localization.Get("Dock_ShowRunning");
+        ChkDockShowRecents.Content = Localization.Get("Dock_ShowRecents");
+        ChkDockShowAppsEntry.Content = Localization.Get("Dock_ShowAppsEntry");
+        ChkDockShowDownloads.Content = Localization.Get("Dock_ShowDownloads");
+        ChkDockShowTrash.Content = Localization.Get("Dock_ShowTrash");
+        ChkDockBadges.Content = Localization.Get("Dock_Badges");
+        ChkDockHideTaskbar.Content = Localization.Get("Dock_HideTaskbar");
+        LblDockLookTitle.Text = Localization.Get("Dock_LookTitle");
+        LblDockIconSize.Text = Localization.Get("Dock_IconSize");
+        LblDockMagnify.Text = Localization.Get("Dock_Magnify");
+        LblDockRange.Text = Localization.Get("Dock_Range");
+        LblDockSpacing.Text = Localization.Get("Dock_Spacing");
+        LblDockBottomMargin.Text = Localization.Get("Dock_BottomMargin");
+        TxtDockLookHint.Text = Localization.Get("Dock_LookHint");
+        LblDockAppsTitle.Text = Localization.Get("Dock_AppsTitle");
+        TxtDockAppsHint.Text = Localization.Get("Dock_AppsHint");
+        BtnDockAddApp.Content = Localization.Get("Dock_AddApp");
+        BtnDockRemoveApp.Content = Localization.Get("Dock_RemoveApp");
+        BtnDockResetApps.Content = Localization.Get("Dock_ResetApps");
+        BtnDockSyncTaskbar.Content = Localization.Get("Dock_SyncTaskbar");
+        BtnDockSyncTaskbar.ToolTip = Localization.Get("Dock_SyncTaskbarTip");
+        TxtMenuBarIntro.Text = Localization.Get("MenuBar_Intro");
+        ChkMenuBarEnabled.Content = Localization.Get("MenuBar_Enabled");
+        ChkMenuBarTransparent.Content = Localization.Get("MenuBar_Transparent");
+        LblMenuBarItemsTitle.Text = Localization.Get("MenuBar_ItemsTitle");
+        ChkMenuBarClock.Content = Localization.Get("MenuBar_Clock");
+        ChkMenuBarDate.Content = Localization.Get("MenuBar_Date");
+        ChkMenuBarBattery.Content = Localization.Get("MenuBar_Battery");
+        ChkMenuBarNetwork.Content = Localization.Get("MenuBar_Network");
+        LblMenuBarLookTitle.Text = Localization.Get("MenuBar_LookTitle");
+        LblMenuBarHeight.Text = Localization.Get("MenuBar_Height");
+        LblMenuBarOpacity.Text = Localization.Get("MenuBar_Opacity");
+        ChkMenuBarSolid.Content = Localization.Get("MenuBar_Solid");
+        TxtMenuBarHint.Text = Localization.Get("MenuBar_Hint");
         UpdatePageTitle();
         ChkIslandApi.Content = Localization.Get("Island_Enabled");
         LblIslandPort.Text = Localization.Get("Island_Port");

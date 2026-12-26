@@ -26,6 +26,8 @@ public partial class App : Application
     private LyricsWindow? _lyricsWindow;
     private LyricsEditorWindow? _lyricsEditorWindow;
     private MiniPlayerWindow? _miniPlayer;
+    private DockWindow? _dockWindow;
+    private MenuBarWindow? _menuBarWindow;
     private TrayIcon? _tray;
     private SingleInstance? _singleInstance;
     private AppSettings? _lastPositionSettings;
@@ -174,7 +176,7 @@ AppPaths.EnsureDirectories();
         }
 
         _singleInstance.ShowRequested += (_, _) => Dispatcher.BeginInvoke(() => _vm?.ForceShow());
-        _singleInstance.SettingsRequested += (_, _) => Dispatcher.BeginInvoke(OpenSettings);
+        _singleInstance.SettingsRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => OpenSettings()));
 
         // ── UI 健康监测：心跳延迟 / 卡死时写诊断，不打断用户 ──
         _healthMonitor = new AppHealthMonitor(Dispatcher);
@@ -318,8 +320,7 @@ AppPaths.EnsureDirectories();
         _vm.OpenSettingsRequested += (_, _) => OpenSettings();
         _vm.PluginSettingsRequested += _ => Dispatcher.BeginInvoke(new Action(() =>
         {
-            OpenSettings();
-            _settingsWindow?.ShowPluginsTab();
+            OpenSettings("plugins");
         }));
         _vm.ToggleLyricsWindowRequested += (_, _) => ToggleLyricsWindow();
         // 低电量 / 开始充电 / 充电完成 / 磁盘不足：统一以灵动岛卡片展示（iOS 风格）。
@@ -435,6 +436,7 @@ AppPaths.EnsureDirectories();
 
         // ── Island windows (one per selected monitor) ──
         RecreateWindows();
+        SyncCompanionWindows();
 
         // ── 迷你播放器（独立悬浮小窗，按需创建并跟随媒体状态显隐）──
         if (_vm is null) return;
@@ -494,6 +496,7 @@ AppPaths.EnsureDirectories();
         {
             Localization.CurrentLanguage = s.Language;
             RefreshScheduledTheme(s);
+            try { _theme?.Apply(s); } catch (Exception ex) { AppLogger.Error("Theme apply failed", ex); }
             _vm?.RebuildQuickActions(); // 快捷操作按钮：开关/勾选/顺序变化即时生效
 
             if (AutoStart.IsEnabled() != s.StartWithWindows)
@@ -571,6 +574,7 @@ AppPaths.EnsureDirectories();
 
             _vm?.UpdateVisibility();
             UpdateMiniPlayerVisibility();
+            SyncCompanionWindows();
         };
 
         // ── 定时明暗切换：到点自动切换深/浅主题（仅 Theme=Auto 且开关开启时生效）──
@@ -641,6 +645,7 @@ AppPaths.EnsureDirectories();
                 {
                     AppLogger.Info("Display settings changed; recreating island windows.");
                     RecreateWindows();
+                    SyncCompanionWindows();
                 }
                 catch (Exception ex)
                 {
@@ -741,7 +746,7 @@ AppPaths.EnsureDirectories();
 
         // ── Open the settings window at startup (also handy from the CLI). ──
         if (e.Args.Contains("--settings", StringComparer.OrdinalIgnoreCase))
-            Dispatcher.BeginInvoke(OpenSettings);
+            Dispatcher.BeginInvoke(new Action(() => OpenSettings()));
 
         // ── Offscreen preview capture: render the real island window and exit. ──
         var screenshotArg = e.Args.FirstOrDefault(a => a.StartsWith("--screenshot=", StringComparison.OrdinalIgnoreCase));
@@ -842,6 +847,8 @@ AppPaths.EnsureDirectories();
             _stateSaveTimer.Stop();
             _powerStateTimer?.Stop();
             _miniPlayer?.Close();
+            _dockWindow?.Close();
+            _menuBarWindow?.Close();
             foreach (var w in _windows) w.Close();
         }
         catch (Exception ex)

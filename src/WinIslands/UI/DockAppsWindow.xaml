@@ -1,0 +1,74 @@
+<Window x:Class="WinIslands.UI.DockAppsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="应用库 · WinIslands"
+        Width="680" Height="660"
+        MinWidth="480" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E24"
+        Foreground="White">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0">
+            <TextBlock x:Name="TxtHeader" Text="应用库" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBox x:Name="TxtSearch" DockPanel.Dock="Right" Width="260" Height="30" Padding="8,4"
+                     Background="#2A2A32" Foreground="White" BorderBrush="#3A3A44" BorderThickness="1"
+                     VerticalContentAlignment="Center" TextChanged="Search_TextChanged"
+                     ToolTip="搜索应用名称"/>
+        </DockPanel>
+        <ListBox x:Name="AppList" Grid.Row="1" Margin="0,12,0,12"
+                 Background="Transparent" Foreground="White" BorderThickness="0"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 MouseDoubleClick="AppList_MouseDoubleClick">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="6,4"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}" Background="Transparent">
+                                    <ContentPresenter/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#3A3A55"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="30" Height="30">
+                            <Border CornerRadius="7" Background="#3A3A44"/>
+                            <TextBlock Text="{Binding Initial}" FontSize="14" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DDDDDD"/>
+                            <Image Source="{Binding Icon}" Width="30" Height="30" Stretch="Uniform"/>
+                        </Grid>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="13" Foreground="White"/>
+                            <TextBlock Text="{Binding Path}" FontSize="10.5" Foreground="#9A9AA6"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="520"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="BtnLaunch" Content="启动" Padding="16,6" Margin="0,0,8,0" Click="Launch_Click"/>
+            <Button x:Name="BtnPin" Content="固定到 Dock" Padding="16,6" Margin="0,0,8,0" Click="Pin_Click"/>
+            <Button x:Name="BtnClose" Content="关闭" Padding="16,6" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -865,12 +865,6 @@
                             <Grid x:Name="WaveRingHostCompact" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"/>
                             <Grid x:Name="WaveParticlesHostCompact" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"/>
                         </StackPanel>
-                        <Button Style="{StaticResource IconButton}" Command="{Binding PlayPauseCommand}">
-                            <TextBlock Text="{Binding PlayPauseGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-                        </Button>
-                        <Button Style="{StaticResource IconButton}" Command="{Binding NextCommand}">
-                            <TextBlock Text="&#xE893;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-                        </Button>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
