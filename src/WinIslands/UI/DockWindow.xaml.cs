@@ -755,7 +755,7 @@ public partial class DockWindow : Window
         }
         else if (!string.IsNullOrWhiteSpace(item.ExePath))
         {
-            Add("打开", () => ActivateItem(item));
+            Add("打开", () => ActivateItem(item, ModifierKeys.None));
         }
 
         if (windows.Count >= 2)
@@ -1070,7 +1070,7 @@ public partial class DockWindow : Window
         UpdateVisualFrame();
     }
 
-    private void ActivateItem(DockAppItem item, ModifierKeys modifiers = ModifierKeys.None)
+    private void ActivateItem(DockAppItem item, ModifierKeys modifiers)
     {
         switch (item.Kind)
         {
