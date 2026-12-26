@@ -457,52 +457,6 @@ public partial class IslandWindow : Window, INotifyPropertyChanged
     // ── 经典黑皮肤色值直通（颜色/按钮/页码豆统一取色）──
     public bool IsDaozai => _theme.IsDaozai;
     public bool KeepExpandedForPreview { get; set; }
-    /// <summary>
-    /// 顶部菜单栏 AppBar 占去的高度（DIP）。灵动岛仍然贴着屏幕顶端、位于菜单栏中央的预留位置，
-    /// 所以计算 Y 时要抵消这段工作区收缩，不能把岛挤到菜单栏下面。
-    /// </summary>
-    public double TopAppBarOverlap { get; set; }
-
-    /// <summary>当前卡片的圆角半径（DIP）；随展开 / 收起实时变化，菜单栏缺口的圆角据此贴合。</summary>
-    public double CurrentCardCornerRadius
-    {
-        get
-        {
-            try
-            {
-                var r = Card.CornerRadius.TopLeft;
-                if (double.IsFinite(r) && r >= 0) return r;
-            }
-            catch { /* 忽略 */ }
-            return 0;
-        }
-    }
-
-    /// <summary>
-    /// 当前卡片在屏幕上的可见矩形（DIP）。卡片宽度随展开 / 收起实时形变；
-    /// 菜单栏的「灵动岛缺口」按这个矩形逐帧调整宽窄与位置。
-    /// </summary>
-    public Rect CurrentCardScreenRect
-    {
-        get
-        {
-            try
-            {
-                if (!IsVisible) return Rect.Empty;
-                var w = Card.Width;
-                var h = Card.Height;
-                if (!(w > 1.0) || !(h > 1.0) || !double.IsFinite(w) || !double.IsFinite(h))
-                {
-                    w = Card.ActualWidth;
-                    h = Card.ActualHeight;
-                }
-                if (!(w > 1.0) || !(h > 1.0) || !double.IsFinite(w) || !double.IsFinite(h)) return Rect.Empty;
-                var origin = Card.TranslatePoint(new Point(0, 0), this);
-                return new Rect(Left + origin.X, Top + origin.Y, w, h);
-            }
-            catch { return Rect.Empty; }
-        }
-    }
 
     private double _previewScale = 1.0;
     /// <summary>

@@ -456,23 +456,6 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          SelectionChanged="NavList_SelectionChanged">
-                    <ListBox.Resources>
-                        <!-- 分组标题：不可选、不参与 Tag 映射的列表项（它的存在不影响 Tag 指向的 Tab 索引） -->
-                        <Style x:Key="NavGroupHeaderStyle" TargetType="ListBoxItem">
-                            <Setter Property="Focusable" Value="False"/>
-                            <Setter Property="IsEnabled" Value="False"/>
-                            <Setter Property="IsHitTestVisible" Value="False"/>
-                            <Setter Property="Padding" Value="0"/>
-                            <Setter Property="Margin" Value="0"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <ContentPresenter Margin="10,10,6,3" RecognizesAccessKey="False"/>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.Resources>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -499,112 +482,79 @@
                             </Setter>
                         </Style>
                     </ListBox.ItemContainerStyle>
-
-                    <!-- ═══ 第一组：灵动岛设置 ═══ -->
-                    <ListBoxItem Style="{StaticResource NavGroupHeaderStyle}" IsEnabled="False" Focusable="False">
-                        <TextBlock x:Name="NavGroupIsland" Text="灵动岛设置" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </ListBoxItem>
-                    <ListBoxItem Tag="0">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavGeneral" Text="通用" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="1">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavQuick" Text="快捷操作" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="2">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavAppearance" Text="外观" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="3">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavComponents" Text="组件" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="5">
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8B9;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
+                            <TextBlock x:Name="NavPlugins" Text="插件" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A9;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavPages" Text="页面管理" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="6">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavMedia" Text="媒体" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="7">
+
+                    
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavIsland" Text="上岛 API" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="8">
+<ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavUpdate" Text="更新" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="9">
+
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavDnd" Text="勿扰" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="10">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavRules" Text="通知" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="11">
+                    <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
                             <TextBlock x:Name="NavAbout" Text="关于" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
-
-                    <!-- ═══ 第二组：Dock 设置 ═══ -->
-                    <ListBoxItem Style="{StaticResource NavGroupHeaderStyle}" IsEnabled="False" Focusable="False">
-                        <TextBlock x:Name="NavGroupDock" Text="Dock 设置" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </ListBoxItem>
-                    <ListBoxItem Tag="12">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE90E;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavDock" Text="Dock" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
-
-                    <!-- ═══ 第三组：菜单栏设置 ═══ -->
-                    <ListBoxItem Style="{StaticResource NavGroupHeaderStyle}" IsEnabled="False" Focusable="False">
-                        <TextBlock x:Name="NavGroupMenuBar" Text="菜单栏设置" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </ListBoxItem>
-                    <ListBoxItem Tag="13">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE700;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavMenuBar" Text="菜单栏" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ListBoxItem>
-
-                    <!-- ═══ 第四组：插件（独立分组）═══ -->
-                    <ListBoxItem Style="{StaticResource NavGroupHeaderStyle}" IsEnabled="False" Focusable="False">
-                        <TextBlock x:Name="NavGroupPlugins" Text="插件" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </ListBoxItem>
-                    <ListBoxItem Tag="4">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8B9;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="24" VerticalAlignment="Center" Opacity="0.9"/>
-                            <TextBlock x:Name="NavPlugins" Text="插件管理" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ListBoxItem>
                 </ListBox>
@@ -1882,116 +1832,6 @@
                             <Button x:Name="BtnDiagnosticsBundle" Content="导出诊断包" Padding="10,4" Margin="8,0,0,0" Click="ExportDiagnosticsBundle_Click"/>
                         </StackPanel>
                     </StackPanel>
-                </TabItem>
-
-                <!-- ═══ Dock 设置（第二组）═══ -->
-                <TabItem x:Name="TabDock" Header="Dock">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="10,6" MaxWidth="560" HorizontalAlignment="Left">
-                            <TextBlock x:Name="TxtDockIntro" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,10"
-                                       Text="macOS 风格的底部程序坞：鼠标扫过图标会依次抬起，点击启动或切换应用，运行中的程序下方有提示点。Dock 会浮在任务栏上方；想获得完整的桌面观感，可以在 Windows 设置里自动隐藏任务栏。"/>
-                            <CheckBox x:Name="ChkDockEnabled" IsChecked="{Binding Working.DockEnabled}" Content="启用 Dock"/>
-                            <CheckBox x:Name="ChkDockAutoHide" IsChecked="{Binding Working.DockAutoHide}" Content="自动隐藏（鼠标碰到底边时滑出）" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockReserveSpace" IsChecked="{Binding Working.DockReserveSpace}" Content="保证应用窗口不被 Dock 覆盖（只预留 Dock 实际占用空间）" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockShowRunning" IsChecked="{Binding Working.DockShowRunningApps}" Content="把运行中的程序也显示在 Dock" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockShowRecents" IsChecked="{Binding Working.DockShowRecents}" Content="显示最近使用的应用（最多 3 个）" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockShowAppsEntry" IsChecked="{Binding Working.DockShowAppsEntry}" Content="显示「应用」入口（应用库）" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockShowDownloads" IsChecked="{Binding Working.DockShowDownloads}" Content="显示下载文件夹入口" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockShowTrash" IsChecked="{Binding Working.DockShowTrash}" Content="显示回收站入口" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockBadges" IsChecked="{Binding Working.DockBadges}" Content="从窗口标题 (N) 显示未读徽标" Margin="18,4,0,0"/>
-                            <CheckBox x:Name="ChkDockHideTaskbar" IsChecked="{Binding Working.DockHideTaskbar}" Content="Dock 显示时隐藏 Windows 任务栏（退出/关闭时恢复）" Margin="18,4,0,0"/>
-
-                            <TextBlock x:Name="LblDockLookTitle" Style="{StaticResource Label}" Margin="0,16,0,2" FontWeight="SemiBold" Text="外观与动画"/>
-                            <TextBlock x:Name="LblDockIconSize" Style="{StaticResource Label}" Text="图标大小"/>
-                            <Slider x:Name="SldDockIconSize" Minimum="32" Maximum="80" Value="{Binding Working.DockIconSize}" Width="320"
-                                    HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="2"/>
-                            <TextBlock x:Name="LblDockMagnify" Style="{StaticResource Label}" Text="悬停放大倍率"/>
-                            <Slider x:Name="SldDockMagnify" Minimum="1" Maximum="2.2" Value="{Binding Working.DockMagnification}" Width="320"
-                                    HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.05"/>
-                            <TextBlock x:Name="LblDockRange" Style="{StaticResource Label}" Text="放大影响范围"/>
-                            <Slider x:Name="SldDockRange" Minimum="50" Maximum="240" Value="{Binding Working.DockMagnificationRange}" Width="320"
-                                    HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="5"/>
-                            <TextBlock x:Name="LblDockSpacing" Style="{StaticResource Label}" Text="图标间距"/>
-                            <Slider x:Name="SldDockSpacing" Minimum="0" Maximum="24" Value="{Binding Working.DockIconSpacing}" Width="320"
-                                    HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                            <TextBlock x:Name="LblDockBottomMargin" Style="{StaticResource Label}" Text="距屏幕底边"/>
-                            <Slider x:Name="SldDockBottomMargin" Minimum="0" Maximum="40" Value="{Binding Working.DockBottomMargin}" Width="320"
-                                    HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                            <TextBlock x:Name="TxtDockLookHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Text="Dock 背景跟随「外观」里的液态玻璃模式；关闭液态玻璃或硬件不支持时自动回退为半透明底色。"/>
-
-                            <Border Margin="0,16,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0"
-                                    BorderBrush="{DynamicResource ControlBorderBrush}">
-                                <StackPanel>
-                                    <TextBlock x:Name="LblDockAppsTitle" Style="{StaticResource Label}" FontWeight="SemiBold" Text="固定到 Dock 的应用"/>
-                                    <ListBox x:Name="DockPinnedList" Height="196" ItemsSource="{Binding DockPinnedRows}"
-                                             Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" Margin="2,3">
-                                                    <Image Source="{Binding Icon}" Width="22" Height="22" Stretch="Uniform" VerticalAlignment="Center"/>
-                                                    <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                        <TextBlock Text="{Binding Path}" FontSize="10.5" MaxWidth="380"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Button x:Name="BtnDockAddApp" Content="添加应用…" Padding="12,5" Click="DockAddApp_Click"/>
-                                        <Button x:Name="BtnDockRemoveApp" Content="移除所选" Padding="12,5" Margin="8,0,0,0" Click="DockRemoveApp_Click"/>
-                            <Button x:Name="BtnDockResetApps" Content="恢复默认" Padding="12,5" Margin="8,0,0,0" Click="DockResetApps_Click"/>
-                            <Button x:Name="BtnDockSyncTaskbar" Content="同步 Windows 任务栏固定顺序" Padding="12,5" Margin="8,0,0,0" Click="DockSyncTaskbar_Click"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="TxtDockAppsHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap" Margin="0,6,0,0"
-                                               Text="固定应用按上面列表的顺序排列，运行中的其它程序追加在后；右键 Dock 图标可以固定 / 移除或在资源管理器中显示。"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
-
-                <!-- ═══ 菜单栏设置（第三组）═══ -->
-                <TabItem x:Name="TabMenuBar" Header="菜单栏">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="10,6" MaxWidth="560" HorizontalAlignment="Left">
-                            <TextBlock x:Name="TxtMenuBarIntro" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,10"
-                                       Text="在主屏顶部显示一条 macOS 风格的菜单栏：左侧是 WinIslands 菜单与 文件 / 显示 / 帮助，右侧是电量、网络、日期与时间。启用后会向 Windows 注册顶部工作区，最大化窗口自动避开菜单栏；全屏应用与演示模式时自动隐藏。"/>
-                            <CheckBox x:Name="ChkMenuBarEnabled" IsChecked="{Binding Working.MenuBarEnabled}" Content="启用顶部菜单栏"/>
-                            <CheckBox x:Name="ChkMenuBarTransparent" IsChecked="{Binding Working.MenuBarTransparent}" Content="全透明（不显示底板与玻璃）" Margin="0,4,0,0"/>
-
-                            <TextBlock x:Name="LblMenuBarItemsTitle" Style="{StaticResource Label}" Margin="0,16,0,2" FontWeight="SemiBold" Text="状态区项目"/>
-                            <CheckBox x:Name="ChkMenuBarClock" IsChecked="{Binding Working.MenuBarShowClock}" Content="显示时间"/>
-                            <CheckBox x:Name="ChkMenuBarDate" IsChecked="{Binding Working.MenuBarShowDate}" Content="显示日期"/>
-                            <CheckBox x:Name="ChkMenuBarBattery" IsChecked="{Binding Working.MenuBarShowBattery}" Content="显示电量（设备有电池时）"/>
-                            <CheckBox x:Name="ChkMenuBarNetwork" IsChecked="{Binding Working.MenuBarShowNetwork}" Content="显示网络状态"/>
-
-                            <Border Margin="0,16,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0"
-                                    BorderBrush="{DynamicResource ControlBorderBrush}">
-                                <StackPanel>
-                                    <TextBlock x:Name="LblMenuBarLookTitle" Style="{StaticResource Label}" Margin="0,0,0,2" FontWeight="SemiBold" Text="外观"/>
-                                    <TextBlock x:Name="LblMenuBarHeight" Style="{StaticResource Label}" Text="菜单栏高度"/>
-                                    <Slider x:Name="SldMenuBarHeight" Minimum="22" Maximum="40" Value="{Binding Working.MenuBarHeight}" Width="320"
-                                            HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="1"/>
-                                    <TextBlock x:Name="LblMenuBarOpacity" Style="{StaticResource Label}" Text="背景不透明度"/>
-                                    <Slider x:Name="SldMenuBarOpacity" Minimum="0.2" Maximum="1" Value="{Binding Working.MenuBarOpacity}" Width="320"
-                                            HorizontalAlignment="Left" IsSnapToTickEnabled="True" TickFrequency="0.02"/>
-                                    <CheckBox x:Name="ChkMenuBarSolid" IsChecked="{Binding Working.MenuBarSolid}" Content="纯色背景（不使用半透明）"/>
-                                    <TextBlock x:Name="TxtMenuBarHint" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap" Margin="0,4,0,0"
-                                               Text="菜单栏的「显示 / 隐藏灵动岛」「启用 Dock」「启用菜单栏」可即时切换；「Dock 设置…」「菜单栏设置…」会直接打开本设置页的对应分组。"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
                 </TabItem>
             </TabControl>
                 </Grid>

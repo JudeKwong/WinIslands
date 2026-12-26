@@ -132,8 +132,6 @@ public static class SettingsImportService
         migrated |= AppSettings.ApplyFeatureCleanupV6(parsed);
         migrated |= AppSettings.ApplyBlackIslandV7(parsed);
         migrated |= AppSettings.ApplyOnboardingV8(parsed);
-        migrated |= AppSettings.ApplyDockVisibleByDefaultV11(parsed);
-        migrated |= AppSettings.ApplyCompanionsOffByDefaultV12(parsed);
         parsed.Version = AppSettings.CurrentVersion;
 
         SanitizeCollections(parsed);

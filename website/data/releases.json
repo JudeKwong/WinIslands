@@ -1,23 +1,23 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2026-12-25",
   "repo": "JudeKwong/WinIslands",
   "releases": [
     {
-      "version": "3.4.1",
-      "date": "2026-12-26",
+      "version": "3.4.0",
+      "date": "2026-12-25",
       "channel": "stable",
-      "title": "3.4.1",
-      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.4.1",
-      "summary": "WinIslands 3.4.1（正式版）",
+      "title": "3.4.0",
+      "url": "https://github.com/JudeKwong/WinIslands/releases/tag/v3.4.0",
+      "summary": "WinIslands 3.4.0（正式版）",
       "highlights": [
-        "🧲 新增底部 Dock：固定应用 / 最近使用（最多 3 个）/ 运行中应用 + 应用、下载与回收站入口；悬停 cos⁴ 波峰放大、启动弹跳、运行提示点、未读徽标",
-        "🖱️ Dock 交互：点击启动 / 激活 / 再次点击最小化，Shift+点击或中键新窗口，Alt+点击全部最小化；拖拽排序、拖出取消固定",
-        "🪟 Dock 右键窗口列表：恢复窗口、新建窗口、关闭当前窗口 / 退出应用（SC_CLOSE，不强杀）、显示 / 最小化全部；板面菜单可开关自动隐藏、最近应用、下载、回收站、徽标与隐藏任务栏",
-        "🚀 应用库窗口（搜索开始菜单应用、启动、固定）、下载文件夹入口、回收站清空",
-        "📐 常驻 Dock 时用底部 AppBar 预留工作区；全屏 / 演示模式自动隐藏；可选隐藏 Windows 任务栏（退出 / 关闭时恢复）",
-        "🧭 顶部菜单栏：当前应用名 + 原生菜单镜像（无原生菜单时回退通用菜单）、WinIslands 菜单的系统动作（锁屏 / 睡眠 / 重启 / 关机 / 设置等）、电量 / 网络 / 日期 / 时间",
-        "🕳️ 菜单栏中央为灵动岛预留实时缺口：实时跟随卡片真实宽高（收起变窄、展开变宽、隐藏后自动合拢），底板与液态玻璃在缺口处断开；TopAppBarOverlap 抵消顶部工作区收缩——灵动岛仍贴屏幕顶端",
-        "🪞 缺口形状按灵动岛当前圆角半径外扩 4 DIP 紧密贴合：顶部平直段切到菜单栏顶边、两侧顺着岛体圆肩收窄，不再是比岛大的方框（展开时圆角也随形变同步）"
+        "🌀 重做灵动岛展开 / 收起动效：宽、高、圆角与内容过渡由同一套阻尼弹簧驱动，中途反向也能按当前速度平滑接续",
+        "💧 内容交接按形变进度分批完成：胶囊内容先原位淡出，展开内容随后浮现，并带一段自然的过渡模糊",
+        "📐 收起更克制：宽 / 高回弹设了上限，圆角独立成弹簧，收尾精确回到最终尺寸",
+        "🪟 修复带推送 / 媒体时展开收尾把宿主窗口回退到最小高度、导致底部内容被裁切的问题",
+        "dotnet build Debug / Release 0 错误",
+        "Windows 测试 1163/1163 通过（含新增 12 个动效测试）",
+        "展开→收起圆角逐帧诊断通过；5 轮展开 / 收起 + 快速打断 + 减少动态效果回归通过",
+        "🌀 Reworked the Dynamic Island expand / collapse motion: width, height, corner radius and content transitions now share one damped-spring system, and a mid-flight reversal continues smoothly from the current velocity"
       ]
     }
   ]

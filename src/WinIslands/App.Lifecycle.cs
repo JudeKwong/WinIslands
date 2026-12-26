@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Windows;
@@ -153,157 +153,6 @@ public partial class App : Application
         }
     }
 
-    // ── 配套窗口：底部 Dock 与顶部菜单栏 ─────────────────────────────
-
-    private static readonly IntPtr HWND_TOPMOST = new(-1);
-    private const uint SWP_NOSIZE = 0x0001;
-    private const uint SWP_NOMOVE = 0x0002;
-    private const uint SWP_NOACTIVATE = 0x0010;
-
-    [DllImport("user32.dll")]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter,
-        int x, int y, int cx, int cy, uint uFlags);
-
-    /// <summary>
-    /// 按设置创建 / 关闭 Dock 与顶部菜单栏窗口。两者都随 SettingsService.Changed 自动刷新；
-    /// 这里只负责显隐生命周期与层级（灵动岛始终压在菜单栏之上）。
-    /// </summary>
-    private void SyncCompanionWindows()
-    {
-        if (_settings is null || _theme is null) return;
-        try
-        {
-            var s = _settings.Current;
-
-            if (s.DockEnabled)
-            {
-                if (_dockWindow is null)
-                {
-                    var w = new DockWindow(_settings, _theme, () => OpenSettings("dock"));
-                    _dockWindow = w;
-                    w.Closed += (_, _) => { if (ReferenceEquals(_dockWindow, w)) _dockWindow = null; };
-                    w.Show();
-                }
-            }
-            else if (_dockWindow is { } oldDock)
-            {
-                _dockWindow = null;
-                oldDock.Close();
-            }
-
-            if (s.MenuBarEnabled)
-            {
-                if (_menuBarWindow is null)
-                {
-                    var actions = new MenuBarActions
-                    {
-                        OpenSettings = () => OpenSettings(),
-                        OpenDockSettings = () => OpenSettings("dock"),
-                        OpenMenuBarSettings = () => OpenSettings("menubar"),
-                        OpenPluginSettings = () => OpenSettings("plugins"),
-                        OpenAbout = () => OpenSettings("about"),
-                        ToggleIslandVisibility = () => _vm?.ToggleUserVisible(),
-                        ToggleDockEnabled = () => _settings?.Update(x => x.DockEnabled = !x.DockEnabled),
-                        ToggleMenuBarEnabled = () => _settings?.Update(x => x.MenuBarEnabled = !x.MenuBarEnabled),
-                        CheckForUpdates = () => _ = CheckForUpdatesInteractiveAsync(),
-                        ExitApplication = () => Shutdown(),
-                        IsIslandVisible = () => _vm?.IsVisible == true,
-                        GetIslandCard = GetPrimaryIslandCard,
-                    };
-                    var w = new MenuBarWindow(_settings, _theme, actions);
-                    _menuBarWindow = w;
-                    w.Closed += (_, _) => { if (ReferenceEquals(_menuBarWindow, w)) _menuBarWindow = null; };
-                    w.WorkAreaChanged += (_, _) =>
-                    {
-                        ApplyIslandTopReservation();
-                        RaiseIslandAboveCompanions();
-                        foreach (var island in _windows) island.Reposition();
-                    };
-                    w.Show();
-                }
-            }
-            else if (_menuBarWindow is { } oldBar)
-            {
-                _menuBarWindow = null;
-                oldBar.Close();
-            }
-
-            // 菜单栏注册 AppBar 后会缩小顶部工作区；但灵动岛是菜单栏中央的预留位，
-            // 要先告诉岛被占去的高度（抵消这段收缩），再重新定位。
-            ApplyIslandTopReservation();
-            RaiseIslandAboveCompanions();
-            foreach (var w in _windows) w.Reposition();
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Error("Sync companion windows failed", ex);
-        }
-    }
-
-    /// <summary>
-    /// 把菜单栏 AppBar 的高度告诉灵动岛：岛窗口按「工作区顶部 - 菜单栏高度 + 用户的 OffsetY」定位，
-    /// 仍然贴在屏幕顶端（等于原来的 OffsetY），不会被菜单栏挤下去。
-    /// </summary>
-    private void ApplyIslandTopReservation()
-    {
-        double reserved = 0;
-        try
-        {
-            if (_settings?.Current.MenuBarEnabled == true)
-            {
-                var h = _settings.Current.MenuBarHeight;
-                reserved = double.IsFinite(h) ? Math.Clamp(h, 22.0, 40.0) : 28.0;
-            }
-        }
-        catch { reserved = 0; }
-        foreach (var w in _windows)
-        {
-            try { w.TopAppBarOverlap = reserved; } catch { /* 忽略 */ }
-        }
-    }
-
-    /// <summary>
-    /// 主屏顶部灵动岛卡片当前的屏幕矩形（DIP）。卡片宽高随展开 / 收起形变实时变化，
-    /// 菜单栏用它来实时挖出 / 收拢「灵动岛缺口」。岛隐藏或不在主屏时返回 null。
-    /// </summary>
-    private IslandCardShape? GetPrimaryIslandCard()
-    {
-        try
-        {
-            var screen = System.Windows.Forms.Screen.PrimaryScreen;
-            if (screen is null) return null;
-            var bounds = ScreenHelper.DpiBounds(screen);
-            foreach (var w in _windows)
-            {
-                if (!w.IsVisible) continue;
-                var rect = w.CurrentCardScreenRect;
-                if (rect.IsEmpty || rect.Width <= 1) continue;
-                var cx = rect.Left + rect.Width / 2.0;
-                var cy = rect.Top + rect.Height / 2.0;
-                if (cx >= bounds.Left && cx <= bounds.Right && cy >= bounds.Top && cy <= bounds.Bottom)
-                    return new IslandCardShape(rect, w.CurrentCardCornerRadius);
-            }
-        }
-        catch { /* 忽略 */ }
-        return null;
-    }
-
-    /// <summary>灵动岛窗口必须压在置顶菜单栏之上（否则菜单栏背景会盖住岛体）。</summary>
-    private void RaiseIslandAboveCompanions()
-    {
-        if (_menuBarWindow is null) return;
-        foreach (var w in _windows)
-        {
-            try
-            {
-                var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
-                if (hwnd != IntPtr.Zero)
-                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            }
-            catch { /* 单个窗口失败不影响其他窗口 */ }
-        }
-    }
-
     /// <summary>定时明暗切换：计算当前应处的明/暗状态并应用到主题（跨天与勿扰同理，起止相同视为不生效）。</summary>
     private void RefreshScheduledTheme(AppSettings s)
     {
@@ -414,7 +263,7 @@ public partial class App : Application
         });
     }
 
-    private void OpenSettings(string? tabKey = null)
+    private void OpenSettings()
     {
         if (_settings is null) return;
 
@@ -426,7 +275,6 @@ public partial class App : Application
         {
             if (existing.WindowState == WindowState.Minimized)
                 existing.WindowState = WindowState.Normal;
-            if (!string.IsNullOrEmpty(tabKey)) existing.ShowTab(tabKey!);
             existing.Activate();
             existing.Focus();
             return;
@@ -436,7 +284,6 @@ public partial class App : Application
         var win = new SettingsWindow(vm, _settings, _cider,
             _updater, _vm, _plugins, OpenPluginManager, OpenPluginFolder, OpenPluginGuide,
             OpenPluginMarket, _integrations);
-        if (!string.IsNullOrEmpty(tabKey)) win.ShowTab(tabKey!);
         _settingsWindow = win;
         win.Closed += (_, _) =>
         {

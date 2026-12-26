@@ -798,10 +798,8 @@ public partial class IslandWindow
             ApplyCardAlignment();
             return;
         }
-        // 顶部菜单栏用 AppBar 缩了工作区，但灵动岛是菜单栏中央的「刘海」预留位：
-        // 抵消菜单栏高度，让岛继续贴着屏幕顶端，而不是被挤到菜单栏下面。
         var pos = ScreenHelper.ComputePosition(_screen, s.Position,
-            ActualWidth, ActualHeight, s.OffsetX, s.OffsetY - TopAppBarOverlap);
+            ActualWidth, ActualHeight, s.OffsetX, s.OffsetY);
         Left = pos.X;
         Top = pos.Y;
         ApplyCardAlignment();
